@@ -17,7 +17,7 @@ These rules are always on. Load this skill first for every task, then load the s
 
 | When the work is | Also load | Its folder in the foundations repo |
 | --- | --- | --- |
-| An essay, research paper or other piece of writing | `writing` | `plugins/writing/skills/writing/` |
+| Any piece of writing, long or short, fiction or not: an essay, paper, sermon, story, letter, email or message | `writing` | `plugins/writing/skills/writing/` |
 | Making, planning or reviewing a change: code, config, infrastructure, an interface, documentation or AI work | `design-principles-rule` | `plugins/design-principles/skills/design-principles-rule/` |
 
 - Load every skill that fits. Work may fit both rows, as documentation does, or neither: an ordinary answer needs only the rules below.

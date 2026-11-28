@@ -1,0 +1,10 @@
+---
+description: "A request for a story loads the entry point and the writing skill, and starts in dialogue about the story"
+tags: [routing, writing, fiction]
+plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/design-principles"]
+max_turns: 10
+allowed_tools: [Read, Glob, Grep, Skill]
+runs: 2
+---
+
+I want to write a short story about a lighthouse keeper who stops lighting the lamp. Where do we start?

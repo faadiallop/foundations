@@ -20,6 +20,10 @@ The user keeps these lists and may add or remove names, or whole subjects, at an
 - Jonathan Pageau
 - Matthieu Pageau
 
+### Fiction
+
+None yet. The user will list them here.
+
 ### Other subjects
 
 None yet. To add one, give it a heading like the one above, named for the subject, with its teachers listed under it.
