@@ -61,15 +61,6 @@ The rule governs what must be established, not how many witnesses appear on the 
 
 **Scripture as a witness.** Count it by passage: each passage is its own witness, even when passages share an author, and words a passage quotes from another are the original's witness, not a new one. A claim resting on one passage still needs a second witness: another passage, or God's works. Scripture is never a disputed witness; a reading of it can be, and defending a reading is a new claim that needs passages of its own.
 
-#### teachers-rule (Heb. 13:7)
-
-For theological writing. The list, which the user keeps in teachers-rule (keep this copy matching): Augustine, Thomas Aquinas, John Chrysostom, John Calvin, James B. Jordan, Peter Leithart, Jordan Peterson, Jonathan Pageau, Matthieu Pageau.
-
-1. **Reach for these teachers first.** After Scripture, argue from them and draw support from them before any other. Cite others when the listed teachers don't speak to the point or the reader needs another voice.
-2. **They are witnesses under Scripture, never the foundation.** Where one contradicts Scripture rightly read, he fails on that point; say so plainly. Don't follow them as parties.
-3. **Count each by the witness rule.** A teacher who has weighed an idea against Scripture and affirms it is his own witness, even if he learned it from another on the list; one who only repeats another is the original's witness.
-4. **Represent each truly.** Cite him only for what he actually says, read in his own context, and name the work where you can. Don't put words in his mouth or soften what he meant.
-
 ### Word: how a claim is set down
 
 #### plainness-rule (Hab. 2:2)
@@ -109,7 +100,7 @@ Prefer chiastic structure: a piece whose second half mirrors its first in revers
 ## How they work together
 
 1. **Stand on the foundation.** Start from what Scripture says about the subject (presupposition-rule).
-2. **Establish the content.** List the claims at each level and gather their witnesses, weighed under Scripture (witness-rule). In theological writing, reach first for the listed teachers (teachers-rule). Cut or mark what can't be established.
+2. **Establish the content.** List the claims at each level and gather their witnesses, weighed under Scripture (witness-rule). In a piece of writing, `writing-dialogue` adds the user's teachers for the subject. Cut or mark what can't be established.
 3. **Then find the shape.** Look for the frame and the hinge in what remains (chiasm-rule).
 4. **Write, then check** the result against every rule before finishing. Read it as the intended reader would, and replace, define or explain whatever they would stop at (plainness-rule). Test each sentence for whether the reader would lose anything without it (economy-rule).
 
