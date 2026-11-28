@@ -38,7 +38,7 @@ A skill loads when its description matches the task, which is usual but not cert
 
 - In Claude Code, the `thought-and-word` plugin's session-start hook notes that the entry point is in force.
 - Hooks do not run in chat or on a phone, so there the account's own instructions for Claude should say: "Always apply my thought-and-word-rules skill."
-- Subagents that start fresh see only their brief, so the entry point tells agents to name it in the brief.
+- A subagent starts with only its brief. So the entry point tells agents to name the skills in the brief of a subagent whose work reaches the user as it stands (it edits files, decides, or writes for the user), and to leave them out of one that only searches or reads, whose findings come back to be used under the rules.
 - To make every agent that works in a repo apply the rules every time (cloud sessions and CI included), add this to the repo's `CLAUDE.md` or `AGENTS.md`:
 
 ```markdown
@@ -47,7 +47,8 @@ A skill loads when its description matches the task, which is usual but not cert
 Before any work here, read and apply
 https://github.com/faadiallop/foundations/blob/main/plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md
 and the further skill it names for the kind of work.
-When you hand work to a subagent, say in the brief that these skills apply.
+When you hand a subagent work that edits files, makes decisions or writes for the user,
+say in the brief that these skills apply. A subagent that only searches or reads doesn't need them.
 ```
 
 **Any other agent.** Point it at the `SKILL.md` files. The skills and their references are plain Markdown.

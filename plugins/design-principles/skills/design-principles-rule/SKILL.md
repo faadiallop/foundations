@@ -18,7 +18,7 @@ Before designing or building anything, identify which domain the work belongs to
 3. **Say which principle drove a decision** when it matters to that decision. Keep it brief.
 4. **Flag conflicts.** If a request goes against a core principle of the domain, say so and offer the better option, then follow the user's decision.
 5. **Look it up when unsure.** If the reference file is missing, does not cover the question, or is stale (see below), consult authoritative sources (official docs, standards bodies) instead of guessing.
-6. **Pass it on.** When you hand work to a subagent or another agent, say in the brief that this rule applies and name the domain's reference file. An agent that starts fresh sees only its brief.
+6. **Pass it on where it matters.** When a subagent or another agent will design or change something (code, config, a plan it decides), say in its brief that this rule applies and name the domain's reference file, since an agent that starts fresh sees only its brief. Leave it out of a brief for search or lookup, whose findings come back to you to apply.
 7. **Keep it proportionate.** Apply principles at the scale of the project and of the change. A small change needs only the principles it touches. Do not add enterprise machinery to a small project.
 
 ## Lowest cost that still meets the quality bar
