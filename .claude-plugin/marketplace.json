@@ -6,6 +6,16 @@
       "name": "design-principles",
       "source": "./plugins/design-principles",
       "description": "A standing rule: for any change, apply the best design principles of its domain, at the lowest cost that still meets the quality bar. Includes refreshed reference files per domain."
+    },
+    {
+      "name": "thought-and-word",
+      "source": "./plugins/thought-and-word",
+      "description": "Standing rules for thought and word, founded on Scripture: presupposition, witness, teachers, plainness, economy and chiasm, with an index that gives each in working form."
+    },
+    {
+      "name": "writing-dialogue",
+      "source": "./plugins/writing-dialogue",
+      "description": "For an essay, research paper or other piece of writing: work out the ideas with the user in dialogue, then draft the whole and edit it together."
     }
   ]
 }
