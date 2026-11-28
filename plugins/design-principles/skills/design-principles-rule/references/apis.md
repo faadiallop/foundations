@@ -68,7 +68,18 @@ Scope: HTTP APIs consumed by other programs. Scale it to the project: a small in
 - Use HTTPS everywhere, authenticate every request, and authorise per resource. Reason: OWASP API Security; AIP-158 re-check on every page.
 - Validate all input against the schema and enforce limits (page size, body size, rate limits). Reason: defence against abuse and injection.
 
+## Calling rate-limited APIs (GitHub as the worked case)
+- Plan the request budget before building anything that calls an API in a loop, from CI or from an agent. GitHub allows 5,000 requests an hour to an authenticated user, 1,000 an hour per repository to `GITHUB_TOKEN` in Actions, and 60 an hour to an unauthenticated caller. Reason: a cap hit mid-task stops the work until the window resets (GitHub rate limits page).
+- Read `x-ratelimit-remaining` and `x-ratelimit-reset` on every response and stop at zero. Do not retry before the reset time. Reason: a limited call returns 403 or 429, and carrying on may get the integration banned (GitHub rate limits page).
+- Treat the secondary limits as separate from the hourly budget. They cover concurrent requests, requests to one endpoint per minute, CPU time, and content created in a short time (about 80 a minute and 500 an hour). GitHub says they can change and can trip for reasons it does not disclose. Reason: a caller inside its hourly budget can still be limited (GitHub rate limits page).
+- Send requests one at a time through a queue, not in parallel, and wait at least a second between writes. Reason: concurrency is what trips the secondary limits (GitHub best practices page).
+- When limited, wait by this order: `retry-after` if present, else until `x-ratelimit-reset` if remaining is zero, else at least a minute. Then back off exponentially and give up after a set number of tries. Reason: GitHub's stated retry rule (GitHub best practices page).
+- Prefer webhooks to polling. If you must poll, poll on a fixed schedule, honour `x-poll-interval`, and send `If-None-Match` with the saved ETag. Reason: a 304 on an authenticated request does not count against the primary limit (GitHub best practices page).
+- Follow `Link` headers and response URLs rather than building pagination queries by hand, and ask only for the data you need. Reason: fewer and smaller requests (GitHub best practices page).
+- Reducing cost without losing quality: cache what you read, batch reads into fewer calls, and skip repeats of a request that keeps returning 404 or an error. Quality is unchanged because the data is the same.
+
 ## Changed since last refresh
+Added the section on calling rate-limited APIs, from the two GitHub pages listed under Sources; the other sections were not re-checked on 2026-11-28.
 First version of this file (no previous refresh).
 Notable: OpenAPI 3.2.1 published 2026-09-10; Idempotency-Key header is still an Internet-Draft (-09, 2026-11-21), not an RFC; RFC 9745 (Deprecation header) is a Proposed Standard since March 2025; Microsoft guidelines last updated 2026-10-22.
 
@@ -84,5 +95,7 @@ Notable: OpenAPI 3.2.1 published 2026-09-10; Idempotency-Key header is still an 
 - https://google.aip.dev/193 (fetched 2026-11-27)
 - https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md (fetched 2026-11-27)
 - https://opensource.zalando.com/restful-api-guidelines/ (fetched 2026-11-27)
+- https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api (fetched 2026-11-28)
+- https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api (fetched 2026-11-28)
 - https://spec.openapis.org/oas/latest.html (fetched 2026-11-27)
 - Not fetched, cited from the sources above: RFC 6585 (429), RFC 7396 (JSON Merge Patch), OWASP API Security Top 10.
