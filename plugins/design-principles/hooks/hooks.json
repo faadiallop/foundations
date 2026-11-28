@@ -1,0 +1,15 @@
+{
+  "description": "At the start of each session, note that the design principles rule is in force, so the skill is loaded even when its description alone would not trigger it.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'The design-principles plugin is installed. Its owner has a standing rule that every change follows the design-principles-rule skill. That skill is meant to be loaded before making or planning or reviewing any change and named in briefs given to subagents.'"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -24,7 +24,7 @@ The design principles rule comes with one reference file per domain in [`referen
 /plugin install design-principles@foundations
 ```
 
-**Making the rules always apply.** A skill loads when its description matches the task, which is usual but not certain. To make every agent that works in a repo apply the rules every time (cloud sessions and CI included), add this to the repo's `CLAUDE.md` or `AGENTS.md`:
+**Making the rules always apply.** A skill loads when its description matches the task, which is usual but not certain. Where the plugin is installed in Claude Code, a session-start hook also notes that the rule is in force. Subagents that start fresh see only their brief, so the rule tells agents to pass it on. To make every agent that works in a repo apply the rules every time (cloud sessions and CI included), add this to the repo's `CLAUDE.md` or `AGENTS.md`:
 
 ```markdown
 ## Foundations
