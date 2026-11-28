@@ -1,0 +1,11 @@
+{
+  "name": "design-principles-rule",
+  "owner": { "name": "Faa Diallo" },
+  "plugins": [
+    {
+      "name": "design-principles-rule",
+      "source": "./",
+      "description": "A standing rule: apply the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. Includes refreshed reference files per domain."
+    }
+  ]
+}
