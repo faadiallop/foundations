@@ -1,6 +1,6 @@
 {
   "name": "thought-and-word",
-  "description": "Standing rules for thought and word, founded on Scripture: reason from Scripture, establish every claim by two or three witnesses, reach first for the listed teachers, write plainly, make every word earn its place, and prefer chiastic structure. An index skill, thought-and-word-rules, is the always-on entry point: it gives each rule in working form and names the further skill each kind of work needs. Each rule also has its own skill with the full text.",
+  "description": "Standing rules for thought and word, founded on Scripture: reason from Scripture, establish every claim by two or three witnesses, write plainly, make every word earn its place, and prefer chiastic structure. An index skill, thought-and-word-rules, is the always-on entry point: it gives each rule in working form and names the further skill each kind of work needs. Each rule also has its own skill with the full text.",
   "author": { "name": "Faa Diallo" },
   "homepage": "https://github.com/faadiallop/foundations",
   "repository": "https://github.com/faadiallop/foundations",
