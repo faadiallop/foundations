@@ -47,3 +47,8 @@ jobs:
           print('\n'.join(bad) or 'all skills ok')
           sys.exit(1 if bad else 0)
           PY
+
+      - name: Test the design principles checks on their fixtures
+        run: |
+          python3 -I checks/run.py selftest
+          python3 -I checks/run.py scan --root .
