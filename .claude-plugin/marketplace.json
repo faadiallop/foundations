@@ -3,9 +3,9 @@
   "owner": { "name": "Faa Diallo" },
   "plugins": [
     {
-      "name": "foundations",
-      "source": "./",
-      "description": "Foundational skills that apply to all work. Includes the design principles rule: apply the best design principles of the domain at hand, at the lowest cost that still meets the quality bar."
+      "name": "design-principles",
+      "source": "./plugins/design-principles",
+      "description": "A standing rule: for any change, apply the best design principles of its domain, at the lowest cost that still meets the quality bar. Includes refreshed reference files per domain."
     }
   ]
 }

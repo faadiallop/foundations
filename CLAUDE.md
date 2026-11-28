@@ -1,17 +1,19 @@
 # Working in this repo
 
-This repo is the true copy of the user's foundational skills: standing rules that apply to all work. Each skill is a folder under `skills/`. Agents in every environment load them from `main`, so what is merged there goes live.
+This repo is the true copy of the user's foundational plugins: standing rules that apply to all work. It is a plugin marketplace (`.claude-plugin/marketplace.json`). Each plugin is a folder under `plugins/`, with its own `.claude-plugin/plugin.json` and its skills in `skills/`. Agents in every environment load them from `main`, so what is merged there goes live.
 
-## Changing or adding a skill
+## Changing or adding a plugin or skill
 
 - Change `main` only by pull request. Do not push to `main` directly.
+- A new plugin goes in `plugins/<name>/`. Add its entry to `marketplace.json` (the entry's `name` must match its `plugin.json`) and its row to the table in `README.md`.
+- Plugin and skill names are permanent once published: components are addressed as `plugin:skill`, so a rename breaks installs.
 - A skill's `SKILL.md` holds the rule itself. Keep the most important instructions near the top and the whole file short; detail belongs in reference files beside it.
-- When you add a skill, add its row to the table in `README.md`.
-- Apply the design principles rule to this repo itself: design changes here by `skills/design-principles-rule/references/ai/skills.md` and `references/ai/plugins.md`.
+- Never name a file `AGENTS.md` or `CLAUDE.md` inside a plugin, in any letter case (`agents.md` counts on Windows and macOS). Agents load such files as instructions, not as reference.
+- Apply the design principles rule to this repo itself: design changes here by `references/ai/skills.md` and `references/ai/plugins.md` in the design-principles plugin.
 
 ## Refreshing the design principles reference files
 
-The files are in `skills/design-principles-rule/references/`.
+The files are in `plugins/design-principles/skills/design-principles-rule/references/`.
 
 - One Markdown file per domain; AI topics are in `references/ai/`. If you add a file, add its row to the table in that skill's `SKILL.md`.
 - Prefer primary, authoritative sources (standards bodies, official documentation). Record only what the sources say.

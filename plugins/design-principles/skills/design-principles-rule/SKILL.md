@@ -5,7 +5,7 @@ description: "Use before making, planning or reviewing any change of any size, i
 
 # The Design Principles Rule
 
-This is one of the user's standing rules. Apply it to every change you make, plan or review, whatever its size and whatever the domain. A one-line fix still gets the rule; it simply takes less of it (step 6).
+This is one of the user's standing rules. Apply it to every change you make, plan or review, whatever its size and whatever the domain. A one-line fix still gets the rule; it simply takes less of it (step 7).
 
 ## The rule
 
@@ -16,7 +16,8 @@ Before designing or building anything, identify which domain the work belongs to
 3. **Say which principle drove a decision** when it matters to that decision. Keep it brief.
 4. **Flag conflicts.** If a request goes against a core principle of the domain, say so and offer the better option, then follow the user's decision.
 5. **Look it up when unsure.** If the reference file is missing, does not cover the question, or is stale (see below), consult authoritative sources (official docs, standards bodies) instead of guessing.
-6. **Keep it proportionate.** Apply principles at the scale of the project and of the change. A small change needs only the principles it touches. Do not add enterprise machinery to a small project.
+6. **Pass it on.** When you hand work to a subagent or another agent, say in the brief that this rule applies and name the domain's reference file. An agent that starts fresh sees only its brief.
+7. **Keep it proportionate.** Apply principles at the scale of the project and of the change. A small change needs only the principles it touches. Do not add enterprise machinery to a small project.
 
 ## Lowest cost that still meets the quality bar
 
@@ -46,7 +47,7 @@ Each file holds the current principles for one domain, with its sources. The pat
 | Technical writing and documentation | `references/writing-and-docs.md` |
 | AI: skills | `references/ai/skills.md` |
 | AI: Claude Code plugins and marketplaces | `references/ai/plugins.md` |
-| AI: agents, subagents, tool design | `references/ai/agents.md` |
+| AI: agents, subagents, tool design | `references/ai/agent-design.md` |
 | AI: MCP servers and tools | `references/ai/mcp.md` |
 | AI: prompts, system prompts, CLAUDE.md, memory | `references/ai/prompting.md` |
 | AI: Claude Code hooks, permissions, settings | `references/ai/hooks-and-settings.md` |
@@ -54,7 +55,7 @@ Each file holds the current principles for one domain, with its sources. The pat
 
 **Freshness.** Each file starts with a "Last refreshed" date. The AI files are refreshed weekly and the others monthly. If a file is older than about 2 weeks (AI) or 5 weeks (others), say so and check current practice directly for anything that may have changed.
 
-**If you cannot read the files** (for example, only this page was loaded), fetch them from `https://github.com/faadiallop/foundations/tree/main/skills/design-principles-rule/references`, or fall back to the summary below.
+**If you cannot read the files** (for example, only this page was loaded), fetch them from `https://github.com/faadiallop/foundations/tree/main/plugins/design-principles/skills/design-principles-rule/references`, or fall back to the summary below.
 
 **A domain with no file.** Apply the same rule: find that field's recognised principles from authoritative sources and design to them.
 

@@ -1,0 +1,8 @@
+{
+  "name": "design-principles",
+  "description": "A standing rule: for any change, apply the best design principles of its domain (DevOps, UI/UX, architecture, APIs, databases, security, cloud, writing, AI), at the lowest cost that still meets the quality bar. Includes reference files per domain, refreshed weekly (AI) and monthly (others).",
+  "author": { "name": "Faa Diallo" },
+  "homepage": "https://github.com/faadiallop/foundations",
+  "repository": "https://github.com/faadiallop/foundations",
+  "keywords": ["design-principles", "best-practices", "cost", "rule"]
+}
