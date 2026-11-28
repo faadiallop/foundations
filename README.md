@@ -9,7 +9,7 @@ This repo is a plugin marketplace. Each plugin is a folder under `plugins/`, hol
 | Plugin | Skills | What it does |
 | --- | --- | --- |
 | [`design-principles`](plugins/design-principles) | [`design-principles-rule`](plugins/design-principles/skills/design-principles-rule/SKILL.md) | For any change: apply the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. |
-| [`thought-and-word`](plugins/thought-and-word) | [`thought-and-word-rules`](plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md) (the always-on entry point), [`presupposition-rule`](plugins/thought-and-word/skills/presupposition-rule/SKILL.md), [`witness-rule`](plugins/thought-and-word/skills/witness-rule/SKILL.md), [`plainness-rule`](plugins/thought-and-word/skills/plainness-rule/SKILL.md), [`economy-rule`](plugins/thought-and-word/skills/economy-rule/SKILL.md), [`chiasm-rule`](plugins/thought-and-word/skills/chiasm-rule/SKILL.md) | For any thinking, writing, review or answer: rules founded on Scripture for how a claim is reached and how it is set down. The entry point gives each rule in working form and names the further skill each kind of work needs; each rule's own skill holds its full text. |
+| [`thought-and-word`](plugins/thought-and-word) | [`thought-and-word-rules`](plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md) (the always-on entry point), with the full text of each rule in its [`references/`](plugins/thought-and-word/skills/thought-and-word-rules/references) (presupposition, witness, plainness, economy, chiasm) | For any thinking, writing, review or answer: rules founded on Scripture for how a claim is reached and how it is set down. The entry point gives each rule in working form and names the further skill each kind of work needs; each rule's reference file holds its full text. |
 | [`writing-dialogue`](plugins/writing-dialogue) | [`writing-dialogue`](plugins/writing-dialogue/skills/writing-dialogue/SKILL.md) | For an essay, research paper or other piece of writing: work out the ideas in dialogue, then draft the whole and edit it together. Holds the [teachers rule](plugins/writing-dialogue/skills/writing-dialogue/references/teachers.md): the user's teachers for each subject. |
 
 The design principles rule comes with one reference file per domain in [`references/`](plugins/design-principles/skills/design-principles-rule/references), each listing current principles with their sources:
@@ -51,6 +51,10 @@ When you hand work to a subagent, say in the brief that these skills apply.
 ```
 
 **Any other agent.** Point it at the `SKILL.md` files. The skills and their references are plain Markdown.
+
+## How changes are checked
+
+A GitHub Action validates every pull request: the marketplace, each plugin, and each skill's frontmatter. The cases in [`evals/`](evals) test that the right skills load for an essay, an engineering change, a plain answer and a theological question; they are model calls, so they are run by hand after a change to a description or to the routing table (see [`CLAUDE.md`](CLAUDE.md)).
 
 ## How the references stay current
 

@@ -1,0 +1,49 @@
+# Checks every pull request before it can reach main, where agents load the skills from.
+# Free on a public repository. It does not run the evals, which are model calls that cost usage.
+name: Validate plugins
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate the marketplace and each plugin
+        run: |
+          set -e
+          CLI="npx -y @anthropic-ai/claude-code@2.1.332"
+          $CLI plugin validate .
+          for p in plugins/*/; do $CLI plugin validate "$p"; done
+
+      - name: Check each skill's frontmatter
+        run: |
+          python3 - <<'PY'
+          import glob, re, sys
+          bad = []
+          for path in sorted(glob.glob('plugins/*/skills/*/SKILL.md')):
+              text = open(path, encoding='utf-8').read().replace('\r\n', '\n')
+              m = re.match(r'---\n(.*?)\n---\n', text, re.S)
+              if not m:
+                  bad.append(path + ': frontmatter must start on line 1'); continue
+              fields = dict(re.findall(r'^(\w+):\s*"?(.*?)"?\s*$', m.group(1), re.M))
+              folder = path.split('/')[-2]
+              if fields.get('name') != folder:
+                  bad.append('%s: name %r does not match its folder' % (path, fields.get('name')))
+              d = fields.get('description', '')
+              if not d:
+                  bad.append(path + ': no description')
+              elif len(d) > 1024:
+                  bad.append('%s: description is %d characters, over 1024' % (path, len(d)))
+              if text.count('\n') > 500:
+                  bad.append(path + ': over 500 lines')
+          print('\n'.join(bad) or 'all skills ok')
+          sys.exit(1 if bad else 0)
+          PY
