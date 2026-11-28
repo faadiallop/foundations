@@ -1,38 +1,41 @@
 # Foundations
 
-Foundational skills for Claude and other agents: standing rules that apply to all work, whatever the project.
+Foundational plugins for Claude and other agents: standing rules that apply to all work, whatever the project.
 
-## Skills
+This repo is a plugin marketplace. Each plugin is a folder under `plugins/`, holding one or more skills.
 
-| Skill | What it does |
-| --- | --- |
-| [`design-principles-rule`](skills/design-principles-rule/SKILL.md) | For any change: apply the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. |
+## Plugins
 
-The design principles rule comes with one reference file per domain in [`references/`](skills/design-principles-rule/references), each listing current principles with their sources:
+| Plugin | Skills | What it does |
+| --- | --- | --- |
+| [`design-principles`](plugins/design-principles) | [`design-principles-rule`](plugins/design-principles/skills/design-principles-rule/SKILL.md) | For any change: apply the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. |
+
+The design principles rule comes with one reference file per domain in [`references/`](plugins/design-principles/skills/design-principles-rule/references), each listing current principles with their sources:
 
 - CI/CD and DevOps, UI/UX, architecture and code, APIs, databases, security, cloud, technical writing (refreshed monthly)
 - AI: skills, plugins, agents, MCP, prompting, hooks and settings, Claude API applications (refreshed weekly)
 
 ## Using it
 
-**Claude Code (any machine, cloud sessions included).** Install the plugin:
+**Claude Code (any machine, cloud sessions included).** Add the marketplace once, then install the plugins you want:
 
 ```
 /plugin marketplace add faadiallop/foundations
-/plugin install foundations@foundations
+/plugin install design-principles@foundations
 ```
 
-**A single repository.** A skill loads when its description matches the task. To make the rules apply always, for every agent that works in a repo (cloud sessions and CI included), add this to the repo's `CLAUDE.md` or `AGENTS.md`:
+**Making the rules always apply.** A skill loads when its description matches the task, which is usual but not certain. To make every agent that works in a repo apply the rules every time (cloud sessions and CI included), add this to the repo's `CLAUDE.md` or `AGENTS.md`:
 
 ```markdown
 ## Foundations
 
 Before making any change here, read and apply
-https://github.com/faadiallop/foundations/blob/main/skills/design-principles-rule/SKILL.md
+https://github.com/faadiallop/foundations/blob/main/plugins/design-principles/skills/design-principles-rule/SKILL.md
 and the reference file it names for the domain of the change.
+When you hand work to a subagent, say in the brief that this rule applies.
 ```
 
-**Claude chat, Cowork and phone.** Add each folder under `skills/` as a saved skill in Claude's settings, or install this repo as a plugin there.
+**Claude chat, Cowork and phone.** Add each skill folder as a saved skill in Claude's settings, or install the plugins there.
 
 **Any other agent.** Point it at the `SKILL.md` files. The skills and their references are plain Markdown.
 
