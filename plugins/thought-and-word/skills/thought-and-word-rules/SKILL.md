@@ -9,6 +9,8 @@ These are the user's rules for thought and word, founded on Scripture. They shap
 
 The name follows Scripture's own pairing: "Let the words of my mouth, and the meditation of my heart, be acceptable in thy sight, O LORD" (Ps. 19:14); "of the abundance of the heart his mouth speaketh" (Luke 6:45). The words come out of the thinking, so both are under rule.
 
+Prefer the King James Version (KJV): quote Scripture from it unless the user asks for another translation.
+
 ## The skill for the kind of work
 
 These rules are always on. Load this skill first for every task, then load the skill for the kind of work in hand:
