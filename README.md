@@ -46,7 +46,6 @@ A skill loads when its description matches the task, which is usual but not cert
 
 Before any work here, read and apply
 https://github.com/faadiallop/foundations/blob/main/plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md
-and the further skill it names for the kind of work.
 ```
 
 **Any other agent.** Point it at the `SKILL.md` files. The skills and their references are plain Markdown.
