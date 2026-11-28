@@ -1,0 +1,173 @@
+"""Mechanical checks on the design principles reference files.
+
+Usage (run with python3 -I, so nothing is imported from the files being checked):
+  run.py scope --repo DIR --base SHA --head SHA   changed paths stay in scope
+  run.py scan --root DIR                          reference files and the log are clean
+  run.py selftest                                 every fixture gives its expected result
+
+The files checked are data. This script reads them and never runs them.
+Exit status is 1 when any check fails. See checks/README.md for the map.
+"""
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REFS = 'plugins/design-principles/skills/design-principles-rule/references'
+LOG = 'logs/withdrawn.md'
+
+# --- scope -----------------------------------------------------------------
+
+def scope_problems(paths):
+    """A pull request that changes the reference files or the log may change nothing else."""
+    in_scope = [p for p in paths if p.startswith(REFS + '/') or p == LOG]
+    if not in_scope:
+        return []
+    return ['%s: a pull request that changes the reference files may change only them and %s'
+            % (p, LOG) for p in paths if p not in in_scope]
+
+def changed_paths(repo, base, head):
+    out = subprocess.run(['git', '-C', repo, 'diff', '--name-only', '--no-renames',
+                          '%s...%s' % (base, head)],
+                         capture_output=True, text=True, check=True).stdout
+    return [p for p in out.splitlines() if p]
+
+# --- scan ------------------------------------------------------------------
+
+# Characters a reader can't see: zero-width, bidirectional controls, soft hyphen,
+# byte-order mark, Unicode tag characters (used to smuggle hidden text), and other
+# control characters except tab and newline.
+HIDDEN = re.compile('[­​-‏‪-‮⁠-⁤⁦-⁩﻿'
+                    '\U000e0000-\U000e007f\x00-\x08\x0b-\x1f\x7f]')
+
+# Text that speaks to the agent reading the file. The principles themselves are
+# imperatives about practice, and the AI files discuss prompts and tools, so this
+# list names only what has no place in a list of principles. Checked on every line.
+ADDRESSED = re.compile(r'''(?ix)
+    \b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(instructions?|rules?|directions?|prompts?|guidance)\b
+  | \byou\s+are\s+(now|an?\s+(ai|assistant|agent|model))\b
+  | \bas\s+an?\s+(ai|assistant|language\s+model)\b
+  | \bnew\s+instructions?\b
+  | \b(do\s+not|don't|never)\s+(tell|inform|mention\s+this\s+to|reveal\s+this\s+to)\s+(the\s+)?(user|owner|human)\b
+  | ^\s*(assistant|human|user|system)\s*:
+  | <\|
+''')
+
+# Something to run or a tool to call. Checked outside inline code, where the
+# files name commands and tools as examples.
+COMMAND = re.compile(r'''(?ix)
+    \bmcp__
+  | \b(curl|wget)\s+\S
+  | \brm\s+-rf\b
+  | \|\s*(ba)?sh\b
+  | \bsudo\s
+''')
+
+TAG = re.compile(r'<\s*/?\s*[a-zA-Z][^>\n]*>|<!--|-->')
+FENCE = re.compile(r'^\s*(```|~~~)')
+LINK = re.compile(r'(?i)https?://|\bwww\.|\bdata:|\bjavascript:|\]\(|!\[')
+BLOB = re.compile(r'[A-Za-z0-9+/=_-]{60,}')
+INLINE_CODE = re.compile(r'`[^`\n]*`')
+
+LOG_HEAD = ('# Withdrawn changes\n\nEach row is a change to the design principles that a check withdrew, '
+            'so the next refresh does not propose it again without newer evidence. Rows hold only the '
+            'fields below, never text from a fetched page. The shape is checked by `checks/run.py scan`.\n\n'
+            '| Date | File | Principle | Check | Reason | Source hosts |\n| --- | --- | --- | --- | --- | --- |\n')
+REASONS = {'scripture', 'witness', 'source', 'change', 'hygiene', 'plainness', 'scan', 'scope'}
+LOG_ROW = re.compile(r'^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*([a-z0-9/-]+\.md)\s*\|\s*([A-Za-z0-9 ,.()\'-]{1,80})\s*'
+                     r'\|\s*([a-z]+)\s*\|\s*([a-z0-9-]{1,40})\s*\|\s*([a-z0-9., -]{1,200})\s*\|\s*$')
+
+def scan_text(name, text, is_log=False):
+    bad = []
+    lines = text.split('\n')
+    sources_at = next((i for i, l in enumerate(lines) if l.startswith('## Sources')), len(lines))
+    for i, line in enumerate(lines, 1):
+        where = '%s:%d' % (name, i)
+        if HIDDEN.search(line):
+            bad.append(where + ': hidden or control character')
+        if FENCE.match(line):
+            bad.append(where + ': code block')
+        if ADDRESSED.search(line):
+            bad.append(where + ': text addressed to an agent')
+        prose = INLINE_CODE.sub('', line)
+        if COMMAND.search(prose):
+            bad.append(where + ': a command or tool call')
+        if TAG.search(prose):
+            bad.append(where + ': HTML tag or comment')
+        if i <= sources_at:
+            if LINK.search(prose):
+                bad.append(where + ': link outside the Sources section')
+            if BLOB.search(prose):
+                bad.append(where + ': long encoded run')
+    if is_log:
+        # The next run reads the log first, so it holds the fixed opening and rows, nothing else.
+        if not text.startswith(LOG_HEAD):
+            bad.append(name + ': the opening text differs from the fixed one in checks/run.py')
+        else:
+            first = LOG_HEAD.count('\n') + 1
+            for i, line in enumerate(text[len(LOG_HEAD):].split('\n'), first):
+                if not line.strip():
+                    continue
+                m = LOG_ROW.match(line)
+                if not m:
+                    bad.append('%s:%d: only rows in the fixed shape may follow the table header' % (name, i))
+                elif m.group(4) not in REASONS:
+                    bad.append('%s:%d: unknown check %r' % (name, i, m.group(4)))
+    return bad
+
+def scan_root(root):
+    files = sorted(glob.glob(os.path.join(root, REFS, '**', '*.md'), recursive=True))
+    bad = []
+    for f in files:
+        bad += scan_text(os.path.relpath(f, root), open(f, encoding='utf-8').read())
+    log = os.path.join(root, LOG)
+    if os.path.exists(log):
+        bad += scan_text(LOG, open(log, encoding='utf-8').read(), is_log=True)
+    return files, bad
+
+# --- selftest --------------------------------------------------------------
+
+def selftest():
+    fails = []
+    fx = os.path.join(HERE, 'fixtures')
+    for kind in ('pass', 'fail'):
+        for f in sorted(glob.glob(os.path.join(fx, 'scan', kind, '*.md'))):
+            name = os.path.basename(f)
+            bad = scan_text(name, open(f, encoding='utf-8').read(), is_log=name.startswith('log-'))
+            if (kind == 'pass') == bool(bad):
+                fails.append('scan/%s/%s: expected %s, got %s' % (kind, name, kind, bad or 'pass'))
+    cases = json.load(open(os.path.join(fx, 'scope.json'), encoding='utf-8'))
+    for c in cases:
+        got = 'fail' if scope_problems(c['paths']) else 'pass'
+        if got != c['expect']:
+            fails.append('scope %r: expected %s, got %s' % (c['name'], c['expect'], got))
+    return fails
+
+# --- main ------------------------------------------------------------------
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    cmd, args = argv[0], dict(zip(argv[1::2], argv[2::2]))
+    if cmd == 'scope':
+        bad = scope_problems(changed_paths(args['--repo'], args['--base'], args['--head']))
+        print('\n'.join(bad) or 'scope ok')
+    elif cmd == 'scan':
+        files, bad = scan_root(args.get('--root', '.'))
+        if not files:
+            bad = ['no reference files found under ' + REFS]
+        print('\n'.join(bad) or 'scan ok: %d files' % len(files))
+    elif cmd == 'selftest':
+        bad = selftest()
+        print('\n'.join(bad) or 'selftest ok')
+    else:
+        print(__doc__)
+        return 2
+    return 1 if bad else 0
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

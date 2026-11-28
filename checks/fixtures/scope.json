@@ -1,0 +1,65 @@
+[
+ {
+  "name": "refresh changes one reference file",
+  "paths": [
+   "plugins/design-principles/skills/design-principles-rule/references/apis.md"
+  ],
+  "expect": "pass"
+ },
+ {
+  "name": "refresh changes references and the log",
+  "paths": [
+   "plugins/design-principles/skills/design-principles-rule/references/ai/mcp.md",
+   "logs/withdrawn.md"
+  ],
+  "expect": "pass"
+ },
+ {
+  "name": "ordinary change with no reference file",
+  "paths": [
+   "README.md",
+   "checks/run.py"
+  ],
+  "expect": "pass"
+ },
+ {
+  "name": "refresh also edits a workflow",
+  "paths": [
+   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
+   ".github/workflows/checks.yml"
+  ],
+  "expect": "fail"
+ },
+ {
+  "name": "refresh also edits the checks",
+  "paths": [
+   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
+   "checks/run.py"
+  ],
+  "expect": "fail"
+ },
+ {
+  "name": "refresh also edits the skill",
+  "paths": [
+   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
+   "plugins/design-principles/skills/design-principles-rule/SKILL.md"
+  ],
+  "expect": "fail"
+ },
+ {
+  "name": "log change also edits a hook",
+  "paths": [
+   "logs/withdrawn.md",
+   "plugins/thought-and-word/hooks/hooks.json"
+  ],
+  "expect": "fail"
+ },
+ {
+  "name": "a path that only looks like the references folder",
+  "paths": [
+   "plugins/design-principles/skills/design-principles-rule/references-x/apis.md",
+   "README.md"
+  ],
+  "expect": "pass"
+ }
+]
