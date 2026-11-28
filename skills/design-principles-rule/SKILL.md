@@ -1,11 +1,11 @@
 ---
 name: "design-principles-rule"
-description: "Use for any work that designs, builds, changes or reviews something: code, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Apply the best design principles of that domain, at the lowest cost that still meets the quality bar."
+description: "Use before making, planning or reviewing any change of any size, in any domain: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Apply the best design principles of that domain, at the lowest cost that still meets the quality bar."
 ---
 
 # The Design Principles Rule
 
-This is one of the user's standing rules. Apply it to every task that designs, builds, changes or reviews something, in any domain.
+This is one of the user's standing rules. Apply it to every change you make, plan or review, whatever its size and whatever the domain. A one-line fix still gets the rule; it simply takes less of it (step 6).
 
 ## The rule
 
@@ -16,7 +16,7 @@ Before designing or building anything, identify which domain the work belongs to
 3. **Say which principle drove a decision** when it matters to that decision. Keep it brief.
 4. **Flag conflicts.** If a request goes against a core principle of the domain, say so and offer the better option, then follow the user's decision.
 5. **Look it up when unsure.** If the reference file is missing, does not cover the question, or is stale (see below), consult authoritative sources (official docs, standards bodies) instead of guessing.
-6. **Keep it proportionate.** Apply principles at the scale of the project. Do not add enterprise machinery to a small project.
+6. **Keep it proportionate.** Apply principles at the scale of the project and of the change. A small change needs only the principles it touches. Do not add enterprise machinery to a small project.
 
 ## Lowest cost that still meets the quality bar
 
@@ -54,7 +54,7 @@ Each file holds the current principles for one domain, with its sources. The pat
 
 **Freshness.** Each file starts with a "Last refreshed" date. The AI files are refreshed weekly and the others monthly. If a file is older than about 2 weeks (AI) or 5 weeks (others), say so and check current practice directly for anything that may have changed.
 
-**If you cannot read the files** (for example, only this page was loaded), fetch them from `https://github.com/faadiallop/design-principles-rule/tree/main/skills/design-principles-rule/references`, or fall back to the summary below.
+**If you cannot read the files** (for example, only this page was loaded), fetch them from `https://github.com/faadiallop/foundations/tree/main/skills/design-principles-rule/references`, or fall back to the summary below.
 
 **A domain with no file.** Apply the same rule: find that field's recognised principles from authoritative sources and design to them.
 

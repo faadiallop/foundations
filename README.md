@@ -1,8 +1,14 @@
-# Design Principles Rule
+# Foundations
 
-A standing rule for Claude and other agents: **apply the best design principles of the domain at hand, at the lowest cost that still meets the quality bar.**
+Foundational skills for Claude and other agents: standing rules that apply to all work, whatever the project.
 
-The rule is a skill, [`skills/design-principles-rule/SKILL.md`](skills/design-principles-rule/SKILL.md). It comes with one reference file per domain in [`references/`](skills/design-principles-rule/references), each listing current principles with their sources:
+## Skills
+
+| Skill | What it does |
+| --- | --- |
+| [`design-principles-rule`](skills/design-principles-rule/SKILL.md) | For any change: apply the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. |
+
+The design principles rule comes with one reference file per domain in [`references/`](skills/design-principles-rule/references), each listing current principles with their sources:
 
 - CI/CD and DevOps, UI/UX, architecture and code, APIs, databases, security, cloud, technical writing (refreshed monthly)
 - AI: skills, plugins, agents, MCP, prompting, hooks and settings, Claude API applications (refreshed weekly)
@@ -12,23 +18,23 @@ The rule is a skill, [`skills/design-principles-rule/SKILL.md`](skills/design-pr
 **Claude Code (any machine, cloud sessions included).** Install the plugin:
 
 ```
-/plugin marketplace add faadiallop/design-principles-rule
-/plugin install design-principles-rule@design-principles-rule
+/plugin marketplace add faadiallop/foundations
+/plugin install foundations@foundations
 ```
 
-**A single repository.** To make every agent that works in a repo apply the rule, including cloud sessions and CI, add this to the repo's `CLAUDE.md` (or `AGENTS.md`):
+**A single repository.** A skill loads when its description matches the task. To make the rules apply always, for every agent that works in a repo (cloud sessions and CI included), add this to the repo's `CLAUDE.md` or `AGENTS.md`:
 
 ```markdown
-## Design principles
+## Foundations
 
-Before designing, building or reviewing anything here, read and apply
-https://github.com/faadiallop/design-principles-rule/blob/main/skills/design-principles-rule/SKILL.md
-and the reference file it names for the domain of the task.
+Before making any change here, read and apply
+https://github.com/faadiallop/foundations/blob/main/skills/design-principles-rule/SKILL.md
+and the reference file it names for the domain of the change.
 ```
 
-**Claude chat, Cowork and phone.** Add `skills/design-principles-rule` as a saved skill in Claude's settings, or install this repo as a plugin there.
+**Claude chat, Cowork and phone.** Add each folder under `skills/` as a saved skill in Claude's settings, or install this repo as a plugin there.
 
-**Any other agent.** Point it at the `SKILL.md` above. The rule and its references are plain Markdown.
+**Any other agent.** Point it at the `SKILL.md` files. The skills and their references are plain Markdown.
 
 ## How the references stay current
 
