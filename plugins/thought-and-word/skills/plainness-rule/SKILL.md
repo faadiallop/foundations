@@ -1,6 +1,6 @@
 ---
 name: "plainness-rule"
-description: "Use for any writing, review or answer: write to be understood on the first reading, in the reader's words, with hard matter given its sense rather than hard wording."
+description: "The full text of the plainness rule, with its witnesses: write to be understood on the first reading, in the reader's words, with hard matter given its sense rather than hard wording. Use only when that rule is questioned, tested or being changed, when the working form in thought-and-word-rules does not settle a case, or when the user asks for the full rule. For ordinary work, use thought-and-word-rules instead."
 ---
 
 # The Plainness Rule

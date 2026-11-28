@@ -1,6 +1,6 @@
 ---
 name: "teachers-rule"
-description: "Use for any theological writing, review or answer: argue from and support claims with the user's listed teachers first, weighed under Scripture."
+description: "The full text of the teachers rule, with the user's list of teachers: in theological work, argue from and support claims with those teachers first, weighed under Scripture. Use only when that rule is questioned, tested or being changed, when the working form in thought-and-word-rules does not settle a case, or when the user asks for the full rule. For ordinary work, use thought-and-word-rules instead."
 ---
 
 # The Teachers Rule
