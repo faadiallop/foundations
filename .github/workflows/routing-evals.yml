@@ -1,0 +1,71 @@
+# Runs the routing tests in evals/ when a pull request changes what they test:
+# a skill, a hook, a plugin manifest or the tests themselves.
+#
+# These are model calls on the owner's Claude subscription, about $2 of usage a
+# run at API prices, capped below. They need the repository secret
+# CLAUDE_CODE_OAUTH_TOKEN, made with `claude setup-token`. Without it the job
+# says so and passes, so the repository still works for anyone who forks it.
+#
+# The token is a secret, so the job runs only for branches of this repository.
+# GitHub gives a fork's pull request no secrets, and the `if` below skips it.
+name: Routing evals
+
+on:
+  pull_request:
+    paths:
+      - "plugins/**/SKILL.md"
+      - "plugins/**/hooks/**"
+      - "plugins/**/.claude-plugin/plugin.json"
+      - "evals/**"
+      - ".github/workflows/routing-evals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: routing-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    name: Routing evals
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run the routing tests
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "Routing evals not run: the secret CLAUDE_CODE_OAUTH_TOKEN is not set." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Three runs a case. A case passes at 0.85: one stray miss in three runs
+          # still passes, and a skill that fails to load every time does not.
+          set -o pipefail
+          npx -y @anthropic-ai/claude-code@2.1.332 plugin eval . --eval-dir evals \
+            --runs 3 --threshold 0.85 --ablation none --max-cost-usd 4 \
+            --trust-plugin --no-publish -j 4 --output-dir "$RUNNER_TEMP/evals" \
+            | tee "$RUNNER_TEMP/evals.log"
+
+      - name: Summarise
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/evals.log" ]; then
+            { echo '```'; grep -A12 '^CASE ' "$RUNNER_TEMP/evals.log" || tail -20 "$RUNNER_TEMP/evals.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: routing-evals-report
+          path: ${{ runner.temp }}/evals/
+          if-no-files-found: ignore
+          retention-days: 14
