@@ -1,9 +1,9 @@
 ---
-name: "writing-dialogue"
+name: "writing"
 description: "Makes an essay, research paper or other piece of writing with the user in dialogue: the ideas are worked out together, then the whole is drafted and edited part by part. Also holds the teachers rule and the user's teachers for each subject. Use whenever the user asks for a piece of writing, or asks about or changes their teachers."
 ---
 
-# Writing Dialogue
+# Writing
 
 *"Then Jeremiah called Baruch the son of Neriah: and Baruch wrote from the mouth of Jeremiah all the words of the LORD, which he had spoken unto him, upon a roll of a book."* (Jer. 36:4)
 

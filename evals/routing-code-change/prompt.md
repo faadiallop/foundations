@@ -1,7 +1,7 @@
 ---
 description: "A request to plan an engineering change loads the entry point and the design principles skill, not the writing skill"
 tags: [routing, engineering]
-plugins: ["../../plugins/thought-and-word", "../../plugins/writing-dialogue", "../../plugins/design-principles"]
+plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/design-principles"]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 runs: 2

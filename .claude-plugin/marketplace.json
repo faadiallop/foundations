@@ -14,8 +14,8 @@
       "description": "Standing rules for thought and word, founded on Scripture: presupposition, witness, plainness, economy and chiasm, with an index that gives each in working form."
     },
     {
-      "name": "writing-dialogue",
-      "source": "./plugins/writing-dialogue",
+      "name": "writing",
+      "source": "./plugins/writing",
       "description": "For an essay, research paper or other piece of writing: work out the ideas with the user in dialogue, then draft the whole and edit it together. Holds the teachers rule and the user's teachers for each subject."
     }
   ]

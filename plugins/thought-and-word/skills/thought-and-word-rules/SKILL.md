@@ -17,7 +17,7 @@ These rules are always on. Load this skill first for every task, then load the s
 
 | When the work is | Also load | Its folder in the foundations repo |
 | --- | --- | --- |
-| An essay, research paper or other piece of writing | `writing-dialogue` | `plugins/writing-dialogue/skills/writing-dialogue/` |
+| An essay, research paper or other piece of writing | `writing` | `plugins/writing/skills/writing/` |
 | Making, planning or reviewing a change: code, config, infrastructure, an interface, documentation or AI work | `design-principles-rule` | `plugins/design-principles/skills/design-principles-rule/` |
 
 - Load every skill that fits. Work may fit both rows, as documentation does, or neither: an ordinary answer needs only the rules below.
@@ -102,7 +102,7 @@ Prefer chiastic structure: a piece whose second half mirrors its first in revers
 ## How they work together
 
 1. **Stand on the foundation.** Start from what Scripture says about the subject (presupposition-rule).
-2. **Establish the content.** List the claims at each level and gather their witnesses, weighed under Scripture (witness-rule). In a piece of writing, `writing-dialogue` adds the user's teachers for the subject. Cut or mark what can't be established.
+2. **Establish the content.** List the claims at each level and gather their witnesses, weighed under Scripture (witness-rule). In a piece of writing, the `writing` skill adds the user's teachers for the subject. Cut or mark what can't be established.
 3. **Then find the shape.** Look for the frame and the hinge in what remains (chiasm-rule).
 4. **Write, then check** the result against every rule before finishing. Read it as the intended reader would, and replace, define or explain whatever they would stop at (plainness-rule). Test each sentence for whether the reader would lose anything without it (economy-rule).
 
