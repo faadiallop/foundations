@@ -1,6 +1,6 @@
 {
   "name": "writing",
-  "description": "A way of working on an essay, research paper or other piece of writing: work out the ideas with the user in dialogue, then draft the whole and edit it together. Holds the teachers rule and the user's teachers for each subject.",
+  "description": "For every piece of writing, long or short, fiction or not: work out the ideas with the user in dialogue, then draft the whole and edit it together; write a short piece straight through. Holds the teachers rule and the user's teachers for each subject.",
   "author": { "name": "Faa Diallo" },
   "homepage": "https://github.com/faadiallop/foundations",
   "repository": "https://github.com/faadiallop/foundations",
