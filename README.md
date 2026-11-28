@@ -9,7 +9,7 @@ This repo is a plugin marketplace. Each plugin is a folder under `plugins/`, hol
 | Plugin | Skills | What it does |
 | --- | --- | --- |
 | [`design-principles`](plugins/design-principles) | [`design-principles-rule`](plugins/design-principles/skills/design-principles-rule/SKILL.md) | For any change: apply the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. |
-| [`thought-and-word`](plugins/thought-and-word) | [`thought-and-word-rules`](plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md) (the index), [`presupposition-rule`](plugins/thought-and-word/skills/presupposition-rule/SKILL.md), [`witness-rule`](plugins/thought-and-word/skills/witness-rule/SKILL.md), [`teachers-rule`](plugins/thought-and-word/skills/teachers-rule/SKILL.md), [`plainness-rule`](plugins/thought-and-word/skills/plainness-rule/SKILL.md), [`economy-rule`](plugins/thought-and-word/skills/economy-rule/SKILL.md), [`chiasm-rule`](plugins/thought-and-word/skills/chiasm-rule/SKILL.md) | For any thinking, writing, review or answer: rules founded on Scripture for how a claim is reached and how it is set down. The index gives each rule in working form; each rule's own skill holds its full text. |
+| [`thought-and-word`](plugins/thought-and-word) | [`thought-and-word-rules`](plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md) (the always-on entry point), [`presupposition-rule`](plugins/thought-and-word/skills/presupposition-rule/SKILL.md), [`witness-rule`](plugins/thought-and-word/skills/witness-rule/SKILL.md), [`teachers-rule`](plugins/thought-and-word/skills/teachers-rule/SKILL.md), [`plainness-rule`](plugins/thought-and-word/skills/plainness-rule/SKILL.md), [`economy-rule`](plugins/thought-and-word/skills/economy-rule/SKILL.md), [`chiasm-rule`](plugins/thought-and-word/skills/chiasm-rule/SKILL.md) | For any thinking, writing, review or answer: rules founded on Scripture for how a claim is reached and how it is set down. The entry point gives each rule in working form and names the further skill each kind of work needs; each rule's own skill holds its full text. |
 | [`writing-dialogue`](plugins/writing-dialogue) | [`writing-dialogue`](plugins/writing-dialogue/skills/writing-dialogue/SKILL.md) | For an essay, research paper or other piece of writing: work out the ideas in dialogue, then draft the whole and edit it together. |
 
 The design principles rule comes with one reference file per domain in [`references/`](plugins/design-principles/skills/design-principles-rule/references), each listing current principles with their sources:
@@ -32,15 +32,22 @@ The design principles rule comes with one reference file per domain in [`referen
 
 A plugin installed this way stays on that machine. A cloud session starts from a fresh copy of a repo and brings none of the machine's plugins or settings with it, so use the account route for cloud sessions.
 
-**Making the rules always apply.** A skill loads when its description matches the task, which is usual but not certain. Where a plugin is loaded in Claude Code, a session-start hook also notes that its rule is in force; hooks do not run in chat or on a phone, so there the account's own instructions for Claude should name the rules. Subagents that start fresh see only their brief, so the rules tell agents to pass them on. To make every agent that works in a repo apply the design principles rule every time (cloud sessions and CI included), add this to the repo's `CLAUDE.md` or `AGENTS.md`:
+**Making the rules always apply.** One skill is the entry point: `thought-and-word-rules`. It holds the rules that apply to all work, and a table near its top names the further skill each kind of work needs (`writing-dialogue` for a piece of writing, `design-principles-rule` for a change). So only that one skill has to be made always-on, and a new kind of work needs only a new row in its table.
+
+A skill loads when its description matches the task, which is usual but not certain. So:
+
+- In Claude Code, the `thought-and-word` plugin's session-start hook notes that the entry point is in force.
+- Hooks do not run in chat or on a phone, so there the account's own instructions for Claude should say: "Always apply my thought-and-word-rules skill."
+- Subagents that start fresh see only their brief, so the entry point tells agents to name it in the brief.
+- To make every agent that works in a repo apply the rules every time (cloud sessions and CI included), add this to the repo's `CLAUDE.md` or `AGENTS.md`:
 
 ```markdown
 ## Foundations
 
-Before making any change here, read and apply
-https://github.com/faadiallop/foundations/blob/main/plugins/design-principles/skills/design-principles-rule/SKILL.md
-and the reference file it names for the domain of the change.
-When you hand work to a subagent, say in the brief that this rule applies.
+Before any work here, read and apply
+https://github.com/faadiallop/foundations/blob/main/plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md
+and the further skill it names for the kind of work.
+When you hand work to a subagent, say in the brief that these skills apply.
 ```
 
 **Any other agent.** Point it at the `SKILL.md` files. The skills and their references are plain Markdown.

@@ -1,6 +1,6 @@
 ---
 name: "writing-dialogue"
-description: "Use whenever the user asks for an essay, research paper or other piece of writing: work out the ideas with them in dialogue, then draft the whole and edit it together."
+description: "Makes an essay, research paper or other piece of writing with the user in dialogue: the ideas are worked out together, then the whole is drafted and edited part by part. Use whenever the user asks for a piece of writing."
 ---
 
 # Writing Dialogue
@@ -9,7 +9,7 @@ description: "Use whenever the user asks for an essay, research paper or other p
 
 When the user asks for an essay, research paper or other piece of writing, make it with them in dialogue. The user gives the ideas and you write every word. Argue the thesis and outline until they are sound, then draft the whole piece at once, then work through it with the user part by part. Don't draft before the thesis and outline are settled, even when the request seems complete ("write an essay on Pageau's fractal method" was not a request for a finished draft). If the user asks you to write it straight through, do so. For a short piece, keep each step brief.
 
-Apply the thought-and-word rules throughout.
+Apply the thought-and-word rules throughout. They are in the `thought-and-word-rules` skill, which is always on and sends writing here; load it if it isn't loaded.
 
 ## The ground
 
@@ -32,7 +32,7 @@ Ask for what you don't yet have, two or three questions at a time at most:
 
 ### 2. Settle the whole
 
-Restate the user's thesis in one plain sentence and ask if that is what they mean. Argue it until the user has answered each objection or refined it. Then ask for the main points, one per part (a paragraph in an essay, a section in a paper), and arrange what the user gave, looking for the frame and the hinge (chiasm-rule); propose an arrangement, not new points. When the user agrees, create the piece as a doc (docs skill) with its title and a pending block for each part. Don't create the doc before this step.
+Restate the user's thesis in one plain sentence and ask if that is what they mean. Argue it until the user has answered each objection or refined it. Then ask for the main points, one per part (a paragraph in an essay, a section in a paper), and arrange what the user gave, looking for the frame and the hinge (chiasm-rule); propose an arrangement, not new points. When the user agrees, create the piece as a doc (docs skill) with its title and a pending block for each part; where there is no docs skill, use a file. Don't create the doc before this step.
 
 ### 3. Draft the whole
 

@@ -1,11 +1,13 @@
 ---
 name: "design-principles-rule"
-description: "Use before making, planning or reviewing any change of any size, in any domain: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Apply the best design principles of that domain, at the lowest cost that still meets the quality bar."
+description: "Applies the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, in any domain: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts)."
 ---
 
 # The Design Principles Rule
 
 This is one of the user's standing rules. Apply it to every change you make, plan or review, whatever its size and whatever the domain. A one-line fix still gets the rule; it simply takes less of it (step 7).
+
+The `thought-and-word-rules` skill is always on and sends engineering work here. Its rules still govern every claim you make and every word you write in that work; load it if it isn't loaded.
 
 ## The rule
 
