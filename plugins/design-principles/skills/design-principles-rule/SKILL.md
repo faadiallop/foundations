@@ -32,6 +32,7 @@ Cost is a design constraint in every domain, alongside the domain's own principl
 - **For AI work:** use the cheapest model that does the job well, cache prompts, keep context small, batch where latency allows, and avoid needless agent fan-out.
 - **Say the cost.** When a design choice has a real cost, state the estimated cost and name the cheaper alternative and what it would give up. Flag anything that adds a recurring charge before adding it.
 - **Watch for runaway costs.** Set limits, budgets or alerts where a service bills by usage.
+- **Stay inside the caps others set.** A rate limit, quota or usage cap costs time when hit, and repeated hits can get access banned. Before work that calls a service in a loop (CI, scripts, agents), count the calls against the cap, read the limit headers, and keep parallel calls few. `references/apis.md` has the working rules, with GitHub as the case.
 
 ## Reference files
 
