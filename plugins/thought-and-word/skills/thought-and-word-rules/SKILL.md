@@ -31,7 +31,7 @@ Each rule is given below in working form: what it requires, without its witnesse
 - the working form doesn't settle how it applies to the case; or
 - the user asks for the full rules.
 
-Don't load them otherwise, whatever their descriptions say.
+Don't load them otherwise. Each rule's description says the same.
 
 ### Thought: how a claim is reached
 

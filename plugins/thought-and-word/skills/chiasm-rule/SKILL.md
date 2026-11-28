@@ -1,6 +1,6 @@
 ---
 name: "chiasm-rule"
-description: "Use whenever planning, drafting or revising any piece of writing: prefer chiastic structure (A B C B' A' or A B B' A') where the material honestly allows, as Scripture does."
+description: "The full text of the chiasm rule, with its witnesses and examples: prefer chiastic structure (A B C B' A' or A B B' A') where the material honestly allows, as Scripture does. Use only when that rule is questioned, tested or being changed, when the working form in thought-and-word-rules does not settle a case, or when the user asks for the full rule. For ordinary work, use thought-and-word-rules instead."
 ---
 
 # The Chiasm Rule

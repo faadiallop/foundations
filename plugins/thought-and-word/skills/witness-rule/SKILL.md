@@ -1,6 +1,6 @@
 ---
 name: "witness-rule"
-description: "Use whenever writing, reviewing or answering with claims of any kind: establish every claim, at every level, by two or three witnesses, as Scripture requires."
+description: "The full text of the witness rule, with its witnesses and examples: establish every claim, at every level, by two or three witnesses, as Scripture requires. Use only when that rule is questioned, tested or being changed, when the working form in thought-and-word-rules does not settle a case, or when the user asks for the full rule. For ordinary work, use thought-and-word-rules instead."
 ---
 
 # The Witness Rule
