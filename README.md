@@ -46,9 +46,6 @@ A skill loads when its description matches the task, which is usual but not cert
 
 Before any work here, read and apply
 https://github.com/faadiallop/foundations/blob/main/plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md
-and the further skill it names for the kind of work.
-When you hand a subagent work that edits files, makes decisions or writes for the user,
-say in the brief that these skills apply. A subagent that only searches or reads doesn't need them.
 ```
 
 **Any other agent.** Point it at the `SKILL.md` files. The skills and their references are plain Markdown.
