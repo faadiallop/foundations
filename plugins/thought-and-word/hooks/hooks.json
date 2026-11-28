@@ -1,0 +1,15 @@
+{
+  "description": "At the start of each session, note that the thought-and-word rules are in force, so the index skill is loaded even when its description alone would not trigger it.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'The thought-and-word plugin is installed. Its owner has standing rules for thought and word that apply to every answer, review and piece of writing. The thought-and-word-rules skill is meant to be loaded before writing, reviewing or answering, and named in briefs given to subagents.'"
+          }
+        ]
+      }
+    ]
+  }
+}

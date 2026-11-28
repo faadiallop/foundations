@@ -9,6 +9,7 @@ This repo is the true copy of the user's foundational plugins: standing rules th
 - Plugin and skill names are permanent once published: components are addressed as `plugin:skill`, so a rename breaks installs.
 - A skill's `SKILL.md` holds the rule itself. Keep the most important instructions near the top and the whole file short; detail belongs in reference files beside it.
 - Never name a file `AGENTS.md` or `CLAUDE.md` inside a plugin, in any letter case (`agents.md` counts on Windows and macOS). Agents load such files as instructions, not as reference.
+- The `thought-and-word` plugin's index skill (`thought-and-word-rules`) repeats each rule in working form. When a rule changes, update its working form in the same pull request, as that skill's last section says.
 - Apply the design principles rule to this repo itself: design changes here by `references/ai/skills.md` and `references/ai/plugins.md` in the design-principles plugin.
 
 ## Refreshing the design principles reference files

@@ -1,0 +1,8 @@
+{
+  "name": "writing-dialogue",
+  "description": "A way of working on an essay, research paper or other piece of writing: work out the ideas with the user in dialogue, then draft the whole and edit it together.",
+  "author": { "name": "Faa Diallo" },
+  "homepage": "https://github.com/faadiallop/foundations",
+  "repository": "https://github.com/faadiallop/foundations",
+  "keywords": ["writing", "essay", "dialogue", "drafting"]
+}
