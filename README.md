@@ -54,7 +54,7 @@ When you hand work to a subagent, say in the brief that these skills apply.
 
 ## How changes are checked
 
-A GitHub Action validates every pull request: the marketplace, each plugin, and each skill's frontmatter. The cases in [`evals/`](evals) test that the right skills load for an essay, an engineering change, a plain answer and a theological question; they are model calls, so they are run by hand after a change to a description or to the routing table (see [`CLAUDE.md`](CLAUDE.md)).
+A GitHub Action validates every pull request: the marketplace, each plugin, and each skill's frontmatter. The cases in [`evals/`](evals) test that the right skills load for an essay, a short message, a story, an engineering change, a plain answer and a theological question; a second Action runs them on any pull request that changes a skill, a hook, a plugin manifest or the cases. They are model calls on the owner's Claude subscription, so that Action needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` and passes without running when it is absent (see [`CLAUDE.md`](CLAUDE.md)).
 
 ## How the references stay current
 
