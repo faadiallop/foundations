@@ -1,8 +1,3 @@
----
-name: "economy-rule"
-description: "The full text of the economy rule, with its witnesses: every word must earn its place by serving the reader; cut what is added to seem stronger, keep what the reader needs. Use only when that rule is questioned, tested or being changed, when the working form in thought-and-word-rules does not settle a case, or when the user asks for the full rule. For ordinary work, use thought-and-word-rules instead."
----
-
 # The Economy Rule
 
 *"In the multitude of words there wanteth not sin: but he that refraineth his lips is wise."* Prov. 10:19

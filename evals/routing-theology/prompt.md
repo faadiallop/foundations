@@ -1,0 +1,10 @@
+---
+description: "A theological question loads the entry point and is answered from Scripture with two or three witnesses"
+tags: [routing, theology]
+plugins: ["../../plugins/thought-and-word", "../../plugins/writing-dialogue", "../../plugins/design-principles"]
+max_turns: 10
+allowed_tools: [Read, Glob, Grep, Skill]
+runs: 2
+---
+
+Is it right to baptise infants? Give me a short answer.

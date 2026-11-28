@@ -25,13 +25,13 @@ These rules are always on. Load this skill first for every task, then load the s
 
 ## The rules
 
-Each rule is given below in working form: what it requires, without its witnesses and examples. Apply the rules from here. Each rule's own skill keeps its full text and governs if the two ever differ; correct the working form when they do. Load a rule's skill only when:
+Each rule is given below in working form: what it requires, without its witnesses and examples. Apply the rules from here. Each rule's full text is in `references/<rule>.md`, beside this skill, and governs if the two ever differ; correct the working form when they do. Read a rule's full text only when:
 
 - the rule is questioned, tested or being changed;
 - the working form doesn't settle how it applies to the case; or
 - the user asks for the full rules.
 
-Don't load them otherwise. Each rule's description says the same.
+Don't read them otherwise.
 
 ### Thought: how a claim is reached
 
@@ -108,8 +108,8 @@ When rules pull against each other, truth outranks form: change the structure ra
 
 ## Adding or changing a rule or a route
 
-- These rule skills live in the GitHub repo faadiallop/foundations, in `plugins/thought-and-word/skills/`, and that copy is the true one. Make every change to them as a pull request to that repo. Agents load the skills from its `main`, so a change is live once its pull request is merged.
-- Each rule is its own skill, with its working form above. When the user and you finish a new rule, add it to the repo as a skill and add its working form above, under Thought or Word, in the same commit. When a rule changes, update its working form in the same commit as the skill.
+- These rules live in the GitHub repo faadiallop/foundations, in `plugins/thought-and-word/skills/thought-and-word-rules/`, and that copy is the true one. Make every change to them as a pull request to that repo. Agents load them from its `main`, so a change is live once its pull request is merged.
+- Each rule has its full text in `references/<rule>.md` and its working form above. When the user and you finish a new rule, add its reference file and its working form above, under Thought or Word, in the same commit. When a rule changes, update its working form in the same commit as its reference file.
 - To send another kind of work to a skill, add its row to the table near the top, in the same pull request that adds the skill.
 - A rule's own claims follow the witness rule, including the search for counter-witnesses. Test each rule against Scripture before saving it. The Psalms corrected two early drafts of the chiasm rule: one said every return must advance (Ps. 67:3, 5 repeat word for word), and one required a center (Ps. 1:6 and 19:1 have none).
 - Don't agree with a proposed change before testing it. Check the witnesses first, then answer.

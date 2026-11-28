@@ -1,8 +1,3 @@
----
-name: "presupposition-rule"
-description: "The full text of the presupposition rule, with its witnesses: reason from Scripture as the self-attesting foundation, grant no neutral ground, and judge every other witness by it. Use only when that rule is questioned, tested or being changed, when the working form in thought-and-word-rules does not settle a case, or when the user asks for the full rule. For ordinary work, use thought-and-word-rules instead."
----
-
 # The Presupposition Rule
 
 *"The fear of the LORD is the beginning of knowledge."* (Prov. 1:7)

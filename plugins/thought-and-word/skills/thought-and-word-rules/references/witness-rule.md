@@ -1,8 +1,3 @@
----
-name: "witness-rule"
-description: "The full text of the witness rule, with its witnesses and examples: establish every claim, at every level, by two or three witnesses, as Scripture requires. Use only when that rule is questioned, tested or being changed, when the working form in thought-and-word-rules does not settle a case, or when the user asks for the full rule. For ordinary work, use thought-and-word-rules instead."
----
-
 # The Witness Rule
 
 *"In the mouth of two or three witnesses shall every word be established."* 2 Cor. 13:1 (cf. Deut. 19:15; Matt. 18:16)

@@ -1,8 +1,3 @@
----
-name: "chiasm-rule"
-description: "The full text of the chiasm rule, with its witnesses and examples: prefer chiastic structure (A B C B' A' or A B B' A') where the material honestly allows, as Scripture does. Use only when that rule is questioned, tested or being changed, when the working form in thought-and-word-rules does not settle a case, or when the user asks for the full rule. For ordinary work, use thought-and-word-rules instead."
----
-
 # The Chiasm Rule
 
 *"I came forth from the Father, and am come into the world: again, I leave the world, and go to the Father."* (John 16:28)
