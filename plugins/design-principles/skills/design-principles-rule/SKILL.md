@@ -1,6 +1,6 @@
 ---
 name: "design-principles-rule"
-description: "Applies the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, in any domain: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts)."
+description: "Applies the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, in any domain, a bug fix or a few lines of code given in chat included: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts)."
 ---
 
 # The Design Principles Rule
