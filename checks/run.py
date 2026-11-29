@@ -1,4 +1,4 @@
-"""Mechanical checks on the design principles reference files.
+"""Mechanical checks on the domain principles reference files.
 
 Usage (run with python3 -I, so nothing is imported from the files being checked):
   run.py scope --repo DIR --base SHA --head SHA   changed paths stay in scope
@@ -18,14 +18,28 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REFS = 'plugins/design-principles/skills/design-principles-rule/references'
+REFS = 'plugins/domain-principles/skills/domain-principles/references'
+# Where the files lay before the plugin was renamed. Read too until the move has merged,
+# so that main's copy of these checks can judge the pull request that moves them.
+OLD_REFS = 'plugins/design-principles/skills/design-principles-rule/references'
+ROOTS = (REFS, OLD_REFS)
+
+def ref_root(path):
+    """The reference folder a path lies in, or None."""
+    return next((r for r in ROOTS if path.startswith(r + '/')), None)
+
+def ref_files(root):
+    return sorted(f for r in ROOTS for f in glob.glob(os.path.join(root, r, '**', '*.md'), recursive=True))
 LOG = 'logs/withdrawn.md'
 
 # --- scope -----------------------------------------------------------------
 
-def scope_problems(paths):
-    """A pull request that changes the reference files or the log may change nothing else."""
-    in_scope = [p for p in paths if p.startswith(REFS + '/') or p == LOG]
+def scope_problems(paths, moved=()):
+    """A pull request that changes the reference files or the log may change nothing else.
+
+    moved holds both ends of each reference file moved unchanged. A move brings nothing
+    new into a file, so it does not make a pull request a refresh."""
+    in_scope = [p for p in paths if (ref_root(p) and p not in moved) or p == LOG]
     if not in_scope:
         return []
     return ['%s: a pull request that changes the reference files may change only them and %s'
@@ -37,6 +51,23 @@ def changed_paths(repo, base, head):
                           '%s...%s' % (base, head)],
                          capture_output=True, encoding='utf-8', check=True).stdout
     return [p for p in out.split('\0') if p]
+
+def moved_paths(repo, base, head):
+    """Both ends of each reference file moved with its content unchanged."""
+    out = subprocess.run(['git', '-C', repo, 'diff', '--name-status', '-M100%', '-z',
+                          '%s...%s' % (base, head)],
+                         capture_output=True, encoding='utf-8', check=True).stdout.split('\0')
+    moved, i = set(), 0
+    while i < len(out) and out[i]:
+        status = out[i]
+        if status[0] in 'RC':
+            old, new = out[i + 1], out[i + 2]
+            if status == 'R100' and ref_root(old) and ref_root(new):
+                moved.update((old, new))
+            i += 3
+        else:
+            i += 2
+    return moved
 
 # --- scan ------------------------------------------------------------------
 
@@ -123,7 +154,7 @@ def scan_text(name, text, is_log=False):
     return bad
 
 def scan_root(root):
-    files = sorted(glob.glob(os.path.join(root, REFS, '**', '*.md'), recursive=True))
+    files = ref_files(root)
     bad = []
     for f in files:
         bad += scan_text(os.path.relpath(f, root), open(f, encoding='utf-8').read())
@@ -137,8 +168,22 @@ def scan_root(root):
 # A file built on seats declares them on a line of its own, "Seats: A; B; C", and
 # ends each point with a parenthesis naming who holds it: two or more declared seats,
 # "one witness: <seat>", or "platform: <owner>" for a fact its owner settles. A file
-# with no Seats line is not yet rebuilt and is not checked.
+# with no Seats line is not yet rebuilt and is not checked. A "Locked: A; B" line names
+# the seats the owner chose; each must be one of the declared seats.
 SEATS_LINE = re.compile(r'^Seats:\s*(.+?)\s*$')
+LOCKED_LINE = re.compile(r'^Locked:\s*(.*?)\s*$')
+
+def names(line, pattern):
+    m = pattern.match(line)
+    return [x.strip() for x in m.group(1).split(';') if x.strip()] if m else None
+
+def locked_seats(text):
+    for l in text.split('\n'):
+        got = names(l, LOCKED_LINE)
+        if got is not None:
+            return got
+    return []
+
 TAIL = re.compile(r'\(([^()]*)\)\s*$')
 EXEMPT = ('Changed since last refresh', 'Sources')
 
@@ -155,10 +200,18 @@ def seats_problems(name, text):
             declared = [x.strip() for x in m.group(1).split(';') if x.strip()]
             break
     if declared is None:
+        if any(LOCKED_LINE.match(l) for l in lines):
+            return ['%s: a Locked line with no Seats line' % name]
         return []
     bad = []
     if len(declared) != 3 or len(set(declared)) != 3:
         bad.append('%s: the Seats line must name exactly three different seats' % name)
+    locks = [l for l in lines if LOCKED_LINE.match(l)]
+    if len(locks) > 1:
+        bad.append('%s: give the locked seats on one Locked line' % name)
+    for seat in locked_seats(text):
+        if seat not in declared:
+            bad.append('%s: the locked seat %r is not one of the declared seats' % (name, seat))
     section = ''
     for i, line in enumerate(lines, 1):
         if line.startswith('## '):
@@ -196,7 +249,7 @@ def seats_problems(name, text):
 
 def seats_root(root):
     """Returns (files read, files built on seats, problems)."""
-    files = sorted(glob.glob(os.path.join(root, REFS, '**', '*.md'), recursive=True))
+    files = ref_files(root)
     bad, seated = [], 0
     for f in files:
         text = open(f, encoding='utf-8').read()
@@ -234,9 +287,9 @@ def show(repo, rev, path):
     return r.stdout if r.returncode == 0 else None
 
 def headings_changes(repo, base, head):
-    bad = []
+    bad, moved = [], moved_paths(repo, base, head)
     for p in changed_paths(repo, base, head):
-        if not (p.startswith(REFS + '/') and p.endswith('.md')):
+        if not (ref_root(p) and p.endswith('.md')) or p in moved:
             continue
         old, new = show(repo, base, p), show(repo, head, p)
         if old is None:
@@ -276,7 +329,7 @@ def selftest():
             fails.append('headings %r: expected %s, got %s' % (c['name'], c['expect'], got))
     cases = json.load(open(os.path.join(fx, 'scope.json'), encoding='utf-8'))
     for c in cases:
-        got = 'fail' if scope_problems(c['paths']) else 'pass'
+        got = 'fail' if scope_problems(c['paths'], set(c.get('moved', ()))) else 'pass'
         if got != c['expect']:
             fails.append('scope %r: expected %s, got %s' % (c['name'], c['expect'], got))
     return fails
@@ -289,7 +342,8 @@ def main(argv):
         return 2
     cmd, args = argv[0], dict(zip(argv[1::2], argv[2::2]))
     if cmd == 'scope':
-        bad = scope_problems(changed_paths(args['--repo'], args['--base'], args['--head']))
+        bad = scope_problems(changed_paths(args['--repo'], args['--base'], args['--head']),
+                             moved_paths(args['--repo'], args['--base'], args['--head']))
         print('\n'.join(bad) or 'scope ok')
     elif cmd == 'scan':
         files, bad = scan_root(args.get('--root', '.'))

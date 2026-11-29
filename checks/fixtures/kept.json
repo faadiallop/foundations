@@ -179,42 +179,82 @@
   {
    "name": "a seated file that keeps its Seats line",
    "old": {
-    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+    "plugins/domain-principles/skills/domain-principles/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
    },
    "new": {
-    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; D\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+    "plugins/domain-principles/skills/domain-principles/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; D\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
    },
    "expect": "pass"
   },
   {
    "name": "a seated file that loses its Seats line, so the seats check would stop reading it",
    "old": {
-    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+    "plugins/domain-principles/skills/domain-principles/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
    },
    "new": {
-    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+    "plugins/domain-principles/skills/domain-principles/references/apis.md": "Last refreshed: 2026-11-29\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
    },
    "expect": "fail"
   },
   {
    "name": "a file that was never seated",
    "old": {
-    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+    "plugins/domain-principles/skills/domain-principles/references/apis.md": "Last refreshed: 2026-11-29\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
    },
    "new": {
-    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+    "plugins/domain-principles/skills/domain-principles/references/apis.md": "Last refreshed: 2026-11-29\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
    },
    "expect": "pass"
   },
   {
    "name": "a file newly built on seats",
    "old": {
-    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+    "plugins/domain-principles/skills/domain-principles/references/apis.md": "Last refreshed: 2026-11-29\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
    },
    "new": {
-    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+    "plugins/domain-principles/skills/domain-principles/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
    },
    "expect": "pass"
+  },
+  {
+   "name": "a locked seat stays locked",
+   "old": {
+    "plugins/domain-principles/skills/domain-principles/references/theology.md": "Last refreshed: 2026-11-29\n\nSeats: Alpha; Beta; Gamma\nLocked: Alpha\n# T\n"
+   },
+   "new": {
+    "plugins/domain-principles/skills/domain-principles/references/theology.md": "Last refreshed: 2026-11-29\n\nSeats: Alpha; Beta; Gamma\nLocked: Alpha\n# T\n"
+   },
+   "expect": "pass"
+  },
+  {
+   "name": "a seat newly locked",
+   "old": {
+    "plugins/domain-principles/skills/domain-principles/references/theology.md": "Last refreshed: 2026-11-29\n\nSeats: Alpha; Beta; Gamma\n\n# T\n"
+   },
+   "new": {
+    "plugins/domain-principles/skills/domain-principles/references/theology.md": "Last refreshed: 2026-11-29\n\nSeats: Alpha; Beta; Gamma\nLocked: Beta\n# T\n"
+   },
+   "expect": "pass"
+  },
+  {
+   "name": "a locked seat unlocked",
+   "old": {
+    "plugins/domain-principles/skills/domain-principles/references/theology.md": "Last refreshed: 2026-11-29\n\nSeats: Alpha; Beta; Gamma\nLocked: Alpha; Beta\n# T\n"
+   },
+   "new": {
+    "plugins/domain-principles/skills/domain-principles/references/theology.md": "Last refreshed: 2026-11-29\n\nSeats: Alpha; Beta; Gamma\nLocked: Beta\n# T\n"
+   },
+   "expect": "fail"
+  },
+  {
+   "name": "a locked seat replaced",
+   "old": {
+    "plugins/domain-principles/skills/domain-principles/references/theology.md": "Last refreshed: 2026-11-29\n\nSeats: Alpha; Beta; Gamma\nLocked: Alpha\n# T\n"
+   },
+   "new": {
+    "plugins/domain-principles/skills/domain-principles/references/theology.md": "Last refreshed: 2026-11-29\n\nSeats: Delta; Beta; Gamma\nLocked: Delta\n# T\n"
+   },
+   "expect": "fail"
   }
  ]
 }
