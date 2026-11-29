@@ -1,0 +1,38 @@
+[
+ {
+  "name": "nothing gone",
+  "old": "# T\n\n## Rules\n- a\n\n## Input handling\n- b\n\n## Changed since last refresh\n- none\n",
+  "new": "# T\n\n## Rules\n- a\n\n## Input handling\n- b\n\n## Changed since last refresh\n- none\n",
+  "expect": "pass"
+ },
+ {
+  "name": "heading gone and named",
+  "old": "# T\n\n## Rules\n- a\n\n## Input handling\n- b\n\n## Changed since last refresh\n- none\n",
+  "new": "# T\n\n## Rules\n- a\n\n## Changed since last refresh\n- Dropped the section Input handling: no seat speaks to it.\n",
+  "expect": "pass"
+ },
+ {
+  "name": "heading gone, silent",
+  "old": "# T\n\n## Rules\n- a\n\n## Input handling\n- b\n\n## Changed since last refresh\n- none\n",
+  "new": "# T\n\n## Rules\n- a\n\n## Changed since last refresh\n- Rebuilt on three seats.\n",
+  "expect": "fail"
+ },
+ {
+  "name": "heading gone, no changed section",
+  "old": "# T\n\n## Rules\n- a\n\n## Input handling\n- b\n\n## Changed since last refresh\n- none\n",
+  "new": "# T\n\n## Rules\n- a\n",
+  "expect": "fail"
+ },
+ {
+  "name": "heading named only outside the changed section",
+  "old": "# T\n\n## Rules\n- a\n\n## Input handling\n- b\n\n## Changed since last refresh\n- none\n",
+  "new": "# T\n\n## Rules\n- a. Input handling is covered here.\n\n## Changed since last refresh\n- Rebuilt.\n",
+  "expect": "fail"
+ },
+ {
+  "name": "heading added",
+  "old": "# T\n\n## Rules\n- a\n\n## Input handling\n- b\n\n## Changed since last refresh\n- none\n",
+  "new": "# T\n\n## Rules\n- a\n\n## Input handling\n- b\n\n## New part\n- c\n\n## Changed since last refresh\n- none\n",
+  "expect": "pass"
+ }
+]
