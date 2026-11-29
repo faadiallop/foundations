@@ -8,14 +8,16 @@ This repo is a plugin marketplace. Each plugin is a folder under `plugins/`, hol
 
 | Plugin | Skills | What it does |
 | --- | --- | --- |
-| [`design-principles`](plugins/design-principles) | [`design-principles-rule`](plugins/design-principles/skills/design-principles-rule/SKILL.md) | For any change: apply the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. |
+| [`domain-principles`](plugins/domain-principles) | [`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md) | For any change, any piece of writing worked out in dialogue, and any question of theology: work to the principles of the domain at hand, as its three named seats hold them, weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Seats the owner chose are locked. Formerly `design-principles`. |
 | [`thought-and-word`](plugins/thought-and-word) | [`thought-and-word-rules`](plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md) (the always-on entry point), with the full text of each rule in its [`references/`](plugins/thought-and-word/skills/thought-and-word-rules/references) (presupposition, witness, plainness, economy, chiasm) | For any thinking, writing, review or answer: rules founded on Scripture for how a claim is reached and how it is set down. The entry point gives each rule in working form and names the further skill each kind of work needs; each rule's reference file holds its full text. |
-| [`writing`](plugins/writing) | [`writing`](plugins/writing/skills/writing/SKILL.md) | For every piece of writing, long or short, fiction or not: work out the ideas in dialogue, then draft the whole and edit it together; write a short piece straight through. Holds the [teachers rule](plugins/writing/skills/writing/references/teachers.md): the user's teachers for each subject. |
+| [`writing`](plugins/writing) | [`writing`](plugins/writing/skills/writing/SKILL.md) | For every piece of writing, long or short, fiction or not: work out the ideas in dialogue, then draft the whole and edit it together; write a short piece straight through. The seats of each kind of writing are in `domain-principles`. |
 
-The design principles rule comes with one reference file per domain in [`references/`](plugins/design-principles/skills/design-principles-rule/references), each listing current principles with their sources:
+The domain principles rule comes with one reference file per domain in [`references/`](plugins/domain-principles/skills/domain-principles/references), grouped by broad domain, each naming its seats and sources:
 
-- CI/CD and DevOps, UI/UX, architecture and code, APIs, databases, security, cloud, technical writing (refreshed monthly)
-- AI: skills, plugins, agents, MCP, prompting, hooks and settings, Claude API applications (refreshed monthly)
+- Theology (seats locked: Augustine, John Calvin, James B. Jordan)
+- Writing: fiction, nonfiction, technical writing
+- Engineering: CI/CD and DevOps, UI/UX, architecture and code, APIs, databases, security, cloud (refreshed monthly)
+- Engineering, AI: skills, plugins, agents, MCP, prompting, hooks and settings, Claude API applications (refreshed monthly)
 
 ## Using it
 
@@ -25,14 +27,14 @@ The design principles rule comes with one reference file per domain in [`referen
 
 ```
 /plugin marketplace add faadiallop/foundations
-/plugin install design-principles@foundations
+/plugin install domain-principles@foundations
 /plugin install thought-and-word@foundations
 /plugin install writing@foundations
 ```
 
 A plugin installed this way stays on that machine. A cloud session starts from a fresh copy of a repo and brings none of the machine's plugins or settings with it, so use the account route for cloud sessions.
 
-**Making the rules always apply.** One skill is the entry point: `thought-and-word-rules`. It holds the rules that apply to all work, and a table near its top names the further skill each kind of work needs (`writing` for a piece of writing, `design-principles-rule` for a change). So only that one skill has to be made always-on, and a new kind of work needs only a new row in its table.
+**Making the rules always apply.** One skill is the entry point: `thought-and-word-rules`. It holds the rules that apply to all work, and a table near its top names the further skill each kind of work needs (`writing` for a piece of writing; `domain-principles` for a change, a piece worked out in dialogue, or a question of theology). So only that one skill has to be made always-on, and a new kind of work needs only a new row in its table.
 
 A skill loads when its description matches the task, which is usual but not certain. So:
 
@@ -56,7 +58,7 @@ Three GitHub Actions check every pull request.
 
 - **Validate** runs [`checks/verify.py`](checks/verify.py), which tests that the repository holds together: the manifests, each skill's frontmatter, the tables and pointers, the hook, the eval cases and the workflows. It then runs `claude plugin validate` on the marketplace and each plugin. Run the same script before opening a pull request: `python3 -I checks/verify.py`.
 - **Checks** runs main's own copy of the checks on the pull request's files, so a pull request cannot change the measure it is judged by. [`checks/README.md`](checks/README.md) is the map of the checks.
-- **Routing evals** runs the cases in [`evals/`](evals) on any pull request that changes a skill, a hook, a plugin manifest or the cases. Six test that the right skills load: for an essay, a short message, a story, an engineering change, a plain answer and a theological question. A seventh tests that a small fix asked for in chat loads the design principles and comes with its proof. They are model calls on the owner's Claude subscription, so this Action needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` and passes without running when it is absent. It runs as it stands on `main`, and loads a pull request's files only after main's checks have passed on them (see [`CLAUDE.md`](CLAUDE.md)).
+- **Routing evals** runs the cases in [`evals/`](evals) on any pull request that changes a skill, a hook, a plugin manifest or the cases. Six test that the right skills load: for an essay, a short message, a story, an engineering change, a plain answer and a theological question. A seventh tests that a small fix asked for in chat loads the domain principles and comes with its proof. They are model calls on the owner's Claude subscription, so this Action needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` and passes without running when it is absent. It runs as it stands on `main`, and loads a pull request's files only after main's checks have passed on them (see [`CLAUDE.md`](CLAUDE.md)).
 
 ## How the references stay current
 

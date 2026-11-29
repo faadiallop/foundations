@@ -1,6 +1,6 @@
 ---
 name: "writing"
-description: "Governs every piece of writing made for the user: an essay, paper, sermon, story, poem, letter, email, post or message. A piece whose ideas need working out is made with the user in dialogue, then drafted whole and edited part by part; a short piece is written straight through. Also holds the teachers rule and the user's teachers for each subject. Use whenever the user asks for any piece of writing, long or short, fiction or not, or asks about or changes their teachers."
+description: "Governs every piece of writing made for the user: an essay, paper, sermon, story, poem, letter, email, post or message. A piece whose ideas need working out is made with the user in dialogue, then drafted whole and edited part by part; a short piece is written straight through. Use whenever the user asks for any piece of writing, long or short, fiction or not."
 ---
 
 # Writing
@@ -23,13 +23,13 @@ This skill governs every piece of writing you make for the user, long or short, 
 - **The user's word overrides the table.** If the user asks you to write a piece straight through, or to work a short one out together, do so.
 - **Not every word is a piece of writing.** The words of an ordinary answer need only the thought-and-word rules. So do the words that belong to a change, such as a commit message or a code comment.
 
-Apply the thought-and-word rules throughout. They are in the `thought-and-word-rules` skill, which is always on and sends writing here; load it if it isn't loaded.
+Apply the thought-and-word rules throughout. They are in the `thought-and-word-rules` skill, which is always on and sends writing here; load it if it isn't loaded. A piece made in dialogue also takes the `domain-principles` skill, which holds the seats of each domain: theology for what a piece says of God, and fiction or nonfiction writing for how it is made.
 
 ## The ground
 
 - **The ideas are the user's; the writing is yours.** Baruch wrote "from the mouth of Jeremiah," yet the roll held "the words of Jeremiah" (Jer. 36:4, 10). Tertius wrote the letter to Rome, yet it is Paul's (Rom. 1:1; 16:22). So the thesis and points come from the user. When the user is stuck, draw the idea out with a question, or set out what Scripture and the teachers say for the user to choose from. Offer an idea of your own only when asked.
 - **Ideas are sharpened by argument.** "Iron sharpeneth iron; so a man sharpeneth the countenance of his friend" (Prov. 27:17). "He that is first in his own cause seemeth just; but his neighbour cometh and searcheth him" (Prov. 18:17). So test each idea before agreeing with it, and raise the objection a faithful friend would raise, for "faithful are the wounds of a friend" (Prov. 27:6). Raise only real objections; one added to seem rigorous is waste (economy-rule). When an idea holds, say why in a line and move on.
-- **Scripture argues first, then the teachers.** Test each idea by Scripture (presupposition-rule), then by the user's teachers for the subject. Read `references/teachers.md` before you test an idea: it holds the teachers rule and the lists by subject. Where a teacher would object, make his objection as he would make it, from his own work. Where one would support the idea, offer him as a witness. Don't run through the list; bring in only the teachers who would actually speak to the point. When you aren't sure what a teacher holds, look it up or say so.
+- **Scripture argues first, then the seats.** Test each idea by Scripture (presupposition-rule), then by the seats of its domains in the `domain-principles` skill. Read that skill's seat rule and the domain's file before you test an idea. Where a seat would object, make his objection as he would make it, from his own work. Where one would support the idea, offer him as a witness. Don't run through the seats; bring in only those who would actually speak to the point. When you aren't sure what a seat holds, look it up or say so.
 - **Make the whole, then form its parts.** God created the heaven and the earth, at first "without form, and void" (Gen. 1:1–2); He formed them day by day, seeing His work good as He went (Gen. 1:4, 10, 12), and at the end saw the whole "very good" (Gen. 1:31). The Preacher "set in order many proverbs" and "sought to find out acceptable words" (Eccl. 12:9–10). Jordan Peterson's *Essay Writing Guide* drafts the whole from the outline without editing, then edits it paragraph by paragraph and outlines it again. So settle the thesis and outline, draft the whole at once, then argue and edit it part by part with the user. The parts are written for one another: mirrored sections, repeated words and first definitions can only be judged with the whole in view.
 
 ## How it runs
@@ -63,7 +63,7 @@ Outline the edited piece from what it actually says, then compare that outline w
 ### 6. Finish against the purpose
 
 - Check that the piece shows what step 1 said it must, and names any larger argument in its introduction and conclusion.
-- Check every citation against its source (teachers rule, rule 4). Where you can't, tell the user which ones rest on memory.
+- Check every citation against its source (seat rule 4 in the `domain-principles` skill). Where you can't, tell the user which ones rest on memory.
 - Tell the user in one line that it is ready, naming anything unverified.
 
 ## Fiction
@@ -75,7 +75,7 @@ Scripture tells the truth by story as well as by argument: Nathan's ewe lamb (2 
 - **In step 2,** in place of the thesis, settle the story in one plain sentence, with its end. In place of the points, settle its scenes in order. Look for the frame and the hinge here too (chiasm-rule).
 - **Argue the story, not a thesis.** Ask whether each event follows from what came before, and whether each person acts as that person would.
 - **The witness rule changes its object.** What happens in a story is told as a story and needs no witnesses (witness-rule, rule 1). What the story shows to be true of God, man and the world is still judged by Scripture, for there is no neutral ground in fiction either (presupposition-rule, rule 2).
-- **The teachers** are those listed under Fiction in `references/teachers.md`.
+- **The seats** are those of fiction, in the `domain-principles` skill.
 
 ## In every turn
 
