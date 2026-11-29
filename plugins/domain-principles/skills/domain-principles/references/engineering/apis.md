@@ -15,6 +15,7 @@ Scope: HTTP APIs consumed by other programs. Scale it to the project: a small in
 ## Resources and naming
 - Model the API as resources and collections, not as a mirror of the database schema. Reason: the schema will change; the contract should not. (one witness: Google AIP)
 - Use plural nouns for collections. Reason: one convention is learnable. (Microsoft, Zalando)
+- Keep URLs verb-free and write path segments in kebab-case. Reason: the HTTP method carries the verb; one path style. (one witness: Zalando)
 - Prefer standard methods (Get, List, Create, Update, Delete); use a custom action (usually POST) only when none fits, and keep verbs out of paths for what a standard method covers. Reason: uniform behaviour is learnable and tool-friendly. (Google AIP, Microsoft, Zalando)
 - Pick one casing convention for JSON properties and apply it everywhere. Reason: consistency matters more than which style (see Rulings). (Microsoft, Zalando)
 - Keep resource relationships acyclic, each resource with one canonical parent. Reason: simpler URLs and permissions. (one witness: Google AIP)
@@ -65,6 +66,11 @@ Scope: HTTP APIs consumed by other programs. Scale it to the project: a small in
 - Signal deprecation with the `Deprecation` header (RFC 9745, a date like `@1688169599`) and removal with the `Sunset` header (RFC 8594, an HTTP-date, not before the Deprecation date). Reason: standard machine-readable warnings. (platform: IETF RFC 9745, RFC 8594)
 - Monitor use of a deprecated endpoint and get consumers' agreement to the timeline before shutdown. Reason: a header alone is not consent. (one witness: Zalando)
 
+## Security basics
+- Protect every endpoint with authentication and authorisation, and define in the spec how it is protected. Reason: an unprotected endpoint is open to all. (one witness: Zalando)
+- Re-check authorisation on every page of a list. Reason: a page token must not grant access. (one witness: Google AIP)
+- Validate all query parameters and header values and fail with 400 when one is invalid. Reason: invalid input stops at the edge. (one witness: Microsoft)
+
 ## Calling rate-limited APIs (GitHub as the worked case)
 - Plan the request budget before building anything that calls an API in a loop, from CI or from an agent. GitHub allows 5,000 requests an hour to an authenticated user, 1,000 an hour per repository to `GITHUB_TOKEN` in Actions, and 60 an hour unauthenticated. Reason: a cap hit mid-task stops the work until the window resets. (platform: GitHub)
 - Read `x-ratelimit-remaining` and `x-ratelimit-reset` on every response and stop at zero; do not retry before the reset time. Reason: carrying on may get the integration banned. (platform: GitHub)
@@ -94,7 +100,7 @@ Scope: HTTP APIs consumed by other programs. Scale it to the project: a small in
 - Challenge, judged again under the merit rules (Google AIP against Stripe): Scripture, the sitting seat stays (both keep honest measure, the user's good and a kept promise; AIP is plainer and written, Stripe better at counting the cost); Fruit, the challenger (Stripe reports about six years of compatibility with every version since 2011, its own claim and unaudited; AIP's pages report no outcome); Reasons, the sitting seat stays (better argued on pagination and errors, Stripe on idempotency). Two of three: Google AIP stays. Reach played no part.
 - Why each seat sits: Google AIP, on its reasons (each rule names the breakage it prevents, and its compatibility and idempotency rules are written plain). Microsoft, on its reasons (its rules give a rationale and a repeatable-request mechanism), not yet tried by a challenger. Zalando, on its reasons (numbered rules that give the ground and an RFC-based error format), not yet tried by a challenger. The Microsoft and Zalando lines rest on this file's rulings, not on a fruit or Scripture finding; the next refreshes test them.
 - Removed the claim that AIP-193 prefers 404 to 403: it requires 403 when permission fails (see Rulings).
-- Removed the Link relation from the deprecation point, and the HTTPS and input-validation points, whose seats were not found (HTTPS is not required by the Microsoft guidelines); security is in `security.md`.
+- Removed the Link relation from the deprecation point (see Rulings). Restored after the first rebuild lost them: the security basics (authenticate and authorise every endpoint: Zalando; validate parameters and headers: Microsoft) and verb-free kebab-case paths (Zalando), each as one witness. Left out because the seats' pages read hold no such point: HTTPS everywhere (the Zalando and Microsoft pages read do not require it), OpenAPI 3.2 details beyond the platform's page, and rate limits and body-size limits as a general rule (Zalando requires 429 with headers, kept under status codes).
 - The seats' pages were fetched on 2026-11-29. The RFC, IETF draft, OpenAPI and GitHub points are carried from the fetches of 2026-11-27 and 2026-11-28 and were not fetched again.
 
 ## Sources
