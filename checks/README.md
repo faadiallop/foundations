@@ -1,6 +1,6 @@
 # Checks on the design principles
 
-These checks stand between a refresh of the design principles reference files and `main`, where every agent loads them. A refresh merges only when every check passes. A change that fails is to be withdrawn, not merged, and recorded in `logs/withdrawn.md`. Until the refresh tasks are updated to do that, a failing check simply leaves the pull request unmerged.
+These checks stand between a refresh of the design principles reference files and `main`, where every agent loads them. A refresh is ready for the owner only when every check passes, and it merges only when the owner approves it. A change that fails is to be withdrawn, not merged, and recorded in `logs/withdrawn.md`. Until the refresh tasks are updated to do that, a failing check simply leaves the pull request unmerged.
 
 Each check below answers four questions: what it checks, how to run it, what it leaves as evidence, and what usually breaks. When a check changes, its entry here changes in the same pull request.
 

@@ -56,4 +56,4 @@ A GitHub Action validates every pull request: the marketplace, each plugin, and 
 
 ## How the references stay current
 
-Two scheduled Claude tasks research authoritative sources (standards bodies and official documentation), update the reference files, and open a pull request here. Nothing reaches `main` without the pull request being merged. See [`CLAUDE.md`](CLAUDE.md) for the rules those tasks follow.
+Two scheduled Claude tasks research authoritative sources (standards bodies and official documentation), update the reference files, and open a pull request here. Nothing reaches `main` until the owner approves the pull request. See [`CLAUDE.md`](CLAUDE.md) for the rules those tasks follow.
