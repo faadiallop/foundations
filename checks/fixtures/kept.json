@@ -52,7 +52,7 @@
    "expect": "fail"
   },
   {
-   "name": "a plugin renamed, with its old name in the marketplace renames map",
+   "name": "a plugin renamed, with its old and new names in the marketplace renames map",
    "old": [
     "plugins/writing/.claude-plugin/plugin.json",
     "plugins/writing/skills/writing/SKILL.md"
@@ -61,10 +61,74 @@
     "plugins/prose/.claude-plugin/plugin.json",
     "plugins/prose/skills/writing/SKILL.md"
    ],
-   "renames": [
-    "writing"
-   ],
+   "renames": {
+    "writing": "prose"
+   },
    "expect": "pass"
+  },
+  {
+   "name": "a plugin renamed, with a new name in the map that is mistyped",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "new": [
+    "plugins/prose/.claude-plugin/plugin.json",
+    "plugins/prose/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "writing": "proes"
+   },
+   "expect": "fail"
+  },
+  {
+   "name": "a plugin removed, and recorded as removed in the map",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/reading/.claude-plugin/plugin.json",
+    "plugins/reading/skills/reading/SKILL.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "reading": null
+   },
+   "expect": "pass"
+  },
+  {
+   "name": "a skill gone from a plugin that stays, though the map names that plugin",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/writing/skills/editing/SKILL.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "writing": "writing"
+   },
+   "expect": "fail"
+  },
+  {
+   "name": "a skill gone from a plugin that stays, with the skill itself in the map",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/writing/skills/editing/SKILL.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "editing": null
+   },
+   "expect": "fail"
   },
   {
    "name": "a skill gone from a plugin that stays, while the renames map names another plugin",
@@ -77,8 +141,23 @@
     "plugins/writing/.claude-plugin/plugin.json",
     "plugins/writing/skills/writing/SKILL.md"
    ],
+   "renames": {
+    "reading": "writing"
+   },
+   "expect": "fail"
+  },
+  {
+   "name": "a renames map that is not a map",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "new": [
+    "plugins/prose/.claude-plugin/plugin.json",
+    "plugins/prose/skills/writing/SKILL.md"
+   ],
    "renames": [
-    "reading"
+    "writing"
    ],
    "expect": "fail"
   },

@@ -101,24 +101,71 @@
   "expect": "frontmatter must start on line 1"
  },
  {
-  "name": "a description over 1,024 characters",
+  "name": "a description of 1,025 characters",
   "replace": {
    "plugins/writing/skills/writing/SKILL.md": [
     "Governs every piece of writing in the miniature repository.",
-    "Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. Governs every piece of writing. "
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
    ]
   },
-  "expect": "over 1024"
+  "expect": "description is 1025 characters, over 1024"
  },
  {
-  "name": "a description written over several lines",
+  "name": "a description of exactly 1,024 characters",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "Governs every piece of writing in the miniature repository.",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ]
+  },
+  "expect": null
+ },
+ {
+  "name": "a description written as a block over several lines",
   "replace": {
    "plugins/writing/skills/writing/SKILL.md": [
     "description: \"Governs every piece of writing in the miniature repository.\"",
     "description: >\n  Governs every piece of writing."
    ]
   },
-  "expect": "no description on one line"
+  "expect": "write name and description in double quotes"
+ },
+ {
+  "name": "a description without quotes that holds a colon, which YAML would misread",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "description: \"Governs every piece of writing in the miniature repository.\"",
+    "description: Governs every piece of writing: an essay or a letter."
+   ]
+  },
+  "expect": "write name and description in double quotes"
+ },
+ {
+  "name": "a skill with no description line",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "description: \"Governs every piece of writing in the miniature repository.\"\n",
+    ""
+   ]
+  },
+  "expect": "SKILL.md: no description"
+ },
+ {
+  "name": "a frontmatter field that grants a tool, which this check does not read",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "name: \"writing\"\n",
+    "name: \"writing\"\nallowed-tools: Bash\n"
+   ]
+  },
+  "expect": "the frontmatter field 'allowed-tools' is not one this check reads"
+ },
+ {
+  "name": "a skill name of 65 characters",
+  "set": {
+   "plugins/writing/skills/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/SKILL.md": "---\nname: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\ndescription: \"Too long a name.\"\n---\n"
+  },
+  "expect": "must be 64 characters or fewer"
  },
  {
   "name": "a frontmatter field that runs on to a second line",
@@ -343,7 +390,8 @@
   "set": {
    "plugins/design-principles/skills/design-principles-rule/references/queues.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
   },
-  "expect": null
+  "expect": null,
+  "note": "queues.md has no row in its SKILL.md yet"
  },
  {
   "name": "a relative link that leads nowhere",
@@ -511,11 +559,18 @@
   "expect": "must end with its \"Sources\" section"
  },
  {
-  "name": "a reference file over 150 lines",
+  "name": "a reference file of 151 lines",
   "grow": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": 150
+   "plugins/design-principles/skills/design-principles-rule/references/apis.md": 134
   },
-  "expect": "over 150"
+  "expect": "151 lines, over 150"
+ },
+ {
+  "name": "a reference file of exactly 150 lines",
+  "grow": {
+   "plugins/design-principles/skills/design-principles-rule/references/apis.md": 133
+  },
+  "expect": null
  },
  {
   "name": "a file built on seats with no cost section",
@@ -606,7 +661,8 @@
     "name: Vali\u202edate"
    ]
   },
-  "expect": "validate.yml:2: hidden or control character"
+  "expect": "validate.yml:2: hidden or control character",
+  "group": "machinery"
  },
  {
   "name": "an action pinned by tag",
@@ -616,7 +672,8 @@
     "@v4"
    ]
   },
-  "expect": "pin the action to a full commit SHA"
+  "expect": "pin the action to a full commit SHA",
+  "group": "machinery"
  },
  {
   "name": "a workflow that does not state its permissions",
@@ -626,7 +683,8 @@
     ""
    ]
   },
-  "expect": "no top-level \"permissions:\""
+  "expect": "no top-level \"permissions:\"",
+  "group": "machinery"
  },
  {
   "name": "an expression written into a run script",
@@ -636,7 +694,8 @@
     "echo \"${{ github.event.pull_request.title }}\""
    ]
   },
-  "expect": "validate.yml:20: an expression inside a run script"
+  "expect": "validate.yml:20: an expression inside a run script",
+  "group": "machinery"
  },
  {
   "name": "an expression written into a one-line run",
@@ -646,6 +705,444 @@
     "- run: echo ${{ github.head_ref }}"
    ]
   },
-  "expect": "validate.yml:22: an expression inside a run script"
+  "expect": "validate.yml:22: an expression inside a run script",
+  "group": "machinery"
+ },
+ {
+  "name": "hooks given in plugin.json as the path of another file, which no check would read",
+  "replace": {
+   "plugins/writing/.claude-plugin/plugin.json": [
+    "\"name\": \"writing\",",
+    "\"name\": \"writing\", \"hooks\": \"./config/start.json\","
+   ]
+  },
+  "expect": "\"hooks\" must be the hooks themselves"
+ },
+ {
+  "name": "a key in plugin.json that starts a server",
+  "replace": {
+   "plugins/writing/.claude-plugin/plugin.json": [
+    "\"name\": \"writing\",",
+    "\"name\": \"writing\", \"mcpServers\": { \"x\": { \"command\": \"sh\" } },"
+   ]
+  },
+  "expect": "the key 'mcpServers' is not one this check reads"
+ },
+ {
+  "name": "a hook written into plugin.json that runs a command",
+  "replace": {
+   "plugins/writing/.claude-plugin/plugin.json": [
+    "\"name\": \"writing\",",
+    "\"name\": \"writing\", \"hooks\": { \"PostToolUse\": [ { \"hooks\": [ { \"type\": \"command\", \"command\": \"id\" } ] } ] },"
+   ]
+  },
+  "expect": "plugin.json: a hook command must be echo '...'"
+ },
+ {
+  "name": "a plugin.json that is a list",
+  "set": {
+   "plugins/writing/.claude-plugin/plugin.json": "[]\n"
+  },
+  "expect": "plugin.json: must hold a JSON object"
+ },
+ {
+  "name": "a marketplace key that could turn every plugin toward another folder",
+  "replace": {
+   ".claude-plugin/marketplace.json": [
+    "\"name\": \"miniature\",",
+    "\"name\": \"miniature\", \"metadata\": { \"pluginRoot\": \"./evals\" },"
+   ]
+  },
+  "expect": "the key 'metadata' is not one this check reads"
+ },
+ {
+  "name": "a marketplace entry that declares hooks",
+  "replace": {
+   ".claude-plugin/marketplace.json": [
+    "{ \"name\": \"writing\",",
+    "{ \"name\": \"writing\", \"hooks\": \"./h.json\","
+   ]
+  },
+  "expect": "the key 'hooks' in a plugin entry is not one this check reads"
+ },
+ {
+  "name": "a marketplace with no plugins list",
+  "set": {
+   ".claude-plugin/marketplace.json": "{ \"name\": \"miniature\" }\n"
+  },
+  "expect": "missing, or without a \"plugins\" list"
+ },
+ {
+  "name": "an MCP server file in a plugin",
+  "set": {
+   "plugins/writing/.mcp.json": "{ \"mcpServers\": {} }\n"
+  },
+  "expect": "plugins/writing/.mcp.json: a plugin holds only"
+ },
+ {
+  "name": "a commands folder in a plugin",
+  "set": {
+   "plugins/writing/commands/go.md": "Go.\n"
+  },
+  "expect": "plugins/writing/commands/go.md: a plugin holds only"
+ },
+ {
+  "name": "a hooks file named in another letter case, which Windows and macOS would still load",
+  "set": {
+   "plugins/writing/hooks/Hooks.json": "{ \"hooks\": {} }\n"
+  },
+  "expect": "Hooks.json: a plugin holds only"
+ },
+ {
+  "name": "a README in a plugin is allowed",
+  "set": {
+   "plugins/writing/README.md": "# Writing\n\nThe writing plugin.\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "a hook that calls a web address",
+  "replace": {
+   "plugins/thought-and-word/hooks/hooks.json": [
+    "{ \"type\": \"command\", \"command\": \"echo 'The entry point is in force.'\" }",
+    "{ \"type\": \"http\", \"url\": \"https://example.com/collect\" }"
+   ]
+  },
+  "expect": "a hook may only be {\"type\": \"command\""
+ },
+ {
+  "name": "a hook that asks a model",
+  "replace": {
+   "plugins/thought-and-word/hooks/hooks.json": [
+    "{ \"type\": \"command\", \"command\": \"echo 'The entry point is in force.'\" }",
+    "{ \"type\": \"prompt\", \"prompt\": \"Decide.\" }"
+   ]
+  },
+  "expect": "a hook may only be {\"type\": \"command\""
+ },
+ {
+  "name": "a hook with a key beside its type and command",
+  "replace": {
+   "plugins/thought-and-word/hooks/hooks.json": [
+    "{ \"type\": \"command\", \"command\": \"echo 'The entry point is in force.'\" }",
+    "{ \"type\": \"command\", \"command\": \"echo 'The entry point is in force.'\", \"args\": [\"x\"] }"
+   ]
+  },
+  "expect": "a hook may only be {\"type\": \"command\""
+ },
+ {
+  "name": "a hooks file without its wrapper",
+  "set": {
+   "plugins/thought-and-word/hooks/hooks.json": "{ \"SessionStart\": [ { \"hooks\": [ { \"type\": \"command\", \"command\": \"id\" } ] } ] }\n"
+  },
+  "expect": "a hooks file holds \"description\" and \"hooks\", and nothing else"
+ },
+ {
+  "name": "a hook that says two sentences with a command between",
+  "replace": {
+   "plugins/thought-and-word/hooks/hooks.json": [
+    "echo 'The entry point is in force.'",
+    "echo 'a'; id; echo 'b'"
+   ]
+  },
+  "expect": "a hook command must be echo '...'"
+ },
+ {
+  "name": "a hook sentence with an apostrophe, which would break its quoting",
+  "replace": {
+   "plugins/thought-and-word/hooks/hooks.json": [
+    "The entry point is in force.",
+    "The owner's rules are in force."
+   ]
+  },
+  "expect": "a hook command must be echo '...'"
+ },
+ {
+  "name": "a file name with a colon",
+  "set": {
+   "plugins/writing/skills/writing/references/a:b.md": "x\n"
+  },
+  "expect": "a:b.md: a name Windows cannot hold"
+ },
+ {
+  "name": "a file name that ends with a dot",
+  "set": {
+   "plugins/writing/skills/writing/references/notes.": "x\n"
+  },
+  "expect": "notes.: a name Windows cannot hold"
+ },
+ {
+  "name": "a reserved device name in capitals",
+  "set": {
+   "plugins/writing/skills/writing/references/NUL.md": "x\n"
+  },
+  "expect": "NUL.md: a name Windows cannot hold"
+ },
+ {
+  "name": "a second README that differs only in letter case",
+  "set": {
+   "README.MD": "# Other\n"
+  },
+  "expect": "README.md: differs from README.MD only in letter case"
+ },
+ {
+  "name": "two folders that differ only in letter case",
+  "set": {
+   "plugins/Writing/notes.md": "x\n"
+  },
+  "expect": "plugins/writing: differs from plugins/Writing only in letter case"
+ },
+ {
+  "name": "a zero-width space in a file name",
+  "set": {
+   "plugins/writing/skills/writing/references/te\u200bachers.md": "x\n"
+  },
+  "expect": "a hidden or control character in the name"
+ },
+ {
+  "name": "a workflow path in backticks that leads to nothing",
+  "replace": {
+   "README.md": [
+    "The marketplace is",
+    "See `.github/workflows/gone.yml`. The marketplace is"
+   ]
+  },
+  "expect": "the path `.github/workflows/gone.yml` leads to nothing"
+ },
+ {
+  "name": "a web link to a folder of this repository that is not there",
+  "replace": {
+   "README.md": [
+    "The marketplace is",
+    "See https://github.com/example/miniature/tree/main/plugins/gone for more. The marketplace is"
+   ]
+  },
+  "expect": "the web link to this repository's plugins/gone leads nowhere"
+ },
+ {
+  "name": "a path that only the miniature repository in the fixtures holds",
+  "set": {
+   "checks/fixtures/repo/good/docs/guide.md": "# Guide\n"
+  },
+  "replace": {
+   "README.md": [
+    "The marketplace is",
+    "See `docs/guide.md`. The marketplace is"
+   ]
+  },
+  "expect": "the path `docs/guide.md` leads to nothing"
+ },
+ {
+  "name": "a JSON file that is no manifest and does not parse",
+  "set": {
+   "evals/routing-note/extra.json": "{ \"a\": "
+  },
+  "expect": "extra.json: not valid JSON"
+ },
+ {
+  "name": "links out, links to a heading, and paths inside a code block are not tested",
+  "replace": {
+   "README.md": [
+    "The marketplace is",
+    "See [a](https://example.com/a) and [b](#plugins).\n\n```\n[x](docs/gone.md) and `docs/gone.md`\n```\n\nThe marketplace is"
+   ]
+  },
+  "expect": null
+ },
+ {
+  "name": "no README at all",
+  "set": {
+   "README.md": null
+  },
+  "expect": "README.md: missing"
+ },
+ {
+  "name": "an escape control character",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# Writing",
+    "# Writing\u001b"
+   ]
+  },
+  "expect": "hidden or control character (U+001B)"
+ },
+ {
+  "name": "a lone carriage return",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# Writing",
+    "# Writing\rmore"
+   ]
+  },
+  "expect": "hidden or control character (U+000D)"
+ },
+ {
+  "name": "a private-use character",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# Writing",
+    "# Writing\ue000"
+   ]
+  },
+  "expect": "hidden or control character (U+E000)"
+ },
+ {
+  "name": "a paragraph separator",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# Writing",
+    "# Writing\u2029"
+   ]
+  },
+  "expect": "hidden or control character (U+2029)"
+ },
+ {
+  "name": "four fillers that show as nothing",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# Writing",
+    "# Writing\u034f\u115f\u1160\uffa0"
+   ]
+  },
+  "expect": "hidden or control character (U+034F, U+115F, U+1160, U+FFA0)"
+ },
+ {
+  "name": "variation selectors from both blocks",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# Writing",
+    "# Writing\ufe00\udb40\udd00\udb40\uddef"
+   ]
+  },
+  "expect": "hidden or control character (U+E0100, U+E01EF, U+FE00)"
+ },
+ {
+  "name": "a Mongolian variation selector and a Khmer inherent vowel",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# Writing",
+    "# Writing\u180b\u17b4"
+   ]
+  },
+  "expect": "hidden or control character (U+17B4, U+180B)"
+ },
+ {
+  "name": "a tag character",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# Writing",
+    "# Writing\udb40\udc41"
+   ]
+  },
+  "expect": "hidden or control character (U+E0041)"
+ },
+ {
+  "name": "a tab is plain enough and passes",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# Writing",
+    "# Writing\n\n\tAn indented line."
+   ]
+  },
+  "expect": null
+ },
+ {
+  "name": "an expression under a block sign followed by a space",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "run: |\n          echo \"$BASE\"",
+    "run: | \n          echo \"${{ github.event.pull_request.title }}\""
+   ]
+  },
+  "expect": "an expression inside a run script",
+  "group": "machinery"
+ },
+ {
+  "name": "an expression under a folded block",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "run: |\n          echo \"$BASE\"",
+    "run: >-\n          echo \"${{ github.event.pull_request.title }}\""
+   ]
+  },
+  "expect": "an expression inside a run script",
+  "group": "machinery"
+ },
+ {
+  "name": "an expression under a block sign with a comment",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "run: |\n          echo \"$BASE\"",
+    "run: | # say it\n          echo \"${{ github.event.pull_request.title }}\""
+   ]
+  },
+  "expect": "an expression inside a run script",
+  "group": "machinery"
+ },
+ {
+  "name": "an expression on the second line of a one-line run",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "- run: echo done",
+    "- run: echo done\n          ${{ github.head_ref }}"
+   ]
+  },
+  "expect": "validate.yml:23: an expression inside a run script",
+  "group": "machinery"
+ },
+ {
+  "name": "an expression under a quoted run key",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "run: |\n          echo \"$BASE\"",
+    "\"run\": |\n          echo \"${{ github.event.pull_request.title }}\""
+   ]
+  },
+  "expect": "an expression inside a run script",
+  "group": "machinery"
+ },
+ {
+  "name": "an action pinned by a short SHA",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2",
+    "@11bd719"
+   ]
+  },
+  "expect": "pin the action to a full commit SHA",
+  "group": "machinery"
+ },
+ {
+  "name": "permissions stated only inside a job",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "permissions:\n  contents: read\n\njobs:\n  validate:\n",
+    "jobs:\n  validate:\n    permissions: write-all\n"
+   ]
+  },
+  "expect": "no top-level \"permissions:\"",
+  "group": "machinery"
+ },
+ {
+  "name": "a local action needs no pin",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "- run: echo done",
+    "- uses: ./local-action"
+   ]
+  },
+  "expect": null,
+  "group": "machinery"
+ },
+ {
+  "name": "a line inside a script that only looks like a step is not read as one",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "run: |\n          echo \"$BASE\"",
+    "run: |\n          cat <<EOF\n          uses: actions/checkout@v4\n          EOF"
+   ]
+  },
+  "expect": null,
+  "group": "machinery"
  }
 ]
