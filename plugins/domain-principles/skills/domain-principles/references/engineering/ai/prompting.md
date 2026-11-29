@@ -4,6 +4,7 @@ Last refreshed: 2026-11-27
 
 ## Changed since last refresh
 - First version of this file; there was no earlier refresh to compare against.
+- Repaired on 2026-11-29: the pointer for agent memory design named agents.md, the old name of agent-design.md.
 
 ## Clarity and context
 - Be clear, direct and specific about format and limits: treat Claude as a brilliant new employee who does not know your norms. [1]
@@ -57,7 +58,7 @@ Last refreshed: 2026-11-27
 ## Auto memory
 - Keep `MEMORY.md` as a short index: only its first 200 lines or 25KB load, and topic files are read on demand. [4]
 - Use the memory types user, feedback, project and reference; memory is local to the machine. [4]
-- For agent memory design in general, see agents.md (consolidation, verified rules, one writer per item).
+- For agent memory design in general, see agent-design.md (consolidation, verified rules, one writer per item).
 
 ## Sources (all fetched 2026-11-27)
 1. https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
