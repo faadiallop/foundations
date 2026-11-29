@@ -29,9 +29,15 @@ Scope: relational databases (PostgreSQL, with SQLite where it differs). Scale it
 - Run ANALYZE before judging a plan and test with real data volumes, not a handful of rows. Reason: PostgreSQL calls examining index use without ANALYZE "a lost cause"; SQLite chooses arbitrarily without it. (PostgreSQL, SQLite)
 - Time a query with and without the index (EXPLAIN ANALYZE); use the `enable_*` settings only to test. Reason: they show whether the estimates or the index are wrong. (one witness: PostgreSQL)
 
+## Queries and access
+- Pass data values to a statement as bound parameters, and in PostgreSQL's dynamic SQL use `EXECUTE ... USING` for values and `quote_ident` for identifiers. Reason: PostgreSQL finds binding often preferable to inserting values into the command text; SQLite offers bound parameters for prepared statements. (PostgreSQL, SQLite)
+- Where an application takes SQL from untrusted sources, set SQLite's defensive flag and lower its limits (length, SQL length and the others its security page lists). Reason: SQLite's own advice against corrupting inputs and denial of service. (platform: SQLite)
+- Give each application its own role with only the privileges it needs, granted by `GRANT`. Reason: a new object is usable only by its owner until privileges are granted. (one witness: PostgreSQL)
+
 ## Migrations and schema change
 - Make every change a migration script, kept in version control with the application, applied in order and tracked; no ad hoc edits. Reason: each change keeps its context, the database cannot drift from the code, and every change can be audited. (one witness: Fowler)
 - Give each developer a private database and integrate database changes often, at least daily. Reason: developers do not interrupt each other, and small frequent integrations hurt less than large rare ones. (one witness: Fowler)
+- Run migrations against sample data shaped like the real data, from the first iteration, and let the people who know the data look at it. Reason: it flushes out conversion problems early. (one witness: Fowler)
 - Keep each change as small as possible. Reason: it is easier to get right, to debug and to reverse. (one witness: Fowler)
 - Keep database access in one clear layer. Reason: it shows where and how the database is used when you assess a change. (one witness: Fowler)
 - Do a breaking change as expand, migrate, contract, and finish the contract step. Reason: old and new run side by side, and skipping the last step leaves you worse off than you began. (one witness: Fowler)
@@ -39,6 +45,7 @@ Scope: relational databases (PostgreSQL, with SQLite where it differs). Scale it
 - Adding a column with a non-volatile default is quick; a volatile default, stored generated column or identity column rewrites the table. Reason: know which change locks and rewrites before running it. (platform: PostgreSQL)
 
 ## Backups and recovery
+- Know PostgreSQL's three backup methods: SQL dump, file-system backup and continuous archiving. Reason: each has its own strengths and weaknesses. (platform: PostgreSQL)
 - Choose the backup method for the recovery you need: pg_dump cannot take part in continuous archiving, and a base backup with its WAL gives point-in-time recovery. (platform: PostgreSQL)
 - Set up and test WAL archiving before the first base backup. Reason: recovery needs an unbroken run of archived WAL back to the backup's start. (platform: PostgreSQL)
 - Make the archive command return zero only on success, and refuse to overwrite an existing file. Reason: PostgreSQL retries a failure, and a lost segment cannot be recovered; `cp -i` returns zero when the file exists. (platform: PostgreSQL)
@@ -58,6 +65,7 @@ Scope: relational databases (PostgreSQL, with SQLite where it differs). Scale it
 
 ## Changed since last refresh
 - Rebuilt on three seats; the seats' pages were fetched on 2026-11-29. Points whose source was not a seat are left out, not written from memory: SQL injection defences (see `security.md`), RPO and RTO targets (Google Cloud, AWS), normalisation and column-type advice, the PostgreSQL 19 release note, and PostgreSQL's multicolumn, partial and INCLUDE index pages, which were not fetched.
+- Repaired after review of what the rebuild lost. Restored where a seat's own page, read in full as raw text on 2026-11-29, holds the point: bound parameters and `quote_ident` (PostgreSQL PL/pgSQL), the SQLite security page's untrusted-input advice, role privileges (PostgreSQL privileges), the three backup methods (PostgreSQL backup chapter), sample data for migrations (Fowler). Left out because no seat's page read holds them: normalising to remove duplicated facts, an allow-list for dynamic identifiers beyond `quote_ident`, views to limit columns, RPO and RTO targets, scheduled and alerted restore tests, and a list of recovery paths (AWS and Google Cloud, not seats).
 - Challenge (PostgreSQL against Markus Winand's *Use The Index, Luke*), judged under the merit rules: Scripture, the sitting seat (the constraints guard the user as the parapet does, Deut. 22:8 with Phil. 2:4; backups are tested before trust, 1 Tim. 3:10 with 1 Thess. 5:21; Winand's pages read keep cost and proportion, Luke 14:28–30 and Matt. 23:23, but did not touch guarding or proof); Fruit, a tie (no measured outcome found for either); Reasons, a tie (the two agree on column order; one Winand page was not reachable). One judge for the sitting seat and two ties: PostgreSQL stays.
 - Why each seat sits: PostgreSQL, on its reasons (each constraint names its cost and its caveat). SQLite, on its reasons (it states what it does not do and why), not yet challenged. Fowler, on his reasons (each practice names the failure it prevents), not yet challenged.
 
@@ -72,3 +80,8 @@ Scope: relational databases (PostgreSQL, with SQLite where it differs). Scale it
 - https://www.sqlite.org/lang_createtable.html (fetched 2026-11-29)
 - https://martinfowler.com/articles/evodb.html (fetched 2026-11-29)
 - https://martinfowler.com/bliki/ParallelChange.html (fetched 2026-11-29)
+- https://www.postgresql.org/docs/current/plpgsql-statements.html (fetched 2026-11-29)
+- https://www.postgresql.org/docs/current/ddl-priv.html (fetched 2026-11-29)
+- https://www.postgresql.org/docs/current/backup.html (fetched 2026-11-29)
+- https://www.sqlite.org/security.html (fetched 2026-11-29)
+- https://www.sqlite.org/c3ref/bind_blob.html (fetched 2026-11-29)
