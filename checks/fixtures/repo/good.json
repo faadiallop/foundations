@@ -1,0 +1,179 @@
+{
+ ".claude-plugin/marketplace.json": [
+  "{",
+  "  \"name\": \"miniature\",",
+  "  \"owner\": { \"name\": \"Fixture\" },",
+  "  \"plugins\": [",
+  "    { \"name\": \"design-principles\", \"source\": \"./plugins/design-principles\", \"description\": \"Design principles by domain.\" },",
+  "    { \"name\": \"thought-and-word\", \"source\": \"./plugins/thought-and-word\", \"description\": \"The always-on rules.\" },",
+  "    { \"name\": \"writing\", \"source\": \"./plugins/writing\", \"description\": \"A way of writing.\" }",
+  "  ]",
+  "}"
+ ],
+ ".github/workflows/validate.yml": [
+  "# A workflow in miniature. GitHub reads workflows only at the top of a repository, so this one never runs.",
+  "name: Validate",
+  "",
+  "on:",
+  "  pull_request:",
+  "",
+  "permissions:",
+  "  contents: read",
+  "",
+  "jobs:",
+  "  validate:",
+  "    runs-on: ubuntu-latest",
+  "    steps:",
+  "      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2",
+  "",
+  "      - name: Say the base",
+  "        env:",
+  "          BASE: ${{ github.event.pull_request.base.sha }}",
+  "        run: |",
+  "          echo \"$BASE\"",
+  "",
+  "      - run: echo done"
+ ],
+ "README.md": [
+  "# Miniature repository",
+  "",
+  "A small tree shaped like the real one, for the fixtures of the verify script. The script must find nothing wrong with it. Each case in the list beside this folder changes it so that one check fails.",
+  "",
+  "| Plugin | Skills | What it does |",
+  "| --- | --- | --- |",
+  "| [`design-principles`](plugins/design-principles) | [`design-principles-rule`](plugins/design-principles/skills/design-principles-rule/SKILL.md) | Design principles. |",
+  "| [`thought-and-word`](plugins/thought-and-word) | [`thought-and-word-rules`](plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md) | The entry point. |",
+  "| [`writing`](plugins/writing) | [`writing`](plugins/writing/skills/writing/SKILL.md) | Writing. |",
+  "",
+  "The marketplace is `.claude-plugin/marketplace.json`. Another repository points at the entry point by its web address:",
+  "",
+  "```",
+  "https://github.com/example/miniature/blob/main/plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md",
+  "```"
+ ],
+ "evals/routing-note/graders/entry-point.md": [
+  "---",
+  "type: tool_used",
+  "tool: Skill",
+  "input_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'",
+  "---"
+ ],
+ "evals/routing-note/graders/not-writing-skill.md": [
+  "---",
+  "type: tool_used",
+  "tool: Skill",
+  "input_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?writing\"'",
+  "min: 0",
+  "max: 0",
+  "---"
+ ],
+ "evals/routing-note/prompt.md": [
+  "---",
+  "description: \"A short note loads the entry point and not the writing skill\"",
+  "plugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/design-principles\"]",
+  "max_turns: 5",
+  "---",
+  "",
+  "Say hello."
+ ],
+ "plugins/design-principles/.claude-plugin/plugin.json": [
+  "{",
+  "  \"name\": \"design-principles\",",
+  "  \"description\": \"Design principles by domain.\",",
+  "  \"repository\": \"https://github.com/example/miniature\"",
+  "}"
+ ],
+ "plugins/design-principles/skills/design-principles-rule/SKILL.md": [
+  "---",
+  "name: \"design-principles-rule\"",
+  "description: \"Applies the design principles of the domain at hand.\"",
+  "---",
+  "",
+  "# The rule",
+  "",
+  "| Domain | File |",
+  "| --- | --- |",
+  "| API design | `references/apis.md` |"
+ ],
+ "plugins/design-principles/skills/design-principles-rule/references/apis.md": [
+  "Last refreshed: 2026-11-29",
+  "",
+  "Seats: A; B; C",
+  "",
+  "# API design principles",
+  "",
+  "## Rules",
+  "- Name resources consistently. Reason: callers guess right. (A, B)",
+  "",
+  "## Reducing cost without losing quality",
+  "- Page large lists. Reason: smaller replies. (A, C)",
+  "",
+  "## Changed since last refresh",
+  "- First version.",
+  "",
+  "## Sources",
+  "- https://example.com/a (fetched 2026-11-29)"
+ ],
+ "plugins/thought-and-word/.claude-plugin/plugin.json": [
+  "{",
+  "  \"name\": \"thought-and-word\",",
+  "  \"description\": \"The always-on rules.\",",
+  "  \"repository\": \"https://github.com/example/miniature\"",
+  "}"
+ ],
+ "plugins/thought-and-word/hooks/hooks.json": [
+  "{",
+  "  \"hooks\": {",
+  "    \"SessionStart\": [",
+  "      { \"hooks\": [ { \"type\": \"command\", \"command\": \"echo 'The entry point is in force.'\" } ] }",
+  "    ]",
+  "  }",
+  "}"
+ ],
+ "plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md": [
+  "---",
+  "name: \"thought-and-word-rules\"",
+  "description: \"The always-on entry point of the miniature repository.\"",
+  "---",
+  "",
+  "# Entry point",
+  "",
+  "| When the work is | Also load | Its folder |",
+  "| --- | --- | --- |",
+  "| A piece of writing | `writing` | `plugins/writing/skills/writing/` |",
+  "| A change | `design-principles-rule` | `plugins/design-principles/skills/design-principles-rule/` |",
+  "",
+  "Each rule has its full text in `references/<rule>.md`.",
+  "",
+  "#### plain-rule (Hab. 2:2)",
+  "",
+  "1. **Write to be understood.** Use the words the reader knows."
+ ],
+ "plugins/thought-and-word/skills/thought-and-word-rules/references/plain-rule.md": [
+  "# The plain rule",
+  "",
+  "1. **Write to be understood on the first reading.** Speech the reader cannot follow does nothing."
+ ],
+ "plugins/writing/.claude-plugin/plugin.json": [
+  "{",
+  "  \"name\": \"writing\",",
+  "  \"description\": \"A way of writing.\",",
+  "  \"repository\": \"https://github.com/example/miniature\"",
+  "}"
+ ],
+ "plugins/writing/skills/writing/SKILL.md": [
+  "---",
+  "name: \"writing\"",
+  "description: \"Governs every piece of writing in the miniature repository.\"",
+  "---",
+  "",
+  "# Writing",
+  "",
+  "Read `references/teachers.md` before testing an idea."
+ ],
+ "plugins/writing/skills/writing/references/teachers.md": [
+  "# Teachers",
+  "",
+  "None yet."
+ ]
+}

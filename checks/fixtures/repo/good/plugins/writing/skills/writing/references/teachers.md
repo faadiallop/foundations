@@ -1,3 +1,0 @@
-# Teachers
-
-None yet.

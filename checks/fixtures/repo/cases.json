@@ -933,6 +933,21 @@
   "expect": "the path `docs/guide.md` leads to nothing"
  },
  {
+  "name": "an eval case outside evals/, which the eval command would find and run",
+  "set": {
+   "checks/fixtures/demo/evals/routing-note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the writing skill\"\nplugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/design-principles\"]\nmax_turns: 5\n---\n\nSay hello.\n",
+   "checks/fixtures/demo/evals/routing-note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n"
+  },
+  "expect": "an eval case must lie at evals/<name>/"
+ },
+ {
+  "name": "an eval case written as case.yaml outside evals/",
+  "set": {
+   "docs/example/case.yaml": "prompt: Say hello.\n"
+  },
+  "expect": "an eval case must lie at evals/<name>/"
+ },
+ {
   "name": "a JSON file that is no manifest and does not parse",
   "set": {
    "evals/routing-note/extra.json": "{ \"a\": "

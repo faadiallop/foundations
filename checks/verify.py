@@ -20,7 +20,6 @@ import json
 import os
 import posixpath
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -500,7 +499,11 @@ def pointer_problems(tree):
 
 def eval_problems(tree):
     """Each eval case can fail: it has a prompt, a grader, and graders that name real skills."""
-    bad = []
+    # The eval command finds a case wherever it lies and runs it, at the owner's cost.
+    bad = ['%s: an eval case must lie at evals/<name>/; the eval command would find this one and run it too' % p
+           for p in sorted(tree)
+           if p.rsplit('/', 1)[-1] in ('prompt.md', 'case.yaml') and not re.match(r'^evals/[^/]+/[^/]+$', p)
+           and (p.endswith('case.yaml') or any(q.startswith(p[:-len('prompt.md')] + 'graders/') for q in tree))]
     known = {skill for _, skill in skill_files(tree).values()}
     for case in sorted({p.split('/')[1] for p in tree if p.startswith('evals/') and p.count('/') >= 2}):
         home = 'evals/' + case
@@ -714,10 +717,14 @@ def kept_changes(repo, base, head):
 def selftest():
     fails = []
     fx = os.path.join(HERE, 'fixtures')
-    good, bad = load_tree(os.path.join(fx, 'repo', 'good'))
-    found = bad + content_problems(good)[0] + machinery_problems(good)
+    # The miniature repository is kept as one JSON file, each file a list of its lines, and
+    # never as a folder of real files: a tool that walks the repository would take those for
+    # the real thing, as the eval command once took its eval case and ran it.
+    with open(os.path.join(fx, 'repo', 'good.json'), encoding='utf-8') as f:
+        good = {path: '\n'.join(lines) + '\n' for path, lines in json.load(f).items()}
+    found = content_problems(good)[0] + machinery_problems(good)
     if found or not good:
-        fails.append('repo/good: expected pass, got %s' % (found or 'no files'))
+        fails.append('repo/good.json: expected pass, got %s' % (found or 'no files'))
     with open(os.path.join(fx, 'repo', 'cases.json'), encoding='utf-8') as f:
         cases = json.load(f)
     for c in cases:
@@ -774,7 +781,13 @@ def selftest():
     # one or for a folder that is no repository, 2 for a flag the command does not take.
     with tempfile.TemporaryDirectory() as tmp:
         copy = os.path.join(tmp, 'good')
-        shutil.copytree(os.path.join(fx, 'repo', 'good'), copy)
+        for path, text in good.items():
+            full = os.path.join(copy, *path.split('/'))
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
+        if load_tree(copy) != (good, []):
+            fails.append('load_tree: the miniature repository does not read back as it was written')
         empty = os.path.join(tmp, 'empty')
         os.mkdir(empty)
         trials = [(['content', '--root', copy], 0), (['machinery', '--root', copy], 0),
