@@ -15,7 +15,7 @@ Each check below answers four questions: what it checks, how to run it, what it 
 5. Hygiene (planned)
 6. Plainness and economy (planned)
 
-Two mechanical gates run before any of these, so that no model reads a file that carries hidden or planted text: scope and scan.
+Two mechanical gates run before any of these, so that no model reads a file that carries hidden or planted text: scope and scan. A third, seats, checks the shape of a file built on three seats.
 
 ## Scope
 
@@ -30,3 +30,10 @@ Two mechanical gates run before any of these, so that no model reads a file that
 - **Run:** `python3 -I checks/run.py scan --root DIR`
 - **Evidence:** file, line and reason for each finding.
 - **Breaks:** the phrase list catches crude planted text only. The witness check (two independent sources) and the judged checks guard against subtler poisoning.
+
+## Seats
+
+- **Checks:** a reference file with a `Seats:` line names exactly three different seats there, and every point in it ends with a parenthesis naming who holds it: two or more of the declared seats, `one witness: <seat>`, or `platform: <owner>` for a fact its owner settles. Each line under `## Rulings` gives its ground (`Ground:`). A file with no `Seats:` line is not yet rebuilt and is not checked.
+- **Run:** `python3 -I checks/run.py seats --root DIR`
+- **Evidence:** file, line and reason for each point that fails.
+- **Breaks:** it checks that seats are named, not that they hold the point: the judged source-faithfulness check (planned) does that. A point whose tag is a mere label passes.
