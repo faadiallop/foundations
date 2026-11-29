@@ -16,8 +16,8 @@ Scope: making a story, poem or other fiction. What happens in a story needs no w
 - When a tale frightens, show that the terror has a limit and an enemy. Reason: the child already knows the dragon; the tale supplies the one who kills it. (one witness: G. K. Chesterton)
 
 ## Meaning and the reader
-- Do not attach a key or explain what the tale means. Reason: the tale is there to show; the book itself is what the writer means, and it may mean more than he knew. (George MacDonald, Dorothy L. Sayers)
-- Do not make a tale a strict allegory or a vehicle of propaganda. Reason: one meaning forced on it makes it weary, and a work where every voice is the author's loses its diversity and its power. (George MacDonald, Dorothy L. Sayers)
+- Let the tale show its meaning, and explain it only where the reader needs the explanation. Reason: MacDonald and Sayers hold that the book itself is what the writer means and may mean more than he knew; their further bar on any explanation fails by Scripture (see Rulings). (George MacDonald, Dorothy L. Sayers)
+- Do not force a meaning on a tale against its own life, or make every voice the author's. Reason: a meaning forced on it makes it weary, and a work where every voice is the author's loses its diversity and its power; a figure that bears a meaning by design is no fault (see Rulings). (George MacDonald, Dorothy L. Sayers)
 - Wake what is already in the reader rather than hand him thoughts. Reason: the greatest forces lie in what is not fully understood, as in a sonata or a gathering storm. (one witness: George MacDonald)
 - Write for the childlike of any age, not only for children. Reason: the child finds what he can, and more would be too much. (one witness: George MacDonald)
 
@@ -43,10 +43,11 @@ Scope: making a story, poem or other fiction. What happens in a story needs no w
 
 ## Rulings
 - A character may be placed in a tale for the plot's sake (Chesterton), but may not be made to act against his own nature for it (Sayers, MacDonald). Ground: two seats against one, on the part where they differ.
-- Chesterton finds lessons in fairy tales; Sayers and MacDonald forbid shaping a tale to edify. A lesson may arise from the tale's own law, but none may be arranged by the author's hand. Ground: two seats against one.
+- Chesterton finds lessons in fairy tales; Sayers and MacDonald forbid shaping a tale to edify. Their bar fails by Scripture: Nathan shaped the ewe lamb to convict David (2 Sam. 12:1-7), Jotham shaped his trees against Shechem (Judg. 9:7-20), and Christ told the good Samaritan to end in "Go, and do thou likewise" (Luke 10:37). A tale may be made to teach; what fails is a lesson that breaks the tale's own law or truth. Ground: a view contradicting Scripture rightly read fails.
+- MacDonald and Sayers would never explain a tale; that too fails by Scripture, for Christ told the parables and then explained them to his disciples (Matt. 13:18-23, 36-43), and Paul read Abraham's two sons as an allegory and said so (Gal. 4:24). Explain where the reader needs it, and not where the tale already shows it. Ground: a view contradicting Scripture rightly read fails.
 
 ## Changed since last refresh
-- Added points from all three seats, in five sections, and two rulings. Dropped the Scope sentences saying the principles were not yet drawn and the one saying whether The Mind of the Maker could be fetched was unchecked. No heading removed.
+- Added points from all three seats, in five sections, and three rulings; two rulings set aside the seats' bars on a tale that teaches and on explaining a tale, by Scripture. Dropped the Scope sentences saying the principles were not yet drawn and the one saying whether The Mind of the Maker could be fetched was unchecked. No heading removed.
 
 ## Sources
 - https://victorianweb.org/authors/gm/fantastic.html (MacDonald, The Fantastic Imagination; fetched 2026-11-29)
