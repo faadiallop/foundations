@@ -46,3 +46,6 @@ jobs:
 
       - name: The reference files and the log are clean
         run: python3 -I main/checks/run.py scan --root "$ROOT"
+
+      - name: Every point of a seated file names its seats
+        run: python3 -I main/checks/run.py seats --root "$ROOT"

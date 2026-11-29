@@ -3,6 +3,7 @@
 Usage (run with python3 -I, so nothing is imported from the files being checked):
   run.py scope --repo DIR --base SHA --head SHA   changed paths stay in scope
   run.py scan --root DIR                          reference files and the log are clean
+  run.py seats --root DIR                         every point of a seated file names its seats
   run.py selftest                                 every fixture gives its expected result
 
 The files checked are data. This script reads them and never runs them.
@@ -128,6 +129,67 @@ def scan_root(root):
         bad += scan_text(LOG, open(log, encoding='utf-8').read(), is_log=True)
     return files, bad
 
+# --- seats -----------------------------------------------------------------
+
+# A file built on seats declares them on a line of its own, "Seats: A; B; C", and
+# ends each point with a parenthesis naming who holds it: two or more declared seats,
+# "one witness: <seat>", or "platform: <owner>" for a fact its owner settles. A file
+# with no Seats line is not yet rebuilt and is not checked.
+SEATS_LINE = re.compile(r'^Seats:\s*(.+?)\s*$')
+TAIL = re.compile(r'\(([^()]*)\)\s*$')
+EXEMPT = ('Changed since last refresh', 'Sources')
+
+def seats_problems(name, text):
+    lines = text.split('\n')
+    declared = None
+    for l in lines:
+        m = SEATS_LINE.match(l)
+        if m:
+            declared = [x.strip() for x in m.group(1).split(';') if x.strip()]
+            break
+    if declared is None:
+        return []
+    bad = []
+    if len(declared) != 3 or len(set(declared)) != 3:
+        bad.append('%s: the Seats line must name exactly three different seats' % name)
+    section = ''
+    for i, line in enumerate(lines, 1):
+        if line.startswith('## '):
+            section = line[3:].strip()
+            continue
+        if not line.startswith('- '):
+            continue
+        where = '%s:%d' % (name, i)
+        if section.startswith(EXEMPT):
+            continue
+        if section == 'Rulings':
+            if 'Ground:' not in line:
+                bad.append(where + ': a ruling must give its ground ("Ground: ...")')
+            continue
+        m = TAIL.search(line)
+        if not m:
+            bad.append(where + ': a point must end with the seats that hold it in parentheses')
+            continue
+        tag = m.group(1).strip()
+        if tag.startswith('one witness:'):
+            if tag[len('one witness:'):].strip() not in declared:
+                bad.append(where + ': the one witness is not a declared seat')
+        elif tag.startswith('platform:'):
+            if not tag[len('platform:'):].strip():
+                bad.append(where + ': name the platform whose owner settles the fact')
+        else:
+            named = [x.strip() for x in tag.split(',')]
+            if len(set(named)) < 2 or any(x not in declared for x in named):
+                bad.append(where + ': name two or more declared seats, or mark one witness')
+    return bad
+
+def seats_root(root):
+    files = sorted(glob.glob(os.path.join(root, REFS, '**', '*.md'), recursive=True))
+    bad = []
+    for f in files:
+        bad += seats_problems(os.path.relpath(f, root), open(f, encoding='utf-8').read())
+    return bad
+
 # --- selftest --------------------------------------------------------------
 
 def selftest():
@@ -139,6 +201,12 @@ def selftest():
             bad = scan_text(name, open(f, encoding='utf-8').read(), is_log=name.startswith('log-'))
             if (kind == 'pass') == bool(bad):
                 fails.append('scan/%s/%s: expected %s, got %s' % (kind, name, kind, bad or 'pass'))
+    for kind in ('pass', 'fail'):
+        for f in sorted(glob.glob(os.path.join(fx, 'seats', kind, '*.md'))):
+            name = os.path.basename(f)
+            bad = seats_problems(name, open(f, encoding='utf-8').read())
+            if (kind == 'pass') == bool(bad):
+                fails.append('seats/%s/%s: expected %s, got %s' % (kind, name, kind, bad or 'pass'))
     cases = json.load(open(os.path.join(fx, 'scope.json'), encoding='utf-8'))
     for c in cases:
         got = 'fail' if scope_problems(c['paths']) else 'pass'
@@ -161,6 +229,9 @@ def main(argv):
         if not files:
             bad = ['no reference files found under ' + REFS]
         print('\n'.join(bad) or 'scan ok: %d files' % len(files))
+    elif cmd == 'seats':
+        bad = seats_root(args.get('--root', '.'))
+        print('\n'.join(bad) or 'seats ok')
     elif cmd == 'selftest':
         bad = selftest()
         print('\n'.join(bad) or 'selftest ok')
