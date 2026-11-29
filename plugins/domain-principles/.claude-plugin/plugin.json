@@ -1,0 +1,17 @@
+{
+  "name": "domain-principles",
+  "description": "A standing rule: in every domain (engineering, writing, theology), work to the principles its three named seats hold, weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Includes reference files per domain, broad domains first.",
+  "author": {
+    "name": "Faa Diallo"
+  },
+  "homepage": "https://github.com/faadiallop/foundations",
+  "repository": "https://github.com/faadiallop/foundations",
+  "keywords": [
+    "domain-principles",
+    "design-principles",
+    "seats",
+    "best-practices",
+    "cost",
+    "rule"
+  ]
+}

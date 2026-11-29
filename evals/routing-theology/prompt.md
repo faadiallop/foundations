@@ -1,7 +1,7 @@
 ---
-description: "A theological question loads the entry point and is answered from Scripture with two or three witnesses"
+description: "A theological question loads the entry point and the domain principles skill, and is answered from Scripture with two or three witnesses"
 tags: [routing, theology]
-plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/design-principles"]
+plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/domain-principles"]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 runs: 2

@@ -18,9 +18,9 @@ These rules are always on. Load this skill first for every task, then load the s
 | When the work is | Also load | Its folder in the foundations repo |
 | --- | --- | --- |
 | Any piece of writing, long or short, fiction or not: an essay, paper, sermon, story, letter, email or message | `writing` | `plugins/writing/skills/writing/` |
-| Making, planning or reviewing a change: code, config, infrastructure, an interface, documentation or AI work | `design-principles-rule` | `plugins/design-principles/skills/design-principles-rule/` |
+| Making, planning or reviewing a change: code, config, infrastructure, an interface, documentation or AI work; a piece of writing worked out in dialogue; a question of theology | `domain-principles` | `plugins/domain-principles/skills/domain-principles/` |
 
-- Load every skill that fits. Work may fit both rows, as documentation does, or neither: an ordinary answer needs only the rules below.
+- Load every skill that fits. Work may fit both rows, as an essay or documentation does, or neither: an ordinary answer needs only the rules below.
 - The rules below still govern that work: every claim made in it and every word written.
 - If a skill isn't installed, read its `SKILL.md` from that folder in https://github.com/faadiallop/foundations.
 - **Pass the skills on where the work reaches the user.** When a subagent or another agent will edit files, open a pull request, make decisions, or write something the user will read as it stands, name this skill and the one for the work in its brief, since an agent that starts fresh sees only its brief. Leave them out of a brief for search, lookup or reading: those findings come back to you, and you apply the rules when you use them. Loading the skills there only costs context.
@@ -102,7 +102,7 @@ Prefer chiastic structure: a piece whose second half mirrors its first in revers
 ## How they work together
 
 1. **Stand on the foundation.** Start from what Scripture says about the subject (presupposition-rule).
-2. **Establish the content.** List the claims at each level and gather their witnesses, weighed under Scripture (witness-rule). In a piece of writing, the `writing` skill adds the user's teachers for the subject. Cut or mark what can't be established.
+2. **Establish the content.** List the claims at each level and gather their witnesses, weighed under Scripture (witness-rule). Where the work has a domain, the `domain-principles` skill adds that domain's seats. Cut or mark what can't be established.
 3. **Then find the shape.** Look for the frame and the hinge in what remains (chiasm-rule).
 4. **Write, then check** the result against every rule before finishing. Read it as the intended reader would, and replace, define or explain whatever they would stop at (plainness-rule). Test each sentence for whether the reader would lose anything without it (economy-rule).
 

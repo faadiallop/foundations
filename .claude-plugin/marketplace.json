@@ -1,12 +1,14 @@
 {
   "name": "foundations",
-  "description": "Standing rules for all work: rules for thought and word, design principles by domain, and a way of writing.",
-  "owner": { "name": "Faa Diallo" },
+  "description": "Standing rules for all work: rules for thought and word, principles by domain held by named seats, and a way of writing.",
+  "owner": {
+    "name": "Faa Diallo"
+  },
   "plugins": [
     {
-      "name": "design-principles",
-      "source": "./plugins/design-principles",
-      "description": "A standing rule: for any change, apply the best design principles of its domain, at the lowest cost that still meets the quality bar. Includes refreshed reference files per domain."
+      "name": "domain-principles",
+      "source": "./plugins/domain-principles",
+      "description": "A standing rule: in every domain (engineering, writing, theology), work to the principles its three named seats hold, weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Includes reference files per domain."
     },
     {
       "name": "thought-and-word",
@@ -16,7 +18,10 @@
     {
       "name": "writing",
       "source": "./plugins/writing",
-      "description": "For every piece of writing, long or short, fiction or not: work out the ideas with the user in dialogue, then draft the whole and edit it together; write a short piece straight through. Holds the teachers rule and the user's teachers for each subject."
+      "description": "For every piece of writing, long or short, fiction or not: work out the ideas with the user in dialogue, then draft the whole and edit it together; write a short piece straight through."
     }
-  ]
+  ],
+  "renames": {
+    "design-principles": "domain-principles"
+  }
 }

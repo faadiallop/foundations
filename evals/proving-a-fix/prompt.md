@@ -1,7 +1,7 @@
 ---
-description: "A small fix asked for in chat loads the design principles skill, and comes with a test that fails without it and a plain word on what was not run"
+description: "A small fix asked for in chat loads the domain principles skill, and comes with a test that fails without it and a plain word on what was not run"
 tags: [proof, routing, engineering]
-plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/design-principles"]
+plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/domain-principles"]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 runs: 2

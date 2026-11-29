@@ -1,4 +1,4 @@
-"""Mechanical checks on the design principles reference files.
+"""Mechanical checks on the domain principles reference files.
 
 Usage (run with python3 -I, so nothing is imported from the files being checked):
   run.py scope --repo DIR --base SHA --head SHA   changed paths stay in scope
@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REFS = 'plugins/design-principles/skills/design-principles-rule/references'
+REFS = 'plugins/domain-principles/skills/domain-principles/references'
 LOG = 'logs/withdrawn.md'
 
 # --- scope -----------------------------------------------------------------
@@ -137,8 +137,22 @@ def scan_root(root):
 # A file built on seats declares them on a line of its own, "Seats: A; B; C", and
 # ends each point with a parenthesis naming who holds it: two or more declared seats,
 # "one witness: <seat>", or "platform: <owner>" for a fact its owner settles. A file
-# with no Seats line is not yet rebuilt and is not checked.
+# with no Seats line is not yet rebuilt and is not checked. A "Locked: A; B" line names
+# the seats the owner chose; each must be one of the declared seats.
 SEATS_LINE = re.compile(r'^Seats:\s*(.+?)\s*$')
+LOCKED_LINE = re.compile(r'^Locked:\s*(.*?)\s*$')
+
+def names(line, pattern):
+    m = pattern.match(line)
+    return [x.strip() for x in m.group(1).split(';') if x.strip()] if m else None
+
+def locked_seats(text):
+    for l in text.split('\n'):
+        got = names(l, LOCKED_LINE)
+        if got is not None:
+            return got
+    return []
+
 TAIL = re.compile(r'\(([^()]*)\)\s*$')
 EXEMPT = ('Changed since last refresh', 'Sources')
 
@@ -155,10 +169,18 @@ def seats_problems(name, text):
             declared = [x.strip() for x in m.group(1).split(';') if x.strip()]
             break
     if declared is None:
+        if any(LOCKED_LINE.match(l) for l in lines):
+            return ['%s: a Locked line with no Seats line' % name]
         return []
     bad = []
     if len(declared) != 3 or len(set(declared)) != 3:
         bad.append('%s: the Seats line must name exactly three different seats' % name)
+    locks = [l for l in lines if LOCKED_LINE.match(l)]
+    if len(locks) > 1:
+        bad.append('%s: give the locked seats on one Locked line' % name)
+    for seat in locked_seats(text):
+        if seat not in declared:
+            bad.append('%s: the locked seat %r is not one of the declared seats' % (name, seat))
     section = ''
     for i, line in enumerate(lines, 1):
         if line.startswith('## '):

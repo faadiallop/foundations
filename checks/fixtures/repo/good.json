@@ -4,7 +4,7 @@
   "  \"name\": \"miniature\",",
   "  \"owner\": { \"name\": \"Fixture\" },",
   "  \"plugins\": [",
-  "    { \"name\": \"design-principles\", \"source\": \"./plugins/design-principles\", \"description\": \"Design principles by domain.\" },",
+  "    { \"name\": \"domain-principles\", \"source\": \"./plugins/domain-principles\", \"description\": \"Design principles by domain.\" },",
   "    { \"name\": \"thought-and-word\", \"source\": \"./plugins/thought-and-word\", \"description\": \"The always-on rules.\" },",
   "    { \"name\": \"writing\", \"source\": \"./plugins/writing\", \"description\": \"A way of writing.\" }",
   "  ]",
@@ -41,7 +41,7 @@
   "",
   "| Plugin | Skills | What it does |",
   "| --- | --- | --- |",
-  "| [`design-principles`](plugins/design-principles) | [`design-principles-rule`](plugins/design-principles/skills/design-principles-rule/SKILL.md) | Design principles. |",
+  "| [`domain-principles`](plugins/domain-principles) | [`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md) | Design principles. |",
   "| [`thought-and-word`](plugins/thought-and-word) | [`thought-and-word-rules`](plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md) | The entry point. |",
   "| [`writing`](plugins/writing) | [`writing`](plugins/writing/skills/writing/SKILL.md) | Writing. |",
   "",
@@ -70,37 +70,37 @@
  "evals/routing-note/prompt.md": [
   "---",
   "description: \"A short note loads the entry point and not the writing skill\"",
-  "plugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/design-principles\"]",
+  "plugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/domain-principles\"]",
   "max_turns: 5",
   "---",
   "",
   "Say hello."
  ],
- "plugins/design-principles/.claude-plugin/plugin.json": [
+ "plugins/domain-principles/.claude-plugin/plugin.json": [
   "{",
-  "  \"name\": \"design-principles\",",
+  "  \"name\": \"domain-principles\",",
   "  \"description\": \"Design principles by domain.\",",
   "  \"repository\": \"https://github.com/example/miniature\"",
   "}"
  ],
- "plugins/design-principles/skills/design-principles-rule/SKILL.md": [
+ "plugins/domain-principles/skills/domain-principles/SKILL.md": [
   "---",
-  "name: \"design-principles-rule\"",
-  "description: \"Applies the design principles of the domain at hand.\"",
+  "name: \"domain-principles\"",
+  "description: \"Applies the domain principles of the domain at hand.\"",
   "---",
   "",
   "# The rule",
   "",
   "| Domain | File |",
   "| --- | --- |",
-  "| API design | `references/apis.md` |"
+  "| API design | `references/engineering/apis.md` |"
  ],
- "plugins/design-principles/skills/design-principles-rule/references/apis.md": [
+ "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": [
   "Last refreshed: 2026-11-29",
   "",
   "Seats: A; B; C",
   "",
-  "# API design principles",
+  "# API domain principles",
   "",
   "## Rules",
   "- Name resources consistently. Reason: callers guess right. (A, B)",
@@ -141,7 +141,7 @@
   "| When the work is | Also load | Its folder |",
   "| --- | --- | --- |",
   "| A piece of writing | `writing` | `plugins/writing/skills/writing/` |",
-  "| A change | `design-principles-rule` | `plugins/design-principles/skills/design-principles-rule/` |",
+  "| A change | `domain-principles` | `plugins/domain-principles/skills/domain-principles/` |",
   "",
   "Each rule has its full text in `references/<rule>.md`.",
   "",
