@@ -56,4 +56,4 @@ Scope: making a story, poem or other fiction. What happens in a story needs no w
 - https://gutenberg.pglaf.org/1/2/2/4/12245/12245-0.txt (Chesterton, The Defendant; fetched 2026-11-29)
 - https://gutenberg.pglaf.org/8/0/9/8092/8092-0.txt (Chesterton, Tremendous Trifles; fetched 2026-11-29)
 - https://www.chesterton.org/how-to-write-detective/ (Chesterton, How to Write a Detective Story; fetched 2026-11-29)
-- https://www.fadedpage.com/books/20140909/20140909.txt (Sayers, The Mind of the Maker; fetched 2026-11-29)
+- Dorothy L. Sayers, The Mind of the Maker (London: Methuen, 1941); read 2026-11-29 from a copy public domain in Canada, not linked here since the book may still be under copyright elsewhere
