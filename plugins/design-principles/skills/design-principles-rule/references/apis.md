@@ -1,101 +1,114 @@
-Last refreshed: 2026-11-27
+Last refreshed: 2026-11-29
+
+Seats: Google AIP; Microsoft; Zalando
 
 # API Design Principles (HTTP / REST)
 
-Scope: HTTP APIs consumed by other programs. Scale it to the project: a small internal API needs the basics below (methods, status codes, errors, pagination), not every guideline at once.
+Scope: HTTP APIs consumed by other programs. Scale it to the project: a small internal API needs the basics below (methods, status codes, errors, pagination), not every guideline at once. Each point ends with who holds it: two or more seats make a rule; one witness is marked; a fact about HTTP, OpenAPI or GitHub comes from that platform's own documents. Security of an API: see `security.md`.
 
 ## Contract first
-- Write the contract (OpenAPI) before or alongside the code, and get it reviewed. Reason: design problems are cheapest to fix before clients exist (Zalando #100).
-- Publish the spec as one self-contained file and keep it in version control with the code. Reason: clients and tooling need a single source of truth (Zalando #101, #192).
-- Use the current OpenAPI version your tooling supports (3.2.x is latest; 3.1 is widely supported). Reason: 3.2 adds the QUERY method, a `querystring` location and streaming media types (SSE); older tools may lag.
-- Document every success and error response per operation. Reason: undocumented responses become accidental contract (Zalando #151).
+- Write the contract (OpenAPI) before or alongside the code, and get it reviewed. Reason: design problems are cheapest to fix before clients exist. (one witness: Zalando)
+- Publish the spec as one self-contained file in version control with the code. Reason: clients and tooling need a single source of truth. (one witness: Zalando)
+- Use the current OpenAPI version your tooling supports (3.2.x is latest; 3.1 is widely supported). Reason: 3.2 adds the QUERY method and streaming media types; older tools may lag. (platform: OpenAPI Initiative)
+- Document every success and error response per operation. Reason: undocumented responses become accidental contract. (one witness: Zalando)
 
 ## Resources and naming
-- Model the API as resources and collections, not as a mirror of the database schema. Reason: the schema will change; the contract should not (AIP-121).
-- Use plural nouns for collections and no verbs in paths (`/orders/{id}`, not `/getOrder`). Reason: the HTTP method already carries the verb (Zalando #134, #141).
-- Prefer standard methods (Get, List, Create, Update, Delete); use a custom action (usually POST) only when none fits. Reason: uniform behaviour is learnable and tool-friendly (AIP-121).
-- Pick one casing convention and apply it everywhere: kebab-case paths; JSON properties either snake_case (Zalando #118) or camelCase (Microsoft). Reason: consistency matters more than which style.
-- Keep resource relationships acyclic, each resource with one canonical parent. Reason: simpler URLs and permissions (AIP-121).
-- Ensure a Get after a successful Create returns the resource. Reason: clients depend on read-your-writes (AIP-121 strong consistency).
+- Model the API as resources and collections, not as a mirror of the database schema. Reason: the schema will change; the contract should not. (one witness: Google AIP)
+- Use plural nouns for collections. Reason: one convention is learnable. (Microsoft, Zalando)
+- Prefer standard methods (Get, List, Create, Update, Delete); use a custom action (usually POST) only when none fits, and keep verbs out of paths for what a standard method covers. Reason: uniform behaviour is learnable and tool-friendly. (Google AIP, Microsoft, Zalando)
+- Pick one casing convention for JSON properties and apply it everywhere. Reason: consistency matters more than which style (see Rulings). (Microsoft, Zalando)
+- Keep resource relationships acyclic, each resource with one canonical parent. Reason: simpler URLs and permissions. (one witness: Google AIP)
+- Ensure a Get after a successful Create returns the resource. Reason: clients rely on the end of a call as the signal to start the next. (one witness: Google AIP)
 
-## HTTP method semantics (RFC 9110)
-- Use GET/HEAD/OPTIONS only for read-only operations. Reason: they are defined as safe; caches, crawlers and retries assume no side effects.
-- Treat PUT and DELETE as idempotent: repeating them must have the same effect as one call. Reason: clients and proxies may retry them automatically.
-- Treat POST and PATCH as not idempotent unless you add an idempotency mechanism. Reason: a blind retry can create duplicates.
-- Return 201 Created (with Location) when POST or PUT creates a resource; 200 or 204 when PUT replaces one. Reason: RFC 9110 requires 201 for PUT-create and recommends it for POST.
-- For PATCH, use a defined patch format such as JSON Merge Patch (RFC 7396). Reason: in merge patch, null means "remove field"; ad hoc formats are ambiguous (Microsoft).
-- Return 202 Accepted plus a status URL for long-running work. Reason: lets clients poll instead of holding connections (Microsoft LRO guidance).
+## HTTP method semantics
+- Use GET, HEAD and OPTIONS only for read-only operations. Reason: caches, crawlers and retries assume no side effects. (platform: IETF RFC 9110)
+- Treat PUT and DELETE as idempotent: repeating them has the same effect as one call. Reason: clients and proxies may retry them. (platform: IETF RFC 9110)
+- Treat POST and PATCH as not idempotent unless you add an idempotency mechanism. Reason: a blind retry can create duplicates. (platform: IETF RFC 9110)
+- Return 201 Created with Location when POST or PUT creates a resource; 200 or 204 when PUT replaces one. Reason: RFC 9110 requires 201 for PUT-create. (platform: IETF RFC 9110)
+- For PATCH, use JSON Merge Patch (RFC 7396). Reason: in merge patch, null means "remove field"; ad hoc formats are ambiguous. (Microsoft, Zalando)
+- Return 202 Accepted for long-running work and give the client a status location to poll. Reason: clients poll instead of holding connections. (Microsoft, Zalando)
 
 ## Status codes
-- Use official codes with their defined meaning; do not invent codes or return 200 with an error body. Reason: clients and intermediaries act on the code (Zalando #243).
-- 400 malformed request; 422 well-formed but semantically invalid; 415 unsupported media type. Reason: tells the client what to fix (RFC 9110).
-- 401 when not authenticated, and send WWW-Authenticate (MUST); 403 when authenticated but not allowed. Reason: RFC 9110 requirement; different client actions.
-- Consider 404 instead of 403 to hide whether a resource exists; check permission before existence. Reason: avoids leaking existence (RFC 9110, AIP-193).
-- 405 must include an Allow header; 409 for conflict with current state; 412 for failed preconditions. Reason: RFC 9110.
-- 429 for rate limiting (RFC 6585) and 503 for overload, with Retry-After where possible. Reason: tells clients when to back off (Zalando #153).
+- Use official codes with their defined meaning; never return 200 with an error body. Reason: clients and intermediaries act on the code. (platform: IETF RFC 9110)
+- 400 malformed request; 422 well-formed but semantically invalid; 415 unsupported media type. Reason: tells the client what to fix. (platform: IETF RFC 9110)
+- 401 when not authenticated, with WWW-Authenticate; 403 when authenticated but not allowed. Reason: different client actions. (platform: IETF RFC 9110)
+- Check permission before checking that the resource exists. Reason: existence must not leak to a caller without access. (one witness: Google AIP)
+- 405 includes an Allow header; 409 for conflict with current state; 412 for failed preconditions. Reason: each tells the client its next step. (platform: IETF RFC 9110)
+- 429 for rate limiting and 503 for overload, with Retry-After where possible. Reason: tells clients when to back off. (platform: IETF RFC 9110, RFC 6585)
 
 ## Errors
-- Return errors as Problem Details, `application/problem+json` (RFC 9457) with `type`, `title`, `status`, `detail`, `instance`. Reason: one standard machine-readable shape; RFC 9457 replaces RFC 7807.
-- Give each error type a stable identifier (problem `type` URI, or a stable code/reason) that clients can branch on. Reason: clients must never parse human text (RFC 9457 `detail`; AIP-193 ErrorInfo reason).
-- Put request-specific values in extension fields, not only in the message. Reason: machine-usable without string parsing (AIP-193 metadata, RFC 9457 extensions).
-- Make messages brief and actionable: say what went wrong and how to fix it. Reason: AIP-193.
-- Never expose stack traces or internal details. Reason: security; RFC 9457 security considerations, Zalando #177.
-- Treat error codes as part of the contract; add new ones carefully. Reason: clients branch on them (Microsoft).
+- Return errors as Problem Details, `application/problem+json` (RFC 9457), for 4xx and 5xx. Reason: one machine-readable shape; RFC 9457 replaces RFC 7807 (see Rulings). (one witness: Zalando)
+- Give each error a stable identifier clients branch on (a problem `type`, a code or a reason), and treat it as part of the contract; add new ones carefully. Reason: clients must never parse human text. (Google AIP, Microsoft)
+- Put request-specific values in extension fields, not only in the message. Reason: machine-usable without string parsing. (one witness: Google AIP)
+- Make messages brief and actionable: say what went wrong and how to fix it. Reason: the reader is a developer who knows nothing of your internals. (one witness: Google AIP)
+- Never expose stack traces. Reason: security (see Rulings). (one witness: Zalando)
 
 ## Pagination and lists
-- Paginate any collection that can grow, from the first version. Reason: adding pagination later is a breaking change (AIP-158, Microsoft).
-- Prefer cursor (opaque token) pagination over offset. Reason: stable under inserts/deletes and scales better (Zalando #160).
-- Make page tokens opaque and not merely base64 of internal state; re-check authorisation on every page. Reason: tokens must not be parsed or grant access (AIP-158).
-- Accept a page size with a documented default and cap; clamp oversize values, reject negatives. Reason: protects the server (AIP-158).
-- Return the next-page link/token and omit it on the last page. Reason: unambiguous end signal (Microsoft `nextLink`, AIP-158 `next_page_token`).
-- Optionally expose next/prev links via the `Link` header (RFC 8288). Reason: standard, discoverable navigation.
-- Document that items may be skipped or duplicated across pages if data changes. Reason: sets honest expectations (Microsoft).
+- Paginate any collection that can grow, from the first version. Reason: adding pagination later is a breaking change. (Google AIP, Microsoft)
+- Prefer cursor pagination over offset, with an opaque token the client never builds or reads. Reason: stable under inserts and deletes; the server can change its internals. (Google AIP, Zalando)
+- Do not treat base64 of internal state as opaque, and re-check authorisation on every page. Reason: a token must not grant access. (one witness: Google AIP)
+- Accept a page size with a documented default. Reason: clients get predictable pages. (Google AIP, Microsoft)
+- Clamp an oversize page size to the cap and reject a negative one. Reason: protects the server. (one witness: Google AIP)
+- Return a next-page link or token, and omit it on the last page. Reason: unambiguous end signal. (Google AIP, Microsoft)
+- Expose next and prev links with the `Link` header (RFC 8288) when you want standard navigation. Reason: standard and discoverable. (platform: IETF RFC 8288)
+- Document that items may be skipped or duplicated across pages if data changes. Reason: sets honest expectations. (one witness: Microsoft)
 
 ## Idempotency and concurrency
-- Support an `Idempotency-Key` request header on POST/PATCH that create or charge. Reason: lets clients retry safely after timeouts (IETF draft; Zalando #230).
-- For that header: unique random key (UUID), 422 if reused with a different payload, 409 if the original is still in progress, 400 if a required key is missing; publish key expiry. Reason: draft-ietf-httpapi-idempotency-key-header-09.
-- Return an ETag and honour If-Match / If-None-Match; answer 412 on mismatch and 304 on matching conditional GET. Reason: prevents lost updates (RFC 9110 conditional requests, Microsoft).
+- Let clients retry creates and charges safely with a client-supplied key. Reason: a timeout leaves the client not knowing whether the call ran. (Google AIP, Microsoft, Zalando)
+- Carry that key in the `Idempotency-Key` request header (see Rulings): a unique random key, 422 if reused with a different payload, 409 if the original is still running, 400 if a required key is missing, and a published expiry. Reason: the Internet-Draft draft-ietf-httpapi-idempotency-key-header-09 sets these. (platform: IETF draft-ietf-httpapi-idempotency-key-header-09)
+- Return an ETag and honour If-Match and If-None-Match; answer 412 on mismatch and 304 on a matching conditional GET. Reason: prevents lost updates. (Microsoft, Zalando)
 
 ## Versioning, compatibility and retirement
-- Do not break existing clients; add fields and endpoints rather than changing or removing them. Reason: Zalando #106, Microsoft.
-- Build clients as tolerant readers that ignore unknown fields. Reason: lets the API extend compatibly (Zalando #108; RFC 9457 extensions).
-- Version only when a break is unavoidable, using one scheme consistently (Microsoft: `api-version=YYYY-MM-DD` query param; Zalando: media-type versioning, no URL versions). Reason: the sources disagree on scheme but agree on avoiding breaks.
-- Signal deprecation with the `Deprecation` header (RFC 9745, Structured Date like `@1688169599`) plus `Link rel="deprecation"` to docs. Reason: standard machine-readable warning.
-- Announce removal with the `Sunset` header (RFC 8594, HTTP-date), not earlier than the Deprecation date. Reason: clients treat it as a hint and can plan.
-- Monitor usage of deprecated endpoints and agree timelines with consumers before shutdown. Reason: Zalando #185, #188.
-
-## Security basics
-- Use HTTPS everywhere, authenticate every request, and authorise per resource. Reason: OWASP API Security; AIP-158 re-check on every page.
-- Validate all input against the schema and enforce limits (page size, body size, rate limits). Reason: defence against abuse and injection.
+- Do not break existing clients; add fields and endpoints rather than changing or removing them. Reason: clients you cannot see depend on them. (Microsoft, Zalando)
+- Build clients as tolerant readers that ignore unknown fields. Reason: lets the API extend compatibly. (one witness: Zalando)
+- Version only when a break is unavoidable, with one scheme used consistently (see Rulings). Reason: the seats differ on scheme but agree on avoiding breaks. (Microsoft, Zalando)
+- Signal deprecation with the `Deprecation` header (RFC 9745, a date like `@1688169599`) and removal with the `Sunset` header (RFC 8594, an HTTP-date, not before the Deprecation date). Reason: standard machine-readable warnings. (platform: IETF RFC 9745, RFC 8594)
+- Monitor use of a deprecated endpoint and get consumers' agreement to the timeline before shutdown. Reason: a header alone is not consent. (one witness: Zalando)
 
 ## Calling rate-limited APIs (GitHub as the worked case)
-- Plan the request budget before building anything that calls an API in a loop, from CI or from an agent. GitHub allows 5,000 requests an hour to an authenticated user, 1,000 an hour per repository to `GITHUB_TOKEN` in Actions, and 60 an hour to an unauthenticated caller. Reason: a cap hit mid-task stops the work until the window resets (GitHub rate limits page).
-- Read `x-ratelimit-remaining` and `x-ratelimit-reset` on every response and stop at zero. Do not retry before the reset time. Reason: a limited call returns 403 or 429, and carrying on may get the integration banned (GitHub rate limits page).
-- Treat the secondary limits as separate from the hourly budget. They cover concurrent requests, requests to one endpoint per minute, CPU time, and content created in a short time (about 80 a minute and 500 an hour). GitHub says they can change and can trip for reasons it does not disclose. Reason: a caller inside its hourly budget can still be limited (GitHub rate limits page).
-- Send requests one at a time through a queue, not in parallel, and wait at least a second between writes. Reason: concurrency is what trips the secondary limits (GitHub best practices page).
-- When limited, wait by this order: `retry-after` if present, else until `x-ratelimit-reset` if remaining is zero, else at least a minute. Then back off exponentially and give up after a set number of tries. Reason: GitHub's stated retry rule (GitHub best practices page).
-- Prefer webhooks to polling. If you must poll, poll on a fixed schedule, honour `x-poll-interval`, and send `If-None-Match` with the saved ETag. Reason: a 304 on an authenticated request does not count against the primary limit (GitHub best practices page).
-- Follow `Link` headers and response URLs rather than building pagination queries by hand, and ask only for the data you need. Reason: fewer and smaller requests (GitHub best practices page).
-- Reducing cost without losing quality: cache what you read, batch reads into fewer calls, and skip repeats of a request that keeps returning 404 or an error. Quality is unchanged because the data is the same.
+- Plan the request budget before building anything that calls an API in a loop, from CI or from an agent. GitHub allows 5,000 requests an hour to an authenticated user, 1,000 an hour per repository to `GITHUB_TOKEN` in Actions, and 60 an hour unauthenticated. Reason: a cap hit mid-task stops the work until the window resets. (platform: GitHub)
+- Read `x-ratelimit-remaining` and `x-ratelimit-reset` on every response and stop at zero; do not retry before the reset time. Reason: carrying on may get the integration banned. (platform: GitHub)
+- Treat the secondary limits as separate from the hourly budget: concurrent requests, requests to one endpoint a minute, CPU time, and content created in a short time (about 80 a minute and 500 an hour). They can change and can trip for undisclosed reasons. Reason: a caller inside its hourly budget can still be limited. (platform: GitHub)
+- Send requests one at a time, and wait at least a second between writes. Reason: concurrency is what trips the secondary limits. (platform: GitHub)
+- When limited, wait by this order: `retry-after`, else until `x-ratelimit-reset` if remaining is zero, else at least a minute; then back off exponentially and give up after a set number of tries. Reason: GitHub's stated retry rule. (platform: GitHub)
+- Prefer webhooks to polling; if you must poll, honour `x-poll-interval` and send `If-None-Match` with the saved ETag. Reason: a 304 on an authenticated request does not count against the primary limit. (platform: GitHub)
+- Follow `Link` headers and response URLs rather than building pagination queries by hand, and ask only for the data you need. Reason: fewer and smaller requests. (platform: GitHub)
+
+## Rulings
+- Property casing: Zalando requires snake_case and Microsoft camelCase. Require one convention, and follow the API's existing one. Ground: lower cost (no migration).
+- Error format: Google uses google.rpc.Status, Microsoft its own error object and Zalando RFC 9457. Use RFC 9457 for a new HTTP API. Ground: the platform's owner (RFC 9457 is HTTP's own standard).
+- Idempotent methods: Microsoft calls all methods idempotent, POST included, by adding repeatable-request headers. Treat POST as not idempotent until a key is added. Ground: the platform's owner (RFC 9110).
+- Existence versus permission: AIP-193 returns 403 and RFC 9110 lets a server answer 404 to hide a resource. Check permission first and use 403; use 404 only where hiding existence matters. Ground: the platform's owner on 404 (RFC 9110), two steps in the file's order.
+- Idempotency mechanism: Google puts a `request_id` in the body, Microsoft uses repeatability headers, Zalando the `Idempotency-Key` header; a payload mismatch is 400 to Zalando and 422 in the draft. Use the header and the draft's codes. Ground: the platform's owner (the IETF draft), then lower cost (a header works for any client without changing schemas).
+- Stack traces: Microsoft puts downstream errors in an inner-error section. Do not expose internals now; add detail later if clients need it. Ground: easier to undo.
+- Versioning scheme: Google puts a major version in the path, Microsoft a date in `api-version`, Zalando a media type. Keep the scheme the API already has; for a new small API, add none until a break is unavoidable. Ground: lower cost.
+- Deprecation link: Zalando rule 189 discourages `Link` headers for deprecation; RFC 9745 defines the `deprecation` link relation. Send the `Deprecation` header, and add the link only if clients use it. Ground: the platform's owner permits it, and the cheaper course omits it.
+
+## Reducing cost without losing quality
+- Use a standard method in place of a custom action where it fits. Reason: fewer endpoints to document, test and teach; quality is unchanged. (Google AIP, Microsoft)
+- Add pagination in the first version. Reason: adding it later is a breaking change and costs every client a rewrite. (Google AIP, Microsoft)
+- Cache what you read from a rate-limited API, batch reads, and skip repeats of a request that keeps returning 404 or an error. Reason: the data is the same. (platform: GitHub)
 
 ## Changed since last refresh
-Added the section on calling rate-limited APIs, from the two GitHub pages listed under Sources; the other sections were not re-checked on 2026-11-28.
-First version of this file (no previous refresh).
-Notable: OpenAPI 3.2.1 published 2026-09-10; Idempotency-Key header is still an Internet-Draft (-09, 2026-11-21), not an RFC; RFC 9745 (Deprecation header) is a Proposed Standard since March 2025; Microsoft guidelines last updated 2026-10-22.
+- Rebuilt on three seats: every point names who holds it, and the 16 points that only one seat holds are marked as one witness.
+- Challenge: Google AIP was tried against Stripe's API writing by three judges. Free public text: Google AIP. Independence: Stripe. Better support where they differ: a tie, which goes to the sitting seat. Google AIP stays.
+- Removed the claim that AIP-193 prefers 404 to 403: it requires 403 when permission fails (see Rulings).
+- Removed the Link relation from the deprecation point, and the HTTPS and input-validation points, whose seats were not found (HTTPS is not required by the Microsoft guidelines); security is in `security.md`.
+- The seats' pages were fetched on 2026-11-29. The RFC, IETF draft, OpenAPI and GitHub points are carried from the fetches of 2026-11-27 and 2026-11-28 and were not fetched again.
 
 ## Sources
+- https://google.aip.dev/121 (fetched 2026-11-29)
+- https://google.aip.dev/158 (fetched 2026-11-29)
+- https://google.aip.dev/193 (fetched 2026-11-29)
+- https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md (fetched 2026-11-29)
+- https://opensource.zalando.com/restful-api-guidelines/ (fetched 2026-11-29)
 - https://www.rfc-editor.org/rfc/rfc9110.html (fetched 2026-11-27)
 - https://www.rfc-editor.org/rfc/rfc9457.html (fetched 2026-11-27)
-- https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/ (fetched 2026-11-27)
 - https://www.rfc-editor.org/rfc/rfc8288.html (fetched 2026-11-27)
 - https://www.rfc-editor.org/rfc/rfc9745.html (fetched 2026-11-27)
 - https://www.rfc-editor.org/rfc/rfc8594.html (fetched 2026-11-27)
-- https://google.aip.dev/121 (fetched 2026-11-27)
-- https://google.aip.dev/158 (fetched 2026-11-27)
-- https://google.aip.dev/193 (fetched 2026-11-27)
-- https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md (fetched 2026-11-27)
-- https://opensource.zalando.com/restful-api-guidelines/ (fetched 2026-11-27)
+- https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/ (fetched 2026-11-27)
+- https://spec.openapis.org/oas/latest.html (fetched 2026-11-27)
 - https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api (fetched 2026-11-28)
 - https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api (fetched 2026-11-28)
-- https://spec.openapis.org/oas/latest.html (fetched 2026-11-27)
-- Not fetched, cited from the sources above: RFC 6585 (429), RFC 7396 (JSON Merge Patch), OWASP API Security Top 10.
+- Not fetched, cited from the sources above: RFC 6585 (429), RFC 7396 (JSON Merge Patch).
