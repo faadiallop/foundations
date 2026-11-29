@@ -58,7 +58,8 @@ Scope: the design of a web application and the infrastructure it runs on. Scale 
 ## Changed since last refresh
 - Rebuilt on three seats; the seats' pages were fetched on 2026-11-29. Points whose source was not a seat (SLSA, Scorecard, ASVS levels, Twelve-Factor, Azure design principles, security headers, backups and patch cadence) are left out;  read those pages directly if needed.
 - Points on seats' pages not read this run (the rest of NIST SP 800-63B-4 beyond its first 100,000 characters) are not included.
-- Challenge: see the pull request.
+- Challenge (OWASP against the UK NCSC's cyber security design principles), judged under the merit rules: Scripture, the sitting seat stays (OWASP's A06 and cheat sheets keep the measure set before building, the cost counted and the user guarded; NCSC's pages that were read kept order and design before building, but cost and testing against a measure could not be confirmed, and its secure-design page returned 404); Fruit, a tie, which favours the sitting seat (no measured outcome found for either); Reasons, the challenger (NCSC gives a ground for each principle and covers detection, disruption and recovery, which OWASP's design item does not; OWASP is stronger on specific controls). Two of three do not find for the challenger, so OWASP stays. NCSC's first principle pages (only its fifth category was read in full) are a candidate for a point or two on recovery when read.
+- Why each seat sits: OWASP, on its reasons and Scripture findings (each control names the failure it stops, with measured parameters). NIST, on its reasons (its rules say SHALL and SHALL NOT with the ground stated), not yet challenged. CISA, on its reasons (its goals ask for measurable progress), not yet challenged.
 
 ## Sources
 - https://top10.owasp.org/2025 (fetched 2026-11-29)
