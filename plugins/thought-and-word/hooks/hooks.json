@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'The thought-and-word plugin is installed. Its owner has standing rules for thought and word that apply to all work: every answer, review, piece of writing and change. The thought-and-word-rules skill is the entry point. It is meant to be loaded first for every task and named in briefs given to subagents, and it names the further skill that each kind of work needs.'"
+            "command": "echo 'The thought-and-word plugin is installed. Its owner has standing rules for thought and word that apply to all work: every answer, review, piece of writing and change. The thought-and-word-rules skill is the entry point. It is meant to be loaded first for every task, and named in the brief of any subagent whose work reaches the user as it stands, not of one that only searches or reads. It names the further skill that each kind of work needs.'"
           }
         ]
       }

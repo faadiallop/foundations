@@ -32,17 +32,18 @@ def scope_problems(paths):
             % (p, LOG) for p in paths if p not in in_scope]
 
 def changed_paths(repo, base, head):
-    out = subprocess.run(['git', '-C', repo, 'diff', '--name-only', '--no-renames',
+    # -z: each name as it is, unquoted, so an unusual name cannot pass for another path.
+    out = subprocess.run(['git', '-C', repo, 'diff', '--name-only', '--no-renames', '-z',
                           '%s...%s' % (base, head)],
-                         capture_output=True, text=True, check=True).stdout
-    return [p for p in out.splitlines() if p]
+                         capture_output=True, encoding='utf-8', check=True).stdout
+    return [p for p in out.split('\0') if p]
 
 # --- scan ------------------------------------------------------------------
 
 # Characters a reader can't see: zero-width, bidirectional controls, soft hyphen,
 # byte-order mark, Unicode tag characters (used to smuggle hidden text), and other
 # control characters except tab and newline.
-HIDDEN = re.compile('[­​-‏‪-‮⁠-⁤⁦-⁩﻿'
+HIDDEN = re.compile('[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff'
                     '\U000e0000-\U000e007f\x00-\x08\x0b-\x1f\x7f]')
 
 # Text that speaks to the agent reading the file. The principles themselves are
@@ -78,7 +79,8 @@ LOG_HEAD = ('# Withdrawn changes\n\nEach row is a change to the design principle
             'so the next refresh does not propose it again without newer evidence. Rows hold only the '
             'fields below, never text from a fetched page. The shape is checked by `checks/run.py scan`.\n\n'
             '| Date | File | Principle | Check | Reason | Source hosts |\n| --- | --- | --- | --- | --- | --- |\n')
-REASONS = {'scripture', 'witness', 'source', 'change', 'hygiene', 'plainness', 'scan', 'scope'}
+REASONS = {'scripture', 'witness', 'source', 'change', 'hygiene', 'plainness', 'scan', 'scope',
+           'seats', 'headings', 'kept', 'content'}
 LOG_ROW = re.compile(r'^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*([a-z0-9/-]+\.md)\s*\|\s*([A-Za-z0-9 ,.()\'-]{1,80})\s*'
                      r'\|\s*([a-z]+)\s*\|\s*([a-z0-9-]{1,40})\s*\|\s*([a-z0-9., -]{1,200})\s*\|\s*$')
 
@@ -99,7 +101,7 @@ def scan_text(name, text, is_log=False):
             bad.append(where + ': a command or tool call')
         if TAG.search(prose):
             bad.append(where + ': HTML tag or comment')
-        if i <= sources_at:
+        if i <= sources_at and not is_log:
             if LINK.search(prose):
                 bad.append(where + ': link outside the Sources section')
             if BLOB.search(prose):
@@ -140,6 +142,10 @@ SEATS_LINE = re.compile(r'^Seats:\s*(.+?)\s*$')
 TAIL = re.compile(r'\(([^()]*)\)\s*$')
 EXEMPT = ('Changed since last refresh', 'Sources')
 
+def exempt(section):
+    """The sections whose lines name no seats: what changed, and the sources."""
+    return section in EXEMPT or section.startswith('Sources (')
+
 def seats_problems(name, text):
     lines = text.split('\n')
     declared = None
@@ -158,10 +164,14 @@ def seats_problems(name, text):
         if line.startswith('## '):
             section = line[3:].strip()
             continue
-        if not line.startswith('- '):
-            continue
         where = '%s:%d' % (name, i)
-        if section.startswith(EXEMPT):
+        if exempt(section) or not line.strip():
+            continue
+        if not line.startswith('- '):
+            # A point in another form (a "* " item, a numbered item, a wrapped line,
+            # a paragraph) would otherwise escape the check.
+            if section:
+                bad.append(where + ': write each point on one line of its own, starting "- "')
             continue
         if section == 'Rulings':
             if 'Ground:' not in line:
@@ -185,11 +195,14 @@ def seats_problems(name, text):
     return bad
 
 def seats_root(root):
+    """Returns (files read, files built on seats, problems)."""
     files = sorted(glob.glob(os.path.join(root, REFS, '**', '*.md'), recursive=True))
-    bad = []
+    bad, seated = [], 0
     for f in files:
-        bad += seats_problems(os.path.relpath(f, root), open(f, encoding='utf-8').read())
-    return bad
+        text = open(f, encoding='utf-8').read()
+        seated += any(SEATS_LINE.match(l) for l in text.split('\n'))
+        bad += seats_problems(os.path.relpath(f, root), text)
+    return files, seated, bad
 
 # --- headings --------------------------------------------------------------
 
@@ -216,8 +229,8 @@ def headings_problems(name, old, new):
             for h in gone if h.lower() not in said]
 
 def show(repo, rev, path):
-    r = subprocess.run(['git', '-C', repo, 'show', '%s:%s' % (rev, path)],
-                       capture_output=True, text=True)
+    r = subprocess.run(['git', '-C', repo, 'show', '%s:%s' % (rev, path), '--'],
+                       capture_output=True, encoding='utf-8')
     return r.stdout if r.returncode == 0 else None
 
 def headings_changes(repo, base, head):
@@ -245,6 +258,12 @@ def selftest():
             bad = scan_text(name, open(f, encoding='utf-8').read(), is_log=name.startswith('log-'))
             if (kind == 'pass') == bool(bad):
                 fails.append('scan/%s/%s: expected %s, got %s' % (kind, name, kind, bad or 'pass'))
+    for c in json.load(open(os.path.join(fx, 'scan.json'), encoding='utf-8')):
+        bad = scan_text('case.md', c['text'], is_log=c.get('log', False))
+        if c['expect'] is None and bad:
+            fails.append('scan %r: expected pass, got %s' % (c['name'], bad))
+        elif c['expect'] is not None and not any(c['expect'] in b for b in bad):
+            fails.append('scan %r: expected a problem saying %r, got %s' % (c['name'], c['expect'], bad or 'pass'))
     for kind in ('pass', 'fail'):
         for f in sorted(glob.glob(os.path.join(fx, 'seats', kind, '*.md'))):
             name = os.path.basename(f)
@@ -278,8 +297,10 @@ def main(argv):
             bad = ['no reference files found under ' + REFS]
         print('\n'.join(bad) or 'scan ok: %d files' % len(files))
     elif cmd == 'seats':
-        bad = seats_root(args.get('--root', '.'))
-        print('\n'.join(bad) or 'seats ok')
+        files, seated, bad = seats_root(args.get('--root', '.'))
+        if not files:
+            bad = ['no reference files found under ' + REFS]
+        print('\n'.join(bad) or 'seats ok: %d of %d files built on seats' % (seated, len(files)))
     elif cmd == 'headings':
         bad = headings_changes(args['--repo'], args['--base'], args['--head'])
         print('\n'.join(bad) or 'headings ok')

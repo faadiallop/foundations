@@ -1,9 +1,16 @@
-# Checks every pull request before it can reach main, where agents load the skills from.
+# Checks every pull request before it can reach main, where agents load the skills from,
+# and checks main again after each merge, since a pull request may merge on an older base.
 # Free on a public repository. It does not run the evals, which are model calls that cost usage.
+#
+# This workflow runs the pull request's own copy of the checks. checks.yml runs main's copy,
+# which a pull request cannot change. Both are needed: this one proves that a changed check
+# still works before it becomes main's.
 name: Validate plugins
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +21,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The fast check first. It is the command to run before opening a pull request:
+      # the fixtures of the checks, then the content, the machinery, scan and seats.
+      - name: Verify the repository
+        run: python3 -I checks/verify.py
+
+      # checks.yml will run these from main once this pull request merges. Running this
+      # copy of them here shows they work on a real change before then.
+      - name: Run this copy of the checks that compare with the base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 -I checks/run.py scope --repo . --base "$BASE" --head "$HEAD"
+          python3 -I checks/run.py headings --repo . --base "$BASE" --head "$HEAD"
+          python3 -I checks/verify.py kept --repo . --base "$BASE" --head "$HEAD"
 
       - name: Validate the marketplace and each plugin
         run: |
@@ -22,33 +49,3 @@ jobs:
           CLI="npx -y @anthropic-ai/claude-code@2.1.332"
           $CLI plugin validate .
           for p in plugins/*/; do $CLI plugin validate "$p"; done
-
-      - name: Check each skill's frontmatter
-        run: |
-          python3 - <<'PY'
-          import glob, re, sys
-          bad = []
-          for path in sorted(glob.glob('plugins/*/skills/*/SKILL.md')):
-              text = open(path, encoding='utf-8').read().replace('\r\n', '\n')
-              m = re.match(r'---\n(.*?)\n---\n', text, re.S)
-              if not m:
-                  bad.append(path + ': frontmatter must start on line 1'); continue
-              fields = dict(re.findall(r'^(\w+):\s*"?(.*?)"?\s*$', m.group(1), re.M))
-              folder = path.split('/')[-2]
-              if fields.get('name') != folder:
-                  bad.append('%s: name %r does not match its folder' % (path, fields.get('name')))
-              d = fields.get('description', '')
-              if not d:
-                  bad.append(path + ': no description')
-              elif len(d) > 1024:
-                  bad.append('%s: description is %d characters, over 1024' % (path, len(d)))
-              if text.count('\n') > 500:
-                  bad.append(path + ': over 500 lines')
-          print('\n'.join(bad) or 'all skills ok')
-          sys.exit(1 if bad else 0)
-          PY
-
-      - name: Test the design principles checks on their fixtures
-        run: |
-          python3 -I checks/run.py selftest
-          python3 -I checks/run.py scan --root .

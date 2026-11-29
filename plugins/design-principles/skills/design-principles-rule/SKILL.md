@@ -1,6 +1,6 @@
 ---
 name: "design-principles-rule"
-description: "Applies the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, in any domain: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts)."
+description: "Applies the best design principles of the domain at hand, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, in any domain, a bug fix or a few lines of code given in chat included: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts)."
 ---
 
 # The Design Principles Rule
@@ -20,7 +20,7 @@ Before designing or building anything, identify which domain the work belongs to
 5. **Look it up when unsure.** If the reference file is missing, does not cover the question, or is stale (see below), consult authoritative sources (official docs, standards bodies) instead of guessing.
 6. **Pass it on where it matters.** When a subagent or another agent will design or change something (code, config, a plan it decides), say in its brief that this rule applies and name the domain's reference file, since an agent that starts fresh sees only its brief. Leave it out of a brief for search or lookup, whose findings come back to you to apply.
 7. **Keep it proportionate.** Apply principles at the scale of the project and of the change. A small change needs only the principles it touches. Do not add enterprise machinery to a small project.
-8. **Prove it.** Making a change is not proving it. In every domain: a change to behaviour brings a test that fails without it; run the change on the real thing where it can be run, and show what it did; say what stays unproven and do not report that part as done. A passing test and your own word that it works are not the real thing's answer. Scale it as step 7 says: a one-line fix takes a line of proof.
+8. **Prove it.** Making a change is not proving it. In every domain, before you open a pull request or call the work done: a change that a test can measure brings one that fails without it; a change that no test can measure is compared with what it replaces or must match. Run the change on the real thing where it can be run, and show what it did; say what stays unproven and do not report that part as done. A passing test and your own word that it works are not the real thing's answer. Never change a check to suit the result. Scale it as step 7 says: a one-line fix takes a line of proof.
 
 ## Lowest cost that still meets the quality bar
 
@@ -78,5 +78,4 @@ Use this only when the reference files are out of reach.
 - **Security:** least privilege, defence in depth, validate input and encode output, secure defaults, the OWASP Top 10, no secrets in code.
 - **Cloud:** the well-architected pillars (reliability, security, cost, performance, operational excellence, sustainability), design for failure, cost awareness.
 - **AI:** follow Anthropic's current official guidance; this field changes quickly, so rely on the reference files or the live docs rather than memory.
-- **Every domain:** a change is proved, not only made: a test that fails without it, a run on the real thing where it can be run, and a plain statement of what stays unproven.
 - **Writing and documentation:** write for the reader, lead with what matters, one idea per paragraph, examples over abstraction.

@@ -1,0 +1,220 @@
+{
+ "names": [
+  {
+   "name": "nothing gone, one plugin added",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/reading/.claude-plugin/plugin.json",
+    "plugins/reading/skills/reading/SKILL.md"
+   ],
+   "expect": "pass"
+  },
+  {
+   "name": "a skill renamed",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing-well/SKILL.md"
+   ],
+   "expect": "fail"
+  },
+  {
+   "name": "a plugin renamed with its skill",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "new": [
+    "plugins/prose/.claude-plugin/plugin.json",
+    "plugins/prose/skills/writing/SKILL.md"
+   ],
+   "expect": "fail"
+  },
+  {
+   "name": "a plugin removed",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/reading/.claude-plugin/plugin.json"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "expect": "fail"
+  },
+  {
+   "name": "a plugin renamed, with its old and new names in the marketplace renames map",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "new": [
+    "plugins/prose/.claude-plugin/plugin.json",
+    "plugins/prose/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "writing": "prose"
+   },
+   "expect": "pass"
+  },
+  {
+   "name": "a plugin renamed, with a new name in the map that is mistyped",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "new": [
+    "plugins/prose/.claude-plugin/plugin.json",
+    "plugins/prose/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "writing": "proes"
+   },
+   "expect": "fail"
+  },
+  {
+   "name": "a plugin removed, and recorded as removed in the map",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/reading/.claude-plugin/plugin.json",
+    "plugins/reading/skills/reading/SKILL.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "reading": null
+   },
+   "expect": "pass"
+  },
+  {
+   "name": "a skill gone from a plugin that stays, though the map names that plugin",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/writing/skills/editing/SKILL.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "writing": "writing"
+   },
+   "expect": "fail"
+  },
+  {
+   "name": "a skill gone from a plugin that stays, with the skill itself in the map",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/writing/skills/editing/SKILL.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "editing": null
+   },
+   "expect": "fail"
+  },
+  {
+   "name": "a skill gone from a plugin that stays, while the renames map names another plugin",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/writing/skills/editing/SKILL.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "renames": {
+    "reading": "writing"
+   },
+   "expect": "fail"
+  },
+  {
+   "name": "a renames map that is not a map",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "new": [
+    "plugins/prose/.claude-plugin/plugin.json",
+    "plugins/prose/skills/writing/SKILL.md"
+   ],
+   "renames": [
+    "writing"
+   ],
+   "expect": "fail"
+  },
+  {
+   "name": "a reference file removed, every name kept",
+   "old": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/writing/skills/writing/references/teachers.md"
+   ],
+   "new": [
+    "plugins/writing/.claude-plugin/plugin.json",
+    "plugins/writing/skills/writing/SKILL.md"
+   ],
+   "expect": "pass"
+  }
+ ],
+ "seats": [
+  {
+   "name": "a seated file that keeps its Seats line",
+   "old": {
+    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   },
+   "new": {
+    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; D\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   },
+   "expect": "pass"
+  },
+  {
+   "name": "a seated file that loses its Seats line, so the seats check would stop reading it",
+   "old": {
+    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   },
+   "new": {
+    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   },
+   "expect": "fail"
+  },
+  {
+   "name": "a file that was never seated",
+   "old": {
+    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   },
+   "new": {
+    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   },
+   "expect": "pass"
+  },
+  {
+   "name": "a file newly built on seats",
+   "old": {
+    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   },
+   "new": {
+    "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Reducing cost without losing quality\n- Page large lists. Reason: smaller replies. (A, C)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   },
+   "expect": "pass"
+  }
+ ]
+}
