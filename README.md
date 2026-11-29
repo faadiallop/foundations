@@ -15,7 +15,7 @@ This repo is a plugin marketplace. Each plugin is a folder under `plugins/`, hol
 The design principles rule comes with one reference file per domain in [`references/`](plugins/design-principles/skills/design-principles-rule/references), each listing current principles with their sources:
 
 - CI/CD and DevOps, UI/UX, architecture and code, APIs, databases, security, cloud, technical writing (refreshed monthly)
-- AI: skills, plugins, agents, MCP, prompting, hooks and settings, Claude API applications (refreshed weekly)
+- AI: skills, plugins, agents, MCP, prompting, hooks and settings, Claude API applications (refreshed monthly)
 
 ## Using it
 
@@ -52,7 +52,11 @@ https://github.com/faadiallop/foundations/blob/main/plugins/thought-and-word/ski
 
 ## How changes are checked
 
-A GitHub Action validates every pull request: the marketplace, each plugin, and each skill's frontmatter. The cases in [`evals/`](evals) test that the right skills load for an essay, a short message, a story, an engineering change, a plain answer and a theological question; a second Action runs them on any pull request that changes a skill, a hook, a plugin manifest or the cases. They are model calls on the owner's Claude subscription, so that Action needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` and passes without running when it is absent (see [`CLAUDE.md`](CLAUDE.md)).
+Three GitHub Actions check every pull request.
+
+- **Validate** runs [`checks/verify.py`](checks/verify.py), which tests that the repository holds together: the manifests, each skill's frontmatter, the tables and pointers, the hook, the eval cases and the workflows. It then runs `claude plugin validate` on the marketplace and each plugin. Run the same script before opening a pull request: `python3 -I checks/verify.py`.
+- **Checks** runs main's own copy of the checks on the pull request's files, so a pull request cannot change the measure it is judged by. [`checks/README.md`](checks/README.md) is the map of the checks.
+- **Routing evals** runs the cases in [`evals/`](evals) on any pull request that changes a skill, a hook, a plugin manifest or the cases. Six test that the right skills load: for an essay, a short message, a story, an engineering change, a plain answer and a theological question. A seventh tests that a small fix comes with its proof. They are model calls on the owner's Claude subscription, so this Action needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` and passes without running when it is absent (see [`CLAUDE.md`](CLAUDE.md)).
 
 ## How the references stay current
 
