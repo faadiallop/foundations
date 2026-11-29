@@ -19,10 +19,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFS = 'plugins/domain-principles/skills/domain-principles/references'
-# Where the files lay before the plugin was renamed. Read too until the move has merged,
-# so that main's copy of these checks can judge the pull request that moves them.
-OLD_REFS = 'plugins/design-principles/skills/design-principles-rule/references'
-ROOTS = (REFS, OLD_REFS)
+# Every folder the reference files lie in. A second one is listed only while files move
+# between them, so that main's copy of these checks can judge the pull request that moves them.
+ROOTS = (REFS,)
 
 def ref_root(path):
     """The reference folder a path lies in, or None."""

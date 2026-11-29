@@ -75,7 +75,7 @@ Scripture tells the truth by story as well as by argument: Nathan's ewe lamb (2 
 - **In step 2,** in place of the thesis, settle the story in one plain sentence, with its end. In place of the points, settle its scenes in order. Look for the frame and the hinge here too (chiasm-rule).
 - **Argue the story, not a thesis.** Ask whether each event follows from what came before, and whether each person acts as that person would.
 - **The witness rule changes its object.** What happens in a story is told as a story and needs no witnesses (witness-rule, rule 1). What the story shows to be true of God, man and the world is still judged by Scripture, for there is no neutral ground in fiction either (presupposition-rule, rule 2).
-- **The seats** are those of fiction, in the `domain-principles` skill.
+- **The seats** are those of fiction, in `references/writing/fiction.md` of the `domain-principles` skill.
 
 ## In every turn
 

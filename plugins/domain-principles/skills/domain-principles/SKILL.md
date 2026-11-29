@@ -54,6 +54,9 @@ Each file holds the principles of one domain, with its seats and sources. The pa
 
 | Domain | File |
 | --- | --- |
+| Theology | `references/theology.md` |
+| Writing: fiction | `references/writing/fiction.md` |
+| Writing: nonfiction (essays, sermons, letters, theses and research papers) | `references/writing/nonfiction.md` |
 | Writing: technical writing and documentation | `references/writing/technical.md` |
 | Engineering: CI/CD and DevOps | `references/engineering/devops-cicd.md` |
 | Engineering: UI and UX | `references/engineering/ui-ux.md` |

@@ -612,8 +612,7 @@ def shape_problems(tree):
             bad.append('%s: %d lines, over %d' % (p, tree[p].count('\n'), MAX_LINES))
         seated = any(run.SEATS_LINE.match(l) for l in lines)
         # Cost is a constraint on a change, so only the engineering files carry its section.
-        # Every file in the old folder is an engineering file.
-        engineering = root == run.OLD_REFS or p.startswith(run.REFS + '/engineering/')
+        engineering = p.startswith(run.REFS + '/engineering/')
         if seated and engineering and not any(h.startswith('Reducing cost without losing quality') for h in heads):
             bad.append(p + ': built on seats, and without its "Reducing cost without losing quality" section')
     return bad

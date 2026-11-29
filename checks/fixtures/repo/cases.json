@@ -325,7 +325,7 @@
   "replace": {
    "plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md": [
     "| A piece of writing | `writing` | `plugins/writing/skills/writing/` |\n",
-    "| A piece of writing | `writing` | `plugins/design-principles/skills/design-principles-rule/` |\n"
+    "| A piece of writing | `writing` | `plugins/domain-principles/skills/domain-principles/` |\n"
    ]
   },
   "expect": "the folder of another"
@@ -386,9 +386,9 @@
   "expect": "never names it"
  },
  {
-  "name": "a new design principles file before its row arrives is a note, not a failure",
+  "name": "a new domain principles file before its row arrives is a note, not a failure",
   "set": {
-   "plugins/design-principles/skills/design-principles-rule/references/queues.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   "plugins/domain-principles/skills/domain-principles/references/queues.md": "Last refreshed: 2026-11-29\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
   },
   "expect": null,
   "note": "queues.md has no row in its SKILL.md yet"
@@ -492,11 +492,11 @@
   "name": "an eval case that leaves a plugin out, so it could never show that plugin loading wrongly",
   "replace": {
    "evals/routing-note/prompt.md": [
-    ", \"../../plugins/design-principles\"]",
+    ", \"../../plugins/domain-principles\"]",
     "]"
    ]
   },
-  "expect": "does not load the plugin 'design-principles'"
+  "expect": "does not load the plugin 'domain-principles'"
  },
  {
   "name": "an eval case that loads a plugin that is not there",
@@ -511,7 +511,7 @@
  {
   "name": "a reference file whose date is not a real date",
   "replace": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": [
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": [
     "Last refreshed: 2026-11-29",
     "Last refreshed: 2026-13-45"
    ]
@@ -521,9 +521,9 @@
  {
   "name": "a reference file that does not start with its date",
   "replace": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": [
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": [
     "Last refreshed: 2026-11-29",
-    "# API design principles\n\nLast refreshed: 2026-11-29"
+    "# API domain principles\n\nLast refreshed: 2026-11-29"
    ]
   },
   "expect": "must start with \"Last refreshed"
@@ -531,7 +531,7 @@
  {
   "name": "a reference file that does not say what changed",
   "replace": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": [
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": [
     "## Changed since last refresh\n- First version.\n\n",
     ""
    ]
@@ -541,7 +541,7 @@
  {
   "name": "an early second Sources heading, after which the scan would stop reading for links",
   "replace": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": [
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": [
     "## Rules\n",
     "## Sources of the rules\n"
    ]
@@ -551,7 +551,7 @@
  {
   "name": "a reference file that does not end with its sources",
   "replace": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": [
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": [
     "(fetched 2026-11-29)\n",
     "(fetched 2026-11-29)\n\n## More\n- One more point. (A, B)\n"
    ]
@@ -561,21 +561,21 @@
  {
   "name": "a reference file of 151 lines",
   "grow": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": 134
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": 134
   },
   "expect": "151 lines, over 150"
  },
  {
   "name": "a reference file of exactly 150 lines",
   "grow": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": 133
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": 133
   },
   "expect": null
  },
  {
   "name": "a file built on seats with no cost section",
   "replace": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": [
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": [
     "## Reducing cost without losing quality",
     "## Cost"
    ]
@@ -585,21 +585,21 @@
  {
   "name": "a file not yet built on seats needs no cost section",
   "set": {
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": "Last refreshed: 2026-11-29\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
   },
   "expect": null
  },
  {
   "name": "a file that is not Markdown among the reference files",
   "set": {
-   "plugins/design-principles/skills/design-principles-rule/references/notes.txt": "Notes.\n"
+   "plugins/domain-principles/skills/domain-principles/references/notes.txt": "Notes.\n"
   },
   "expect": "only Markdown files named in lowercase letters"
  },
  {
   "name": "a reference file named with capital letters, which the scan would not read",
   "set": {
-   "plugins/design-principles/skills/design-principles-rule/references/ai/Skills.MD": "Last refreshed: 2026-11-29\n\n# API design principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+   "plugins/domain-principles/skills/domain-principles/references/ai/Skills.MD": "Last refreshed: 2026-11-29\n\n# API domain principles\n\n## Rules\n- Name resources consistently. Reason: callers guess right. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
   },
   "expect": "only Markdown files named in lowercase letters"
  },
@@ -935,7 +935,7 @@
  {
   "name": "an eval case outside evals/, which the eval command would find and run",
   "set": {
-   "checks/fixtures/demo/evals/routing-note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the writing skill\"\nplugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/design-principles\"]\nmax_turns: 5\n---\n\nSay hello.\n",
+   "checks/fixtures/demo/evals/routing-note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the writing skill\"\nplugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/domain-principles\"]\nmax_turns: 5\n---\n\nSay hello.\n",
    "checks/fixtures/demo/evals/routing-note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n"
   },
   "expect": "an eval case must lie at evals/<name>/"
@@ -961,8 +961,8 @@
   },
   "replace": {
    "evals/routing-note/prompt.md": [
-    "\"../../plugins/design-principles\"]",
-    "\"../../plugins/design-principles\", \"./extra\"]"
+    "\"../../plugins/domain-principles\"]",
+    "\"../../plugins/domain-principles\", \"./extra\"]"
    ]
   },
   "expect": "the plugin path './extra' leads outside plugins/"
@@ -995,7 +995,7 @@
   "name": "an eval prompt whose plugins are listed over several lines",
   "replace": {
    "evals/routing-note/prompt.md": [
-    "plugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/design-principles\"]",
+    "plugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/domain-principles\"]",
     "plugins:\n  - ../../plugins/thought-and-word"
    ]
   },
