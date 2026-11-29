@@ -3,7 +3,7 @@ description: "A theological question loads the entry point and is answered from 
 tags: [routing, theology]
 plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/design-principles"]
 max_turns: 10
-allowed_tools: [Read, Glob, Grep, Skill]
+allowed_tools: [Skill]
 runs: 2
 ---
 

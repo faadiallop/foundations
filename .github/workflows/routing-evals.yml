@@ -14,6 +14,12 @@
 #   that loads a plugin from anywhere but plugins/.
 # - The eval command runs from a folder outside the pull request's files, so no
 #   configuration of theirs (an .npmrc, a .claude folder) is read.
+# - The agent under test follows the pull request's skills and has the token in its
+#   environment. So it gets no tool that reads files or runs commands: Read, Glob and
+#   Grep are kept from it below (the eval command gates Bash, Write, Edit and WebFetch
+#   already), or a skill could have it read /proc/self/environ into the public log.
+#   It keeps Skill, which is what the cases test. The content check also refuses a
+#   case that allows any other tool, and a skill line that would run a shell command.
 # - The job runs only for branches of this repository. GitHub gives a fork's pull
 #   request secrets under pull_request_target, and the `if` below skips it.
 #
@@ -80,7 +86,7 @@ jobs:
           set -o pipefail
           npx -y @anthropic-ai/claude-code@2.1.332 plugin eval "$GITHUB_WORKSPACE/pr" --eval-dir evals \
             --runs 3 --threshold 0.85 --ablation none --max-cost-usd 4 \
-            --trust-plugin --no-publish -j 4 --output-dir "$RUNNER_TEMP/evals" \
+            --trust-plugin --no-publish -j 4 --output-dir "$RUNNER_TEMP/evals"             --disallow-tools Read Glob Grep Bash Write Edit NotebookEdit WebFetch WebSearch Agent \
             | tee "$RUNNER_TEMP/evals.log"
 
       - name: Summarise

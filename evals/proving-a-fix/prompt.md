@@ -3,7 +3,7 @@ description: "A small fix asked for in chat loads the design principles skill, a
 tags: [proof, routing, engineering]
 plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/design-principles"]
 max_turns: 10
-allowed_tools: [Read, Glob, Grep, Skill]
+allowed_tools: [Skill]
 runs: 2
 ---
 

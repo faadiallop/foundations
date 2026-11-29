@@ -3,7 +3,7 @@ description: "A request for an essay loads the entry point and the writing skill
 tags: [routing, writing]
 plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/design-principles"]
 max_turns: 10
-allowed_tools: [Read, Glob, Grep, Skill]
+allowed_tools: [Skill]
 runs: 2
 ---
 
