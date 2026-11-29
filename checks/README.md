@@ -15,7 +15,7 @@ Each check below answers four questions: what it checks, how to run it, what it 
 5. Hygiene (planned)
 6. Plainness and economy (planned)
 
-Two mechanical gates run before any of these, so that no model reads a file that carries hidden or planted text: scope and scan. A third, seats, checks the shape of a file built on three seats.
+Two mechanical gates run before any of these, so that no model reads a file that carries hidden or planted text: scope and scan. A third, seats, checks the shape of a file built on three seats, and a fourth, headings, checks that no section of a file vanishes unseen.
 
 ## Scope
 
@@ -37,3 +37,10 @@ Two mechanical gates run before any of these, so that no model reads a file that
 - **Run:** `python3 -I checks/run.py seats --root DIR`
 - **Evidence:** file, line and reason for each point that fails.
 - **Breaks:** it checks that seats are named, not that they hold the point: the judged source-faithfulness check (planned) does that. A point whose tag is a mere label passes.
+
+## Headings
+
+- **Checks:** when a `## ` heading of a changed reference file is gone after the change, the file's "Changed since last refresh" section names it, or the check fails. A file deleted whole fails too. A heading that is new, or kept, needs nothing.
+- **Run:** `python3 -I checks/run.py headings --repo DIR --base SHA --head SHA`
+- **Evidence:** file and the heading that went without a word. Its fixtures are in `fixtures/headings.json`.
+- **Breaks:** it asks for the heading's name in that section, not for a reason: a bare mention passes, so the owner reads the reason. A heading renamed counts as gone until the old name is mentioned.

@@ -58,6 +58,8 @@ Each file holds the current principles for one domain, with its sources. The pat
 | AI: Claude Code hooks, permissions, settings | `references/ai/hooks-and-settings.md` |
 | AI: applications on the Claude API | `references/ai/llm-apps.md` |
 
+**One witness.** A point marked `(one witness: ...)` is still to be followed, as weaker guidance than a point two seats hold; it gives way where a two-seat point or a ruling says otherwise.
+
 **Freshness.** Each file starts with a "Last refreshed" date. Every file is refreshed monthly. If a file is older than about 5 weeks, say so and check current practice directly for anything that may have changed.
 
 **If you cannot read the files** (for example, only this page was loaded), fetch them from `https://github.com/faadiallop/foundations/tree/main/plugins/design-principles/skills/design-principles-rule/references`, or fall back to the summary below.

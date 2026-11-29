@@ -44,6 +44,13 @@ jobs:
           git -C pr fetch --no-tags --quiet "https://github.com/${GITHUB_REPOSITORY}" "$BASE"
           python3 -I main/checks/run.py scope --repo pr --base "$BASE" --head "$HEAD"
 
+      - name: A heading that is gone is named in the file
+        if: github.event_name == 'pull_request_target'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I main/checks/run.py headings --repo pr --base "$BASE" --head "$HEAD"
+
       - name: The reference files and the log are clean
         run: python3 -I main/checks/run.py scan --root "$ROOT"
 

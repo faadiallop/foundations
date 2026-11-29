@@ -4,6 +4,7 @@ Usage (run with python3 -I, so nothing is imported from the files being checked)
   run.py scope --repo DIR --base SHA --head SHA   changed paths stay in scope
   run.py scan --root DIR                          reference files and the log are clean
   run.py seats --root DIR                         every point of a seated file names its seats
+  run.py headings --repo DIR --base SHA --head SHA  a heading that is gone is named in "Changed since last refresh"
   run.py selftest                                 every fixture gives its expected result
 
 The files checked are data. This script reads them and never runs them.
@@ -190,6 +191,49 @@ def seats_root(root):
         bad += seats_problems(os.path.relpath(f, root), open(f, encoding='utf-8').read())
     return bad
 
+# --- headings --------------------------------------------------------------
+
+# A section cannot vanish silently: when a "## " heading of a reference file is gone
+# after a change, the file's "Changed since last refresh" section must name it.
+CHANGED = 'Changed since last refresh'
+
+def heading_names(text):
+    return [l[3:].strip() for l in text.split('\n') if l.startswith('## ')]
+
+def changed_section(text):
+    out, inside = [], False
+    for l in text.split('\n'):
+        if l.startswith('## '):
+            inside = l[3:].strip() == CHANGED
+        elif inside:
+            out.append(l)
+    return '\n'.join(out).lower()
+
+def headings_problems(name, old, new):
+    gone = [h for h in heading_names(old) if h not in heading_names(new)]
+    said = changed_section(new)
+    return ['%s: the heading "%s" is gone and "%s" does not name it' % (name, h, CHANGED)
+            for h in gone if h.lower() not in said]
+
+def show(repo, rev, path):
+    r = subprocess.run(['git', '-C', repo, 'show', '%s:%s' % (rev, path)],
+                       capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+def headings_changes(repo, base, head):
+    bad = []
+    for p in changed_paths(repo, base, head):
+        if not (p.startswith(REFS + '/') and p.endswith('.md')):
+            continue
+        old, new = show(repo, base, p), show(repo, head, p)
+        if old is None:
+            continue
+        if new is None:
+            bad.append('%s: the file is gone' % p)
+            continue
+        bad += headings_problems(p, old, new)
+    return bad
+
 # --- selftest --------------------------------------------------------------
 
 def selftest():
@@ -207,6 +251,10 @@ def selftest():
             bad = seats_problems(name, open(f, encoding='utf-8').read())
             if (kind == 'pass') == bool(bad):
                 fails.append('seats/%s/%s: expected %s, got %s' % (kind, name, kind, bad or 'pass'))
+    for c in json.load(open(os.path.join(fx, 'headings.json'), encoding='utf-8')):
+        got = 'fail' if headings_problems('f.md', c['old'], c['new']) else 'pass'
+        if got != c['expect']:
+            fails.append('headings %r: expected %s, got %s' % (c['name'], c['expect'], got))
     cases = json.load(open(os.path.join(fx, 'scope.json'), encoding='utf-8'))
     for c in cases:
         got = 'fail' if scope_problems(c['paths']) else 'pass'
@@ -232,6 +280,9 @@ def main(argv):
     elif cmd == 'seats':
         bad = seats_root(args.get('--root', '.'))
         print('\n'.join(bad) or 'seats ok')
+    elif cmd == 'headings':
+        bad = headings_changes(args['--repo'], args['--base'], args['--head'])
+        print('\n'.join(bad) or 'headings ok')
     elif cmd == 'selftest':
         bad = selftest()
         print('\n'.join(bad) or 'selftest ok')
