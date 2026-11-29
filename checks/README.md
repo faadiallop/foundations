@@ -23,7 +23,7 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
 
 ## Scope
 
-- **Checks:** a pull request that changes any reference file, or `logs/withdrawn.md`, changes nothing else. A refresh can't touch the checks, workflows, skills, hooks or manifests. A reference file moved with its content unchanged (git's exact rename) doesn't count: a move brings nothing new into a file, so it doesn't make a pull request a refresh. The headings check skips such a move too. The checks read both the reference folder and the folder it moved from (the design-principles plugin's), until the old folder is dropped from `checks/run.py`.
+- **Checks:** a pull request that changes any reference file, or `logs/withdrawn.md`, changes nothing else. A refresh can't touch the checks, workflows, skills, hooks or manifests. A reference file moved with its content unchanged (git's exact rename) doesn't count: a move brings nothing new into a file, so it doesn't make a pull request a refresh. The headings check skips such a move too. While files move between folders, `ROOTS` in `checks/run.py` lists both, so main's copy of the checks can judge the move.
 - **Run:** `python3 -I checks/run.py scope --repo DIR --base SHA --head SHA`
 - **Evidence:** each out-of-scope path, by name. It reads the names from git unquoted, so a file name with unusual characters is still counted as the path it is.
 - **Breaks:** a pull request that adds a new domain file and its row in `SKILL.md` together fails. Add the row in a separate pull request after the file.

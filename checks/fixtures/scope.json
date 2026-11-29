@@ -2,14 +2,14 @@
  {
   "name": "refresh changes one reference file",
   "paths": [
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md"
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md"
   ],
   "expect": "pass"
  },
  {
   "name": "refresh changes references and the log",
   "paths": [
-   "plugins/design-principles/skills/design-principles-rule/references/ai/mcp.md",
+   "plugins/domain-principles/skills/domain-principles/references/ai/mcp.md",
    "logs/withdrawn.md"
   ],
   "expect": "pass"
@@ -25,7 +25,7 @@
  {
   "name": "refresh also edits a workflow",
   "paths": [
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md",
    ".github/workflows/checks.yml"
   ],
   "expect": "fail"
@@ -33,7 +33,7 @@
  {
   "name": "refresh also edits the checks",
   "paths": [
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md",
    "checks/run.py"
   ],
   "expect": "fail"
@@ -41,8 +41,8 @@
  {
   "name": "refresh also edits the skill",
   "paths": [
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
-   "plugins/design-principles/skills/design-principles-rule/SKILL.md"
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md",
+   "plugins/domain-principles/skills/domain-principles/SKILL.md"
   ],
   "expect": "fail"
  },
@@ -57,7 +57,7 @@
  {
   "name": "a path that only looks like the references folder",
   "paths": [
-   "plugins/design-principles/skills/design-principles-rule/references-x/apis.md",
+   "plugins/domain-principles/skills/domain-principles/references-x/apis.md",
    "README.md"
   ],
   "expect": "pass"
@@ -65,21 +65,21 @@
  {
   "name": "reference files moved unchanged, with the skill that names them",
   "paths": [
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
    "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md",
+   "plugins/domain-principles/skills/domain-principles/references/engineering/http-apis.md",
    "plugins/domain-principles/skills/domain-principles/SKILL.md"
   ],
   "moved": [
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
-   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md"
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md",
+   "plugins/domain-principles/skills/domain-principles/references/engineering/http-apis.md"
   ],
   "expect": "pass"
  },
  {
   "name": "a file moved and also edited, with another change",
   "paths": [
-   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
    "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md",
+   "plugins/domain-principles/skills/domain-principles/references/engineering/http-apis.md",
    "README.md"
   ],
   "expect": "fail"
