@@ -1,8 +1,15 @@
 {
   "name": "writing",
-  "description": "For every piece of writing, long or short, fiction or not: work out the ideas with the user in dialogue, then draft the whole and edit it together; write a short piece straight through. Holds the teachers rule and the user's teachers for each subject.",
-  "author": { "name": "Faa Diallo" },
+  "description": "For every piece of writing, long or short, fiction or not: work out the ideas with the user in dialogue, then draft the whole and edit it together; write a short piece straight through.",
+  "author": {
+    "name": "Faa Diallo"
+  },
   "homepage": "https://github.com/faadiallop/foundations",
   "repository": "https://github.com/faadiallop/foundations",
-  "keywords": ["writing", "essay", "dialogue", "drafting"]
+  "keywords": [
+    "writing",
+    "essay",
+    "dialogue",
+    "drafting"
+  ]
 }
