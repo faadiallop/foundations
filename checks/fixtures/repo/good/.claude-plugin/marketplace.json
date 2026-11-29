@@ -1,0 +1,9 @@
+{
+  "name": "miniature",
+  "owner": { "name": "Fixture" },
+  "plugins": [
+    { "name": "design-principles", "source": "./plugins/design-principles", "description": "Design principles by domain." },
+    { "name": "thought-and-word", "source": "./plugins/thought-and-word", "description": "The always-on rules." },
+    { "name": "writing", "source": "./plugins/writing", "description": "A way of writing." }
+  ]
+}

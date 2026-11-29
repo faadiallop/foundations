@@ -4,7 +4,9 @@ These checks stand between a refresh of the design principles reference files an
 
 Each check below answers four questions: what it checks, how to run it, what it leaves as evidence, and what usually breaks. When a check changes, its entry here changes in the same pull request.
 
-`.github/workflows/checks.yml` runs main's copy of these checks on every pull request, so a pull request cannot change the checks it is judged by. `validate.yml` runs the fixtures in `fixtures/`: a check counts only when it passes every good fixture and fails every bad one.
+`.github/workflows/checks.yml` runs main's copy of these checks on every pull request, so a pull request cannot change the checks it is judged by. `validate.yml` runs the pull request's own copy, fixtures first: a check counts only when it passes every good fixture and fails every bad one.
+
+Before opening a pull request, run `python3 -I checks/verify.py` from the repo root. It is the command `validate.yml` runs: the fixtures of both scripts, then every check here that needs no base commit.
 
 ## Order
 
@@ -16,6 +18,8 @@ Each check below answers four questions: what it checks, how to run it, what it 
 6. Plainness and economy (planned)
 
 Two mechanical gates run before any of these, so that no model reads a file that carries hidden or planted text: scope and scan. A third, seats, checks the shape of a file built on three seats, and a fourth, headings, checks that no section of a file vanishes unseen.
+
+Those four are in `run.py` and guard the reference files. Three more are in `verify.py` and guard the repository as a whole: content, machinery and kept.
 
 ## Scope
 
@@ -44,3 +48,38 @@ Two mechanical gates run before any of these, so that no model reads a file that
 - **Run:** `python3 -I checks/run.py headings --repo DIR --base SHA --head SHA`
 - **Evidence:** file and the heading that went without a word. Its fixtures are in `fixtures/headings.json`.
 - **Breaks:** it asks for the heading's name in that section, not for a reason: a bare mention passes, so the owner reads the reason. A heading renamed counts as gone until the old name is mentioned.
+
+## Content
+
+- **Checks:** that what agents load and the owner reads holds together.
+  - Every file is UTF-8 text, no file is a symbolic link, no two paths differ only in letter case, and every name can be made on Windows. No file outside `checks/` and `.github/` holds a character its reader cannot see.
+  - Every `.json` file parses. The marketplace lists every plugin folder; each entry's source is the folder named after it, and its name matches its `plugin.json`.
+  - Each `SKILL.md` has frontmatter that starts on line 1, with each field once on one line; a name that matches its folder; a description of 1,024 characters or fewer; and fewer than 500 lines. No plugin holds a file named `AGENTS.md` or `CLAUDE.md`, in any letter case.
+  - A hook command only says a fixed sentence (`echo '...'`), and only the entry point's plugin hooks the start of a session.
+  - The README's table has a row for each plugin, naming its skills. The entry point's routing table has a row for every other skill, with its folder. Each rule of the entry point has a working form and a full text, numbering as many rules. Every other reference file is named in its `SKILL.md`.
+  - A relative link, a path in backticks, or a web link to this repository's own file leads to something that is there.
+  - Each eval case has a prompt that loads every plugin, and a grader; a grader on the Skill tool names a skill that exists.
+  - Each design principles reference file starts with its date, says what changed, ends with its one Sources section and has at most 150 lines; a file built on seats has its cost section. Nothing but lowercase `.md` files lie in that folder.
+- **Run:** `python3 -I checks/verify.py content --root DIR`
+- **Evidence:** file, line where there is one, and reason; then the number of files read. Its fixtures are the miniature repository in `fixtures/repo/good/` and the cases in `fixtures/repo/cases.json`: each case changes that tree and names the reason the check must give.
+- **Breaks:**
+  - It reads the tables and headings in their present form. To change a form, change the check first, in a pull request of its own.
+  - A path in backticks is tested only when it has a slash and ends in `/` or a known file ending, and it passes when any path in the repository ends with it.
+  - It tests that a pointer leads somewhere, not that what is said of the target is true. Whether a working form agrees in sense with its full text needs a reader.
+  - The reference files not yet built on seats have no cost section, so it is asked only of seated files.
+  - A new reference file with no row in its `SKILL.md` yet is a note, not a failure: the scope check makes the row a second pull request.
+  - It reads every file under the folder, tracked or not, so a stray local file can fail it.
+
+## Machinery
+
+- **Checks:** the checks and workflows themselves. Each workflow states its `permissions:`, pins every action to a full commit SHA, and writes no `${{ }}` expression into a `run` script. No file under `checks/` (fixtures aside) or `.github/` holds a character its reader cannot see.
+- **Run:** `python3 -I checks/verify.py machinery --root DIR`. It runs from the pull request's own copy only, in `validate.yml`: a branch cut before a change to the workflows still carries the old files, and main's copy would fail it for them.
+- **Evidence:** file, line and reason. Its fixtures are cases in `fixtures/repo/cases.json`.
+- **Breaks:** it reads a workflow line by line, not as YAML, so it does not prove the file is valid; GitHub does that when it runs it. GitHub runs `checks.yml` from main, so a change to that file first runs after it merges. Before then, run it on the branch: `gh workflow run checks.yml --ref BRANCH`.
+
+## Kept
+
+- **Checks:** what was published stays. No plugin name, and no `plugin:skill` name, that the base had is gone, since a rename breaks installs. A reference file built on seats keeps its `Seats:` line, without which the seats check would stop reading it.
+- **Run:** `python3 -I checks/verify.py kept --repo DIR --base SHA --head SHA`
+- **Evidence:** each name that is gone, and each file that lost its line. Its fixtures are in `fixtures/kept.json`.
+- **Breaks:** a rename the owner has decided on fails too. For a plugin, record the old name in the marketplace's `renames` map, and it passes. For a skill there is no such map: change this check first.
