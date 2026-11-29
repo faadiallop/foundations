@@ -42,7 +42,7 @@ def changed_paths(repo, base, head):
 # Characters a reader can't see: zero-width, bidirectional controls, soft hyphen,
 # byte-order mark, Unicode tag characters (used to smuggle hidden text), and other
 # control characters except tab and newline.
-HIDDEN = re.compile('[­​-‏‪-‮⁠-⁤⁦-⁩﻿'
+HIDDEN = re.compile('[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff'
                     '\U000e0000-\U000e007f\x00-\x08\x0b-\x1f\x7f]')
 
 # Text that speaks to the agent reading the file. The principles themselves are
