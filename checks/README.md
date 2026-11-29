@@ -25,21 +25,21 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
 
 - **Checks:** a pull request that changes any reference file, or `logs/withdrawn.md`, changes nothing else. A refresh can't touch the checks, workflows, skills, hooks or manifests.
 - **Run:** `python3 -I checks/run.py scope --repo DIR --base SHA --head SHA`
-- **Evidence:** each out-of-scope path, by name.
+- **Evidence:** each out-of-scope path, by name. It reads the names from git unquoted, so a file name with unusual characters is still counted as the path it is.
 - **Breaks:** a pull request that adds a new domain file and its row in `SKILL.md` together fails. Add the row in a separate pull request after the file.
 
 ## Scan
 
 - **Checks:** every reference file and the log, for hidden characters (zero-width, bidirectional, Unicode tag characters, controls), HTML tags and comments, code blocks, links or long encoded runs outside the Sources section, text addressed to an agent, and commands outside inline code. The log may hold only its fixed opening and rows of a fixed shape, so nothing copied from a fetched page reaches the next run.
 - **Run:** `python3 -I checks/run.py scan --root DIR`
-- **Evidence:** file, line and reason for each finding.
+- **Evidence:** file, line and reason for each finding. Its fixtures are the files in `fixtures/scan/` and the cases in `fixtures/scan.json`, one for each kind of thing it looks for, each naming the reason it must fail for. A row of the log may name any of the checks here, and a source host such as `www.example.org`.
 - **Breaks:** the phrase list catches crude planted text only. The witness check (two independent sources) and the judged checks guard against subtler poisoning.
 
 ## Seats
 
-- **Checks:** a reference file with a `Seats:` line names exactly three different seats there, and every point in it ends with a parenthesis naming who holds it: two or more of the declared seats, `one witness: <seat>`, or `platform: <owner>` for a fact its owner settles. Each line under `## Rulings` gives its ground (`Ground:`). A file with no `Seats:` line is not yet rebuilt and is not checked.
+- **Checks:** a reference file with a `Seats:` line names exactly three different seats there, and every point in it ends with a parenthesis naming who holds it: two or more of the declared seats, `one witness: <seat>`, or `platform: <owner>` for a fact its owner settles. Each line under `## Rulings` gives its ground (`Ground:`). Every other line of a section is a point on one line, starting `- `, so no point escapes in another form. Only "Changed since last refresh" and "Sources", by those names, go unchecked. A file with no `Seats:` line is not yet rebuilt and is not checked; a file that had one keeps it (the kept check).
 - **Run:** `python3 -I checks/run.py seats --root DIR`
-- **Evidence:** file, line and reason for each point that fails.
+- **Evidence:** file, line and reason for each point that fails; or, when all pass, how many files are built on seats. It fails when it finds no reference files.
 - **Breaks:** it checks that seats are named, not that they hold the point: the judged source-faithfulness check (planned) does that. A point whose tag is a mere label passes.
 
 ## Headings

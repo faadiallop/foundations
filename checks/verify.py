@@ -844,7 +844,8 @@ def main(argv):
         files, bad = run.scan_root(root)
         failed |= report('scan', bad if files else ['no reference files found under ' + run.REFS],
                          'scan ok: %d files' % len(files))
-        failed |= report('seats', run.seats_root(root))
+        files, seated, bad = run.seats_root(root)
+        failed |= report('seats', bad, 'seats ok: %d of %d files built on seats' % (seated, len(files)))
     return int(failed)
 
 if __name__ == '__main__':
