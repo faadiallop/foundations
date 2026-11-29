@@ -392,7 +392,10 @@ def rule_problems(tree):
             name = None
         elif name and NUMBERED.match(line):
             forms[name] += 1
-    texts = {p[len(base):-3] for p in tree if p.startswith(base) and p.endswith('.md')}
+    # A rule's full text lies directly in references/; a folder there (the owner's works)
+    # holds other reading, not rules.
+    texts = {p[len(base):-3] for p in tree
+             if p.startswith(base) and p.endswith('.md') and '/' not in p[len(base):]}
     bad = ['%s:%d: the rule %r has a working form and no full text at references/%s.md' % (ENTRY, at[name], name, name)
            for name in sorted(forms) if name not in texts]
     bad += ['%s%s.md: the rule has a full text and no working form (a "#### %s" heading) in SKILL.md'
