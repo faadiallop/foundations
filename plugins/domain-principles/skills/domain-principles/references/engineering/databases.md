@@ -58,7 +58,7 @@ Scope: relational databases (PostgreSQL, with SQLite where it differs). Scale it
 
 ## Changed since last refresh
 - Rebuilt on three seats; the seats' pages were fetched on 2026-11-29. Points whose source was not a seat are left out, not written from memory: SQL injection defences (see `security.md`), RPO and RTO targets (Google Cloud, AWS), normalisation and column-type advice, the PostgreSQL 19 release note, and PostgreSQL's multicolumn, partial and INCLUDE index pages, which were not fetched.
-- Challenge (PostgreSQL against Markus Winand's *Use The Index, Luke*): see the pull request for the judges' findings.
+- Challenge (PostgreSQL against Markus Winand's *Use The Index, Luke*), judged under the merit rules: Scripture, the sitting seat (the constraints guard the user as the parapet does, Deut. 22:8 with Phil. 2:4; backups are tested before trust, 1 Tim. 3:10 with 1 Thess. 5:21; Winand's pages read keep cost and proportion, Luke 14:28–30 and Matt. 23:23, but did not touch guarding or proof); Fruit, a tie (no measured outcome found for either); Reasons, a tie (the two agree on column order; one Winand page was not reachable). One judge for the sitting seat and two ties: PostgreSQL stays.
 - Why each seat sits: PostgreSQL, on its reasons (each constraint names its cost and its caveat). SQLite, on its reasons (it states what it does not do and why), not yet challenged. Fowler, on his reasons (each practice names the failure it prevents), not yet challenged.
 
 ## Sources
