@@ -61,5 +61,42 @@
    "README.md"
   ],
   "expect": "pass"
+ },
+ {
+  "name": "reference files moved unchanged, with the skill that names them",
+  "paths": [
+   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md",
+   "plugins/domain-principles/skills/domain-principles/SKILL.md"
+  ],
+  "moved": [
+   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md"
+  ],
+  "expect": "pass"
+ },
+ {
+  "name": "a file moved and also edited, with another change",
+  "paths": [
+   "plugins/design-principles/skills/design-principles-rule/references/apis.md",
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md",
+   "README.md"
+  ],
+  "expect": "fail"
+ },
+ {
+  "name": "a refresh of a file in the new folder also edits the skill",
+  "paths": [
+   "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md",
+   "plugins/domain-principles/skills/domain-principles/SKILL.md"
+  ],
+  "expect": "fail"
+ },
+ {
+  "name": "a new file in the new folder alone",
+  "paths": [
+   "plugins/domain-principles/skills/domain-principles/references/theology.md"
+  ],
+  "expect": "pass"
  }
 ]

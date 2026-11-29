@@ -1,6 +1,6 @@
-# Checks on the design principles
+# Checks on the domain principles
 
-These checks stand between a refresh of the design principles reference files and `main`, where every agent loads them. A refresh is ready for the owner only when every check passes, and it merges only when the owner approves it. A refresh that fails is to be withdrawn, not merged, and recorded in `logs/withdrawn.md`. Until the refresh tasks are updated to do that, a failing check simply leaves the pull request unmerged.
+These checks stand between a refresh of the domain principles reference files and `main`, where every agent loads them. A refresh is ready for the owner only when every check passes, and it merges only when the owner approves it. A refresh that fails is to be withdrawn, not merged, and recorded in `logs/withdrawn.md`. Until the refresh tasks are updated to do that, a failing check simply leaves the pull request unmerged.
 
 Each check below answers four questions: what it checks, how to run it, what it leaves as evidence, and what usually breaks. When a check changes, its entry here changes in the same pull request.
 
@@ -23,7 +23,7 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
 
 ## Scope
 
-- **Checks:** a pull request that changes any reference file, or `logs/withdrawn.md`, changes nothing else. A refresh can't touch the checks, workflows, skills, hooks or manifests.
+- **Checks:** a pull request that changes any reference file, or `logs/withdrawn.md`, changes nothing else. A refresh can't touch the checks, workflows, skills, hooks or manifests. A reference file moved with its content unchanged (git's exact rename) doesn't count: a move brings nothing new into a file, so it doesn't make a pull request a refresh. The headings check skips such a move too. The checks read both the reference folder and the folder it moved from, `plugins/design-principles/skills/design-principles-rule/references/`, until the move has merged.
 - **Run:** `python3 -I checks/run.py scope --repo DIR --base SHA --head SHA`
 - **Evidence:** each out-of-scope path, by name. It reads the names from git unquoted, so a file name with unusual characters is still counted as the path it is.
 - **Breaks:** a pull request that adds a new domain file and its row in `SKILL.md` together fails. Add the row in a separate pull request after the file.
@@ -37,7 +37,7 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
 
 ## Seats
 
-- **Checks:** a reference file with a `Seats:` line names exactly three different seats there, and every point in it ends with a parenthesis naming who holds it: two or more of the declared seats, `one witness: <seat>`, or `platform: <owner>` for a fact its owner settles. Each line under `## Rulings` gives its ground (`Ground:`). Every other line of a section is a point on one line, starting `- `, so no point escapes in another form. Only "Changed since last refresh" and "Sources", by those names, go unchecked. A file with no `Seats:` line is not yet rebuilt and is not checked; a file that had one keeps it (the kept check).
+- **Checks:** a reference file with a `Seats:` line names exactly three different seats there, and every point in it ends with a parenthesis naming who holds it: two or more of the declared seats, `one witness: <seat>`, or `platform: <owner>` for a fact its owner settles. Each line under `## Rulings` gives its ground (`Ground:`). Every other line of a section is a point on one line, starting `- `, so no point escapes in another form. Only "Changed since last refresh" and "Sources", by those names, go unchecked. A `Locked:` line, if there is one, is a single line naming only declared seats: the seats the owner chose. A file with no `Seats:` line is not yet rebuilt and is not checked, unless it has a `Locked:` line; a file that had one keeps it (the kept check).
 - **Run:** `python3 -I checks/run.py seats --root DIR`
 - **Evidence:** file, line and reason for each point that fails; or, when all pass, how many files are built on seats. It fails when it finds no reference files.
 - **Breaks:** it checks that seats are named, not that they hold the point: the judged source-faithfulness check (planned) does that. A point whose tag is a mere label passes.
@@ -60,7 +60,7 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
   - A relative link, a path in backticks, or a web link to this repository's own file leads to something that is there.
   - Each eval case is a `prompt.md` with its graders, never a `case.yaml`, and its frontmatter has each field once on one line. Its prompt loads every plugin, from `plugins/` and nowhere else, and it has a grader; a grader on the Skill tool names a skill that exists. No eval case lies outside `evals/`, where the eval command would still find it and run it. The folder `evals/results`, where the eval command writes when run by hand, is not read as a case.
   - The eval job runs these cases with the owner's Claude token, after main's copy of this check passes on the pull request's files. So what these rules refuse (a hook that runs a command, a server, a plugin loaded from elsewhere) never runs beside the token.
-  - Each design principles reference file starts with its date, says what changed, ends with its one Sources section and has at most 150 lines; a file built on seats has its cost section. Nothing but lowercase `.md` files lie in that folder.
+  - Each domain principles reference file starts with its date, says what changed, ends with its one Sources section and has at most 150 lines; an engineering file built on seats has its cost section. Nothing but lowercase `.md` files lie in that folder.
 - **Run:** `python3 -I checks/verify.py content --root DIR`
 - **Evidence:** file, line where there is one, and reason; or, when it passes, the number of files read. Its fixtures are the miniature repository in `fixtures/repo/good.json` and the cases in `fixtures/repo/cases.json`: each case changes that tree and names the reason the check must give. The miniature is one JSON file, not a folder of real files, because a tool that walks the repository takes such files for the real thing: the eval command found the eval case in an earlier folder and ran it.
 - **Breaks:**
@@ -68,7 +68,7 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
   - A path in backticks is tested only when it has a slash and ends in `/` or a known file ending, and it passes when any path in the repository ends with it. So write an example path without its slash or its ending. A link with a title, a reference-style link and an HTML link are not tested.
   - It refuses what it does not read: another kind of file in a plugin (a command, an agent, a server), another key in a manifest, another field in a skill's frontmatter. To add one, change the check first.
   - It tests that a pointer leads somewhere, not that what is said of the target is true. Whether a working form agrees in sense with its full text needs a reader.
-  - The reference files not yet built on seats have no cost section, so it is asked only of seated files.
+  - The reference files not yet built on seats have no cost section, so it is asked only of seated files; and cost is a constraint on a change, so it is not asked of theology or writing.
   - A new reference file with no row in its `SKILL.md` yet is a note, not a failure: the scope check makes the row a second pull request.
   - It reads every file under the folder, tracked or not, so a stray local file can fail it.
 
@@ -84,7 +84,7 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
 
 ## Kept
 
-- **Checks:** what was published stays. No plugin name, and no `plugin:skill` name, that the base had is gone, since a rename breaks installs. A reference file built on seats keeps its `Seats:` line, without which the seats check would stop reading it.
+- **Checks:** what was published stays. No plugin name, and no `plugin:skill` name, that the base had is gone, since a rename breaks installs. A reference file built on seats keeps its `Seats:` line, without which the seats check would stop reading it. A seat on a file's `Locked:` line stays there: only the owner changes a locked seat.
 - **Run:** `python3 -I checks/verify.py kept --repo DIR --base SHA --head SHA`
-- **Evidence:** each name that is gone, and each file that lost its line. Its fixtures are in `fixtures/kept.json`.
-- **Breaks:** a rename the owner has decided on fails too. For a plugin, record it in the marketplace's `renames` map (the old name, then the new one, or `null` for a plugin removed), and it passes. For a skill there is no such map: change this check first.
+- **Evidence:** each name that is gone, each file that lost its line, and each locked seat dropped or unlocked. Its fixtures are in `fixtures/kept.json`.
+- **Breaks:** a rename the owner has decided on fails too. For a plugin, record it in the marketplace's `renames` map (the old name, then the new one, or `null` for a plugin removed), and it passes. For a skill there is no such map: change this check first. When the owner changes a locked seat, this check fails on that pull request by design; the owner approves it knowing so.

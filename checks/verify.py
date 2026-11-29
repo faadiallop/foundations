@@ -409,7 +409,7 @@ REF_NAME = re.compile(r'^([a-z0-9-]+/)*[a-z0-9-]+\.md$')
 def unnamed_references(tree):
     """Reference files their skill never names, as (problems, notes).
 
-    A file nothing points to is never read. Under the design principles the scope
+    A file nothing points to is never read. Under the domain principles the scope
     check makes a new file and its row arrive in two pull requests, so there it is
     a note, not a failure."""
     bad, notes = [], []
@@ -423,8 +423,8 @@ def unnamed_references(tree):
             stem = rel.rsplit('/', 1)[-1][:-3]
             if '`%s`' % rel in text or re.search(r'^#### %s\b' % re.escape(stem), text, re.M):
                 continue
-            if p.startswith(run.REFS + '/'):
-                if REF_NAME.match(p[len(run.REFS) + 1:]):
+            if run.ref_root(p):
+                if REF_NAME.match(p[len(run.ref_root(p)) + 1:]):
                     notes.append('note: %s has no row in its SKILL.md yet; add it in a pull request of its own' % p)
             else:
                 bad.append('%s: its SKILL.md never names it (`%s`), so it is never read' % (p, rel))
@@ -438,9 +438,9 @@ PATHISH = re.compile(r'^[\w.@-]+(/[\w.@-]+)*/?$')
 POINTS_AT = ('.md', '.json', '.yml', '.yaml', '.py')
 
 def is_doc(path):
-    """Markdown that speaks for this repository. The design principles reference files
+    """Markdown that speaks for this repository. The domain principles reference files
     speak of other projects, and fixtures and eval cases are test inputs."""
-    return path.endswith('.md') and not path.startswith((run.REFS + '/', FIXTURES, 'evals/'))
+    return path.endswith('.md') and not run.ref_root(path) and not path.startswith((FIXTURES, 'evals/'))
 
 def own_urls(tree):
     """A pattern for web links to this repository's own files on main, built from the
@@ -578,20 +578,21 @@ def eval_problems(tree):
                     bad.append('%s: names the skill %r, which is not in plugins/' % (g, m.group(1)))
     return bad
 
-# --- content: the shape of a design principles reference file ----------------
+# --- content: the shape of a domain principles reference file ----------------
 
 DATE = re.compile(r'^Last refreshed: (\d{4})-(\d{2})-(\d{2})$')
 MAX_LINES = 150
 
 def shape_problems(tree):
     """A reference file starts with its date, records what changed, ends with its
-    sources and stays short. A file built on seats also has its cost section; the
-    files not yet rebuilt were written before that section was asked of them."""
+    sources and stays short. An engineering file built on seats also has its cost
+    section; the files not yet rebuilt were written before that section was asked of them."""
     bad = []
     for p in sorted(tree):
-        if not p.startswith(run.REFS + '/'):
+        root = run.ref_root(p)
+        if not root:
             continue
-        if not REF_NAME.match(p[len(run.REFS) + 1:]):
+        if not REF_NAME.match(p[len(root) + 1:]):
             # scan, seats and headings read "*.md" only, so no other file may lie where they look.
             bad.append(p + ': only Markdown files named in lowercase letters, digits and hyphens may lie here')
             continue
@@ -610,7 +611,10 @@ def shape_problems(tree):
         if tree[p].count('\n') > MAX_LINES:
             bad.append('%s: %d lines, over %d' % (p, tree[p].count('\n'), MAX_LINES))
         seated = any(run.SEATS_LINE.match(l) for l in lines)
-        if seated and not any(h.startswith('Reducing cost without losing quality') for h in heads):
+        # Cost is a constraint on a change, so only the engineering files carry its section.
+        # Every file in the old folder is an engineering file.
+        engineering = root == run.OLD_REFS or p.startswith(run.REFS + '/engineering/')
+        if seated and engineering and not any(h.startswith('Reducing cost without losing quality') for h in heads):
             bad.append(p + ': built on seats, and without its "Reducing cost without losing quality" section')
     return bad
 
@@ -731,9 +735,18 @@ def seated(text):
 
 def seats_kept_problems(old, new):
     """A reference file built on seats stays so: without its "Seats:" line the seats
-    check would stop reading it. old and new are {path: text}."""
-    return ['%s: built on seats before this change, and without its "Seats:" line after it' % p
-            for p in sorted(old) if p in new and seated(old[p]) and not seated(new[p])]
+    check would stop reading it. A seat the owner locked stays seated and locked: only
+    the owner changes it, approving a pull request this check fails on. old and new
+    are {path: text}."""
+    bad = ['%s: built on seats before this change, and without its "Seats:" line after it' % p
+           for p in sorted(old) if p in new and seated(old[p]) and not seated(new[p])]
+    for p in sorted(old):
+        if p not in new:
+            continue
+        now = set(run.locked_seats(new[p]))
+        bad += ['%s: the locked seat %r is gone or unlocked; only the owner changes a locked seat' % (p, s)
+                for s in run.locked_seats(old[p]) if s not in now]
+    return bad
 
 def git(repo, *args):
     return subprocess.run(('git', '-C', repo) + args, capture_output=True, encoding='utf-8', check=True).stdout
@@ -748,7 +761,7 @@ def kept_changes(repo, base, head):
         renames = json.loads(git(repo, 'show', '%s:%s' % (head, MARKET), '--')).get('renames')
     except (subprocess.CalledProcessError, ValueError, AttributeError):
         renames = None
-    files = [p for p in before if p in after and p.startswith(run.REFS + '/') and p.endswith('.md')]
+    files = [p for p in before if p in after and run.ref_root(p) and p.endswith('.md')]
     old = {p: git(repo, 'show', '%s:%s' % (fork, p), '--') for p in files}
     new = {p: git(repo, 'show', '%s:%s' % (head, p), '--') for p in files}
     return names_problems(before, after, renames) + seats_kept_problems(old, new)
