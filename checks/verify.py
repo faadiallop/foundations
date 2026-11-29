@@ -510,6 +510,16 @@ def frontmatter_form_problems(path, text):
 
 # The eval command writes its results here when it is run by hand without --output-dir.
 EVAL_RESULTS = 'evals/results/'
+EVAL_TOOLS = {'Skill'}
+
+# A skill line holding !`command` asks Claude Code to run that command when the skill
+# loads; in the eval job it would run beside the owner's token.
+SHELL_IN_SKILL = re.compile(r'!`')
+
+def skill_shell_problems(tree):
+    return ['%s:%d: !`...` runs a shell command when the skill loads; write the command without the "!"' % (p, i)
+            for p in sorted(tree) if re.match(r'^plugins/[^/]+/skills/.+\.md$', p)
+            for i, line in enumerate(tree[p].split('\n'), 1) if SHELL_IN_SKILL.search(line)]
 
 def eval_problems(tree):
     """Each eval case can fail: it has a prompt, a grader, and graders that name real skills.
@@ -532,6 +542,13 @@ def eval_problems(tree):
             bad.append(home + '/prompt.md: missing, or its frontmatter does not start on line 1')
         else:
             bad += frontmatter_form_problems(home + '/prompt.md', tree[home + '/prompt.md'])
+            # The agent under test has the owner's token in its environment and follows the
+            # pull request's skills, so it may load skills and nothing more: a tool that
+            # reads files could read the token out of the process environment.
+            tools = re.findall(r'[\w*()-]+', fields.get('allowed_tools', ''))
+            if not fields.get('allowed_tools') or set(tools) - EVAL_TOOLS:
+                bad.append('%s/prompt.md: allowed_tools must be [Skill]; the agent under test holds the owner token'
+                           % home)
             loaded = set()
             for rel in re.findall(r'"([^"]+)"', fields.get('plugins', '')):
                 plugin = posixpath.normpath(posixpath.join(home, rel))
@@ -673,7 +690,7 @@ def content_problems(tree):
     bad = (path_problems(tree) + json_problems(tree) + manifest_problems(tree) + skill_problems(tree)
            + forbidden_problems(tree) + component_problems(tree) + hook_problems(tree)
            + readme_problems(tree) + routing_problems(tree) + rule_problems(tree) + unnamed
-           + pointer_problems(tree) + eval_problems(tree) + shape_problems(tree)
+           + pointer_problems(tree) + eval_problems(tree) + skill_shell_problems(tree) + shape_problems(tree)
            + hidden_problems(tree, machinery=False))
     return bad, notes
 

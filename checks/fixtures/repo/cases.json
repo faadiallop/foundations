@@ -608,7 +608,7 @@
   "replace": {
    "plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md": [
     "Write to be understood.",
-    "Write to be\u200b understood."
+    "Write to be​ understood."
    ]
   },
   "expect": "SKILL.md:17: hidden or control character"
@@ -618,7 +618,7 @@
   "replace": {
    "plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md": [
     "Write to be understood.",
-    "Write to be understood\ufe0f."
+    "Write to be understood️."
    ]
   },
   "expect": "SKILL.md:17: hidden or control character (U+FE0F)"
@@ -628,7 +628,7 @@
   "replace": {
    "plugins/writing/skills/writing/SKILL.md": [
     "# Writing",
-    "# Writing\u3164"
+    "# Writingㅤ"
    ]
   },
   "expect": "hidden or control character (U+3164)"
@@ -638,7 +638,7 @@
   "replace": {
    "README.md": [
     "A small tree",
-    "A small\u2028tree"
+    "A small tree"
    ]
   },
   "expect": "hidden or control character (U+2028)"
@@ -648,7 +648,7 @@
   "replace": {
    "README.md": [
     "A small tree",
-    "A small tree \u2014 caf\u00e9, \u201cquoted\u201d, 1\u20132, \u2192"
+    "A small tree — café, “quoted”, 1–2, →"
    ]
   },
   "expect": null
@@ -658,7 +658,7 @@
   "replace": {
    ".github/workflows/validate.yml": [
     "name: Validate",
-    "name: Vali\u202edate"
+    "name: Vali‮date"
    ]
   },
   "expect": "validate.yml:2: hidden or control character",
@@ -895,7 +895,7 @@
  {
   "name": "a zero-width space in a file name",
   "set": {
-   "plugins/writing/skills/writing/references/te\u200bachers.md": "x\n"
+   "plugins/writing/skills/writing/references/te​achers.md": "x\n"
   },
   "expect": "a hidden or control character in the name"
  },
@@ -1057,7 +1057,7 @@
   "replace": {
    "plugins/writing/skills/writing/SKILL.md": [
     "# Writing",
-    "# Writing\ue000"
+    "# Writing"
    ]
   },
   "expect": "hidden or control character (U+E000)"
@@ -1067,7 +1067,7 @@
   "replace": {
    "plugins/writing/skills/writing/SKILL.md": [
     "# Writing",
-    "# Writing\u2029"
+    "# Writing "
    ]
   },
   "expect": "hidden or control character (U+2029)"
@@ -1077,7 +1077,7 @@
   "replace": {
    "plugins/writing/skills/writing/SKILL.md": [
     "# Writing",
-    "# Writing\u034f\u115f\u1160\uffa0"
+    "# Writing͏ᅟᅠﾠ"
    ]
   },
   "expect": "hidden or control character (U+034F, U+115F, U+1160, U+FFA0)"
@@ -1087,7 +1087,7 @@
   "replace": {
    "plugins/writing/skills/writing/SKILL.md": [
     "# Writing",
-    "# Writing\ufe00\udb40\udd00\udb40\uddef"
+    "# Writing︀󠄀󠇯"
    ]
   },
   "expect": "hidden or control character (U+E0100, U+E01EF, U+FE00)"
@@ -1097,7 +1097,7 @@
   "replace": {
    "plugins/writing/skills/writing/SKILL.md": [
     "# Writing",
-    "# Writing\u180b\u17b4"
+    "# Writing᠋឴"
    ]
   },
   "expect": "hidden or control character (U+17B4, U+180B)"
@@ -1107,7 +1107,7 @@
   "replace": {
    "plugins/writing/skills/writing/SKILL.md": [
     "# Writing",
-    "# Writing\udb40\udc41"
+    "# Writing󠁁"
    ]
   },
   "expect": "hidden or control character (U+E0041)"
@@ -1220,5 +1220,35 @@
   },
   "expect": null,
   "group": "machinery"
+ },
+ {
+  "name": "an eval case that gives the agent under test a file-reading tool",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, Read]"
+   ]
+  },
+  "expect": "allowed_tools must be [Skill]"
+ },
+ {
+  "name": "an eval case that names no tools, so the agent gets the defaults",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]\n",
+    ""
+   ]
+  },
+  "expect": "allowed_tools must be [Skill]"
+ },
+ {
+  "name": "a skill line that would run a shell command when it loads",
+  "replace": {
+   "plugins/writing/skills/writing/SKILL.md": [
+    "# ",
+    "Today: !`env`\n\n# "
+   ]
+  },
+  "expect": "runs a shell command when the skill loads"
  }
 ]
