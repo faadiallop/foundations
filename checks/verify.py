@@ -185,13 +185,10 @@ def skill_problems(tree):
         if fields is None:
             bad.append(path + ': frontmatter must start on line 1 and be closed by "---"')
             continue
-        # This reader takes one form only, so any other form fails here and cannot pass unread:
-        # each field once, on one line, and the two that matter in double quotes, since an
-        # unquoted value may hold a sign that YAML reads as something else.
-        lines = [l for l in front_block(text).split('\n') if l.strip()]
-        keys = [l.split(':', 1)[0] for l in lines]
-        if not all(ONE_LINE.match(l) for l in lines) or len(keys) != len(set(keys)):
-            bad.append(path + ': write each frontmatter field once, on one line, as "key: value"')
+        # The two fields that matter are in double quotes, since an unquoted value may hold
+        # a sign that YAML reads as something else.
+        bad += frontmatter_form_problems(path, text)
+        keys = [l.split(':', 1)[0] for l in front_block(text).split('\n') if l.strip()]
         raw = dict(FIELD.findall(front_block(text)))
         if not QUOTED.match(raw.get('name', '')) or not QUOTED.match(raw.get('description', '')):
             bad.append(path + ': write name and description in double quotes, each on one line')
@@ -283,9 +280,14 @@ MARKET_KEYS = {'name', 'description', 'owner', 'plugins', 'renames'}
 
 def component_problems(tree):
     """A plugin holds its manifest, its hooks file and its skills, and the manifests
-    hold only the keys this check knows, so nothing a plugin loads or runs goes unread."""
+    hold only the keys this check knows, so nothing a plugin loads or runs goes unread.
+    No plugin's parts lie anywhere else, where a tool could load them and this check would not read them."""
     bad = ['%s: a plugin holds only .claude-plugin/plugin.json, hooks/hooks.json, skills/ and a README or LICENSE'
            % p for p in sorted(tree) if p.startswith('plugins/') and p.count('/') >= 2 and not PLUGIN_FILE.match(p)]
+    bad += ['%s: a plugin manifest or hooks file outside plugins/<name>/, where this check does not read it' % p
+            for p in sorted(tree)
+            if not p.startswith(('plugins/', FIXTURES)) and p != MARKET
+            and ('/.claude-plugin/' in '/' + p or re.search(r'(^|/)hooks/hooks\.json$', p))]
     market = read_json(tree, MARKET)
     if isinstance(market, dict):
         for key in sorted(set(market) - MARKET_KEYS):
@@ -497,25 +499,47 @@ def pointer_problems(tree):
 
 # --- content: eval cases ---------------------------------------------------
 
+def frontmatter_form_problems(path, text):
+    """This reader takes one form of frontmatter only, so any other form fails and cannot pass unread:
+    each field once, on one line, as "key: value"."""
+    lines = [l for l in front_block(text).split('\n') if l.strip()]
+    keys = [l.split(':', 1)[0] for l in lines]
+    if not all(ONE_LINE.match(l) for l in lines) or len(keys) != len(set(keys)):
+        return [path + ': write each frontmatter field once, on one line, as "key: value"']
+    return []
+
+# The eval command writes its results here when it is run by hand without --output-dir.
+EVAL_RESULTS = 'evals/results/'
+
 def eval_problems(tree):
-    """Each eval case can fail: it has a prompt, a grader, and graders that name real skills."""
+    """Each eval case can fail: it has a prompt, a grader, and graders that name real skills.
+    And each loads only this repository's plugins: the eval job runs the cases with the owner's
+    token, after this check has passed on the files of the pull request."""
     # The eval command finds a case wherever it lies and runs it, at the owner's cost.
     bad = ['%s: an eval case must lie at evals/<name>/; the eval command would find this one and run it too' % p
            for p in sorted(tree)
-           if p.rsplit('/', 1)[-1] in ('prompt.md', 'case.yaml') and not re.match(r'^evals/[^/]+/[^/]+$', p)
-           and (p.endswith('case.yaml') or any(q.startswith(p[:-len('prompt.md')] + 'graders/') for q in tree))]
+           if p.rsplit('/', 1)[-1] == 'prompt.md' and not re.match(r'^evals/[^/]+/[^/]+$', p)
+           and any(q.startswith(p[:-len('prompt.md')] + 'graders/') for q in tree)]
+    # case.yaml can name plugins and set-up scripts this check does not read; the cases here use prompt.md.
+    bad += ['%s: write an eval case as prompt.md and graders/*.md; this check does not read case.yaml' % p
+            for p in sorted(tree) if p.rsplit('/', 1)[-1] == 'case.yaml']
     known = {skill for _, skill in skill_files(tree).values()}
-    for case in sorted({p.split('/')[1] for p in tree if p.startswith('evals/') and p.count('/') >= 2}):
+    for case in sorted({p.split('/')[1] for p in tree
+                        if p.startswith('evals/') and p.count('/') >= 2 and not p.startswith(EVAL_RESULTS)}):
         home = 'evals/' + case
         fields = front(tree.get(home + '/prompt.md', ''))
         if fields is None:
             bad.append(home + '/prompt.md: missing, or its frontmatter does not start on line 1')
         else:
+            bad += frontmatter_form_problems(home + '/prompt.md', tree[home + '/prompt.md'])
             loaded = set()
             for rel in re.findall(r'"([^"]+)"', fields.get('plugins', '')):
                 plugin = posixpath.normpath(posixpath.join(home, rel))
                 loaded.add(plugin)
-                if plugin + '/.claude-plugin/plugin.json' not in tree:
+                if not re.match(r'^plugins/[^/]+$', plugin):
+                    bad.append('%s/prompt.md: the plugin path %r leads outside plugins/, where this check does not read'
+                               % (home, rel))
+                elif plugin + '/.claude-plugin/plugin.json' not in tree:
                     bad.append('%s/prompt.md: the plugin path %r leads to no plugin' % (home, rel))
             for name in plugin_folders(tree):
                 if 'plugins/' + name not in loaded:

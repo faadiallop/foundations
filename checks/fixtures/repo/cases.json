@@ -945,7 +945,68 @@
   "set": {
    "docs/example/case.yaml": "prompt: Say hello.\n"
   },
-  "expect": "an eval case must lie at evals/<name>/"
+  "expect": "this check does not read case.yaml"
+ },
+ {
+  "name": "an eval case written as case.yaml, which can name plugins this check does not read",
+  "set": {
+   "evals/routing-note/case.yaml": "schema_version: \"1.1\"\nname: routing-note\nplugins: [\"./elsewhere\"]\n"
+  },
+  "expect": "this check does not read case.yaml"
+ },
+ {
+  "name": "an eval case that loads a plugin from outside plugins/",
+  "set": {
+   "evals/routing-note/extra/.claude-plugin/plugin.json": "{ \"name\": \"extra\", \"description\": \"x\" }\n"
+  },
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "\"../../plugins/design-principles\"]",
+    "\"../../plugins/design-principles\", \"./extra\"]"
+   ]
+  },
+  "expect": "the plugin path './extra' leads outside plugins/"
+ },
+ {
+  "name": "a plugin manifest outside plugins/, which the eval command could load",
+  "set": {
+   ".claude-plugin/plugin.json": "{ \"name\": \"root\", \"description\": \"x\" }\n"
+  },
+  "expect": ".claude-plugin/plugin.json: a plugin manifest or hooks file outside plugins/<name>/"
+ },
+ {
+  "name": "a hooks file outside plugins/",
+  "set": {
+   "hooks/hooks.json": "{ \"hooks\": {} }\n"
+  },
+  "expect": "hooks/hooks.json: a plugin manifest or hooks file outside"
+ },
+ {
+  "name": "an eval prompt that gives a field twice",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "max_turns: 5\n",
+    "max_turns: 5\nmax_turns: 50\n"
+   ]
+  },
+  "expect": "prompt.md: write each frontmatter field once, on one line"
+ },
+ {
+  "name": "an eval prompt whose plugins are listed over several lines",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "plugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/design-principles\"]",
+    "plugins:\n  - ../../plugins/thought-and-word"
+   ]
+  },
+  "expect": "prompt.md: write each frontmatter field once, on one line"
+ },
+ {
+  "name": "results the eval command wrote by hand are not a case",
+  "set": {
+   "evals/results/run.json": "{ \"ok\": true }\n"
+  },
+  "expect": null
  },
  {
   "name": "a JSON file that is no manifest and does not parse",
