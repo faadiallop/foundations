@@ -46,7 +46,7 @@ Scope: making a story, poem or other fiction. What happens in a story needs no w
 - Chesterton finds lessons in fairy tales; Sayers and MacDonald forbid shaping a tale to edify. A lesson may arise from the tale's own law, but none may be arranged by the author's hand. Ground: two seats against one.
 
 ## Changed since last refresh
-- Added points from all three seats, in six sections, and two rulings. Dropped the Scope sentences saying the principles were not yet drawn and the one saying whether The Mind of the Maker could be fetched was unchecked. No heading removed.
+- Added points from all three seats, in five sections, and two rulings. Dropped the Scope sentences saying the principles were not yet drawn and the one saying whether The Mind of the Maker could be fetched was unchecked. No heading removed.
 
 ## Sources
 - https://victorianweb.org/authors/gm/fantastic.html (MacDonald, The Fantastic Imagination; fetched 2026-11-29)
