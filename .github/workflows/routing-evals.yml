@@ -2,8 +2,9 @@
 # a skill, a hook, a plugin manifest or the tests themselves.
 #
 # These are model calls on the owner's Claude subscription, about $1.50 of usage a
-# run, capped below. They need the repository secret CLAUDE_CODE_OAUTH_TOKEN, made
-# with `claude setup-token`. Without it the job says so and passes, so the
+# run, capped below. They need the secret CLAUDE_CODE_OAUTH_TOKEN, made with
+# `claude setup-token`, kept in the `evals` environment, which only `main` may use:
+# a workflow pushed on any other branch cannot read it. Without it the job says so and passes, so the
 # repository still works for anyone who forks it.
 #
 # The token is a secret, so no file of a pull request may run code beside it.
@@ -24,8 +25,8 @@
 #   request secrets under pull_request_target, and the `if` below skips it.
 #
 # workflow_dispatch runs this file as it stands on the chosen branch, checked by that
-# branch's own copy of the content check: a way for the owner to try a change to
-# this file before it merges.
+# branch's own copy of the content check. Only a run on `main` gets the token: on any
+# other branch the job says the secret is not set and passes.
 name: Routing evals
 
 on:
@@ -52,6 +53,7 @@ jobs:
     if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment: evals
     steps:
       # main for a pull request; the chosen branch for a manual run.
       - name: Get the trusted checks
