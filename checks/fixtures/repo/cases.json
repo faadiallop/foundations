@@ -1250,5 +1250,25 @@
    ]
   },
   "expect": "runs a shell command when the skill loads"
+ },
+ {
+  "name": "a work in a folder beside the rules needs no working form",
+  "set": {
+   "plugins/thought-and-word/skills/thought-and-word-rules/references/owner/work.md": "# A work\n\nIts claims, in working form.\n"
+  },
+  "replace": {
+   "plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md": [
+    "Each rule has its full text in `references/<rule>.md`.",
+    "Each rule has its full text in `references/<rule>.md`; the owner's works are in `references/owner/work.md`."
+   ]
+  },
+  "expect": null
+ },
+ {
+  "name": "a rule's full text with no working form still fails",
+  "set": {
+   "plugins/thought-and-word/skills/thought-and-word-rules/references/loose-rule.md": "# A rule\n\n1. **One.** x\n"
+  },
+  "expect": "has a full text and no working form"
  }
 ]
