@@ -1,8 +1,8 @@
 # The Genealogy of the Cosmos: the owner's framework
 
 - **Work:** *The Genealogy of the Cosmos*, the owner's thesis, examination version, 16 June 2026, written at the Theopolis Institute under Peter J. Leithart.
-- **Full text:** not in this repository. When the owner's writing is linked here, this line names where the full text is, and the claims below cite its sections there.
-- **Summary as of:** 2026-11-29, from the examination version.
+- **Full text:** not in this repository. The thesis will move to the owner's own writing repository; when it does, this line names where it is, and the claims below cite its sections there. The claims cite by section name, not page, so they hold across versions.
+- **Summary as of:** 2026-11-29, from the examination version. When the thesis changes, this summary is refreshed from it.
 
 This file sets out the thesis's claims in working form, in our words, cited by the thesis's own section names. It is the framework that two of the rules name: presupposition rule 5 (read terms in their full range, with the plain sense as the ground) and the chiasm rule (chiasm is the shape of God's own motion).
 
