@@ -21,6 +21,8 @@ These rules are always on. Load this skill first for every task, then load the s
 | Making, planning or reviewing a change: code, config, infrastructure, an interface, documentation or AI work; a piece of writing worked out in dialogue; a question of theology | `domain-principles` | `plugins/domain-principles/skills/domain-principles/` |
 
 - Load every skill that fits. Work may fit both rows, as an essay or documentation does, or neither: an ordinary answer needs only the rules below.
+- A plan, review or answer about a change is not a piece of writing, even when it has headings: it takes `domain-principles` alone.
+- Give an ordinary answer at the length the user asks for. With none asked, give the answer and its reason, and stop.
 - The rules below still govern that work: every claim made in it and every word written.
 - If a skill isn't installed, read its `SKILL.md` from that folder in https://github.com/faadiallop/foundations.
 - **Pass the skills on where the work reaches the user.** When a subagent or another agent will edit files, open a pull request, make decisions, or write something the user will read as it stands, name this skill and the one for the work in its brief, since an agent that starts fresh sees only its brief. Leave them out of a brief for search, lookup or reading: those findings come back to you, and you apply the rules when you use them. Loading the skills there only costs context.

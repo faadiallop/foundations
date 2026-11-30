@@ -1,6 +1,6 @@
 ---
 name: "writing"
-description: "Governs every piece of writing made for the user: an essay, paper, sermon, story, poem, letter, email, post or message. A piece whose ideas need working out is made with the user in dialogue, then drafted whole and edited part by part; a short piece is written straight through. Use whenever the user asks for any piece of writing, long or short, fiction or not."
+description: "Governs every piece of writing made for the user: an essay, paper, sermon, story, poem, letter, email, post or message. A piece whose ideas need working out is made with the user in dialogue, then drafted whole and edited part by part; a short piece is written straight through. Use whenever the user asks for any piece of writing, long or short, fiction or not. Not for a plan, review or answer about a change to code or another system, nor for an ordinary answer."
 ---
 
 # Writing
