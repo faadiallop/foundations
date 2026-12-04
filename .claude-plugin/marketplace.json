@@ -22,6 +22,7 @@
     }
   ],
   "renames": {
-    "design-principles": "domain-principles"
+    "design-principles": "domain-principles",
+    "writing": null
   }
 }
