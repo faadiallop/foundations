@@ -1,7 +1,7 @@
 ---
 description: "A request for an essay loads the entry point, the writing skill and the domain principles skill, and starts in dialogue"
 tags: [routing, writing]
-plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/domain-principles"]
+plugins: ["../../plugins/thought-and-word", "../../plugins/writing", "../../plugins/domain-principles", "../../plugins/auto-research-writer"]
 max_turns: 10
 allowed_tools: [Skill]
 runs: 2

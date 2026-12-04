@@ -6,6 +6,11 @@
   },
   "plugins": [
     {
+      "name": "auto-research-writer",
+      "source": "./plugins/auto-research-writer",
+      "description": "Writes research papers without supervision for the owner's research library: one paper per scheduled run, each its own pull request, building on his starting papers, every claim tested by Scripture, some papers following the directions he sets, and a stop after five for his review."
+    },
+    {
       "name": "domain-principles",
       "source": "./plugins/domain-principles",
       "description": "A standing rule: in every domain (engineering, writing, theology), work to the principles its three named seats hold, weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Includes reference files per domain."
