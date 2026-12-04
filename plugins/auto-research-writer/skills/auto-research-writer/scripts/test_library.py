@@ -154,6 +154,15 @@ class Writing(unittest.TestCase):
         self.assertEqual(out["next_direction"]["number"], 2)  # never served, though newer
         self.assertEqual({d["number"]: d["last_batch"] for d in out["directions"]}, {1: 1, 2: 0})
 
+    def test_open_papers_carry_their_question_and_thesis(self):
+        body = "**Question:** What does the firmament divide?\n**Thesis:** Heaven from earth.\n**Direction:** #4"
+        pulls = [pr(3, "batch-1/P001-firmament", body=body, title="P001: The Firmament"),
+                 pr(2, "batch-1/P000-old", state="closed", merged=True, body="**Question:** Old?")]
+        out = status(routes(pulls=pulls))
+        self.assertEqual(out["open_papers"], [{"id": "P001", "pull": 3, "title": "P001: The Firmament",
+                                               "question": "What does the firmament divide?",
+                                               "thesis": "Heaven from earth."}])
+
     def test_next_id_counts_approved_papers_on_main(self):
         r = routes(pulls=[pr(9, "batch-1/P002-x", state="closed", merged=True)],
                    **{f"repos/{REPO}/contents/papers?ref=main": [
