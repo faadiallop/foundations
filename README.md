@@ -11,7 +11,6 @@ This repo is a plugin marketplace. Each plugin is a folder under `plugins/`, hol
 | [`auto-research-writer`](plugins/auto-research-writer) | [`auto-research-writer`](plugins/auto-research-writer/skills/auto-research-writer/SKILL.md) | For the owner's research library: an agent that researches and writes one paper per scheduled run, each its own pull request, from his starting papers and the papers he approves, testing every claim and the framework itself by Scripture, and stopping after five for his review. |
 | [`domain-principles`](plugins/domain-principles) | [`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md) | For any change, any piece of writing worked out in dialogue, and any question of theology: work to the principles of the domain at hand, as its three named seats hold them, weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Seats the owner chose are locked. Formerly `design-principles`. |
 | [`thought-and-word`](plugins/thought-and-word) | [`thought-and-word-rules`](plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md) (the always-on entry point), with the full text of each rule in its [`references/`](plugins/thought-and-word/skills/thought-and-word-rules/references) (presupposition, witness, plainness, economy, chiasm) | For any thinking, writing, review or answer: rules founded on Scripture for how a claim is reached and how it is set down. The entry point gives each rule in working form and names the further skill each kind of work needs; each rule's reference file holds its full text. |
-| [`writing`](plugins/writing) | [`writing`](plugins/writing/skills/writing/SKILL.md) | For every piece of writing, long or short, fiction or not: work out the ideas in dialogue, then draft the whole and edit it together; write a short piece straight through. The seats of each kind of writing are in `domain-principles`. |
 
 The domain principles rule comes with one reference file per domain in [`references/`](plugins/domain-principles/skills/domain-principles/references), grouped by broad domain, each naming its seats and sources:
 
@@ -30,12 +29,11 @@ The domain principles rule comes with one reference file per domain in [`referen
 /plugin marketplace add faadiallop/foundations
 /plugin install domain-principles@foundations
 /plugin install thought-and-word@foundations
-/plugin install writing@foundations
 ```
 
 A plugin installed this way stays on that machine. A cloud session starts from a fresh copy of a repo and brings none of the machine's plugins or settings with it, so use the account route for cloud sessions.
 
-**Making the rules always apply.** One skill is the entry point: `thought-and-word-rules`. It holds the rules that apply to all work, and a table near its top names the further skill each kind of work needs (`writing` for a piece of writing; `domain-principles` for a change, a piece worked out in dialogue, or a question of theology). So only that one skill has to be made always-on, and a new kind of work needs only a new row in its table.
+**Making the rules always apply.** One skill is the entry point: `thought-and-word-rules`. It holds the rules that apply to all work, and a table near its top names the further skill each kind of work needs (`domain-principles` for a change, a piece worked out in dialogue, or a question of theology). So only that one skill has to be made always-on, and a new kind of work needs only a new row in its table.
 
 A skill loads when its description matches the task, which is usual but not certain. So:
 
