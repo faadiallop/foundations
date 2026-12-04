@@ -36,6 +36,13 @@ DEFAULT_BATCH_SIZE = 5
 PAPER_FILE = re.compile(r"^papers/(P\d{3,})[^/]*\.md$")
 PAPER_BRANCH = re.compile(r"^batch-(\d+)/(P\d{3,})(?:-[\w.-]*)?$")
 DIRECTION = re.compile(r"Direction:\**\s*#(\d+)", re.I)
+FIELD = r"^\s*\**{}:\**\s*(.+?)\s*$"
+
+
+def body_field(body, name):
+    """The text after a line such as **Question:** in a pull request body."""
+    m = re.search(FIELD.format(name), body or "", re.I | re.M)
+    return m.group(1) if m else ""
 ANSWERED = re.compile(r"<!--\s*answered:\s*([^>]*?)\s*-->", re.I)
 DECLINED_SHOWN = 30
 
@@ -220,6 +227,11 @@ def status(api, repo):
     nxt = due[0] if due and (room > 1 or own >= 1) else None
     out["directions"] = [{k: d[k] for k in ("number", "title", "url", "last_batch")} for d in given]
     out["next_direction"] = {k: nxt[k] for k in ("number", "title", "body", "url")} if nxt else None
+
+    # Papers awaiting review: a new paper must not take up the same question or thesis.
+    out["open_papers"] = [{"id": x["id"], "pull": x["pull"], "title": x["title"],
+                           "question": body_field(x["body"], "Question"),
+                           "thesis": body_field(x["body"], "Thesis")} for x in open_papers]
 
     out["unanswered"] = []
     for x in open_papers:

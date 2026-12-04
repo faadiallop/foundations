@@ -62,7 +62,7 @@ Write one paper per run, no more. A fresh session for each paper keeps the conte
   3. A question the framework raises and leaves open, or a consequence of its established claims.
 
   Lean toward his open directions and the purpose in `PLAN.md`: they show what he wants studied.
-- **Not twice.** Leave alone a question that an open paper pull request already takes up (`batch.papers`). Drop an idea that matches one the owner refused (`declined` in the status JSON: the closed pull requests and what he said), unless there are grounds newer than his refusal; name those grounds in the notes.
+- **Not twice.** Before you settle the question, compare it with every paper awaiting review (`open_papers` in the status JSON: each one's title, question and thesis). If yours asks the same question, or would argue the same thesis, choose another; a paper on the same field must ask a different question. Say in the notes which open papers you checked it against. Drop an idea that matches one the owner refused (`declined` in the status JSON: the closed pull requests and what he said), unless there are grounds newer than his refusal; name those grounds in the notes.
 - Put the question in one sentence. The paper answers it.
 
 ## Testing the framework
