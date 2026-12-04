@@ -169,10 +169,29 @@ class Writing(unittest.TestCase):
                        {"type": "file", "name": "P001-a.md"}, {"type": "file", "name": "P002-x.md"}]})
         self.assertEqual(status(r)["next_id"], "P003")
 
-    def test_full_batch_with_one_open_waits(self):
+    def test_full_batch_with_one_open_begins_the_next(self):
         pulls = [pr(n, f"batch-1/P00{n}-x", state="closed", merged=True) for n in range(1, 5)]
         pulls.append(pr(5, "batch-1/P005-x"))
-        self.assertEqual(status(routes(pulls=pulls))["mode"], "wait")
+        out = status(routes(pulls=pulls))
+        self.assertEqual(out["mode"], "write")
+        self.assertEqual(out["batch"], {"number": 2, "written": 0, "papers": []})
+        self.assertEqual(out["next_id"], "P006")
+
+    def test_a_closed_paper_frees_its_place(self):
+        pulls = [pr(n, f"batch-1/P00{n}-x") for n in (1, 2, 3, 5)]
+        pulls.append(pr(4, "batch-1/P004-x", state="closed", body="**Direction:** #4"))
+        out = status(routes(pulls=pulls, directions=[direction(4, "2026-12-01T00:00:00Z")]))
+        self.assertEqual(out["mode"], "write")
+        self.assertEqual(out["batch"]["number"], 2)
+        self.assertEqual(out["next_id"], "P006")
+        self.assertEqual(out["next_direction"]["number"], 4)
+
+    def test_papers_awaiting_review_across_batches_wait(self):
+        pulls = [pr(n, f"batch-1/P00{n}-x") for n in (1, 2, 3, 5)]
+        pulls.append(pr(4, "batch-1/P004-x", state="closed"))
+        pulls.append(pr(6, "batch-2/P006-x"))
+        out = status(routes(pulls=pulls))
+        self.assertEqual(out["mode"], "wait")
 
     def test_reviewed_batch_begins_the_next_and_lists_refusals(self):
         pulls = [pr(n, f"batch-1/P00{n}-x", state="closed", merged=True) for n in range(1, 5)]
