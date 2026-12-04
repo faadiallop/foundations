@@ -18,6 +18,7 @@ These rules are always on. Load this skill first for every task, then load the s
 | When the work is | Also load | Its folder in the foundations repo |
 | --- | --- | --- |
 | Any piece of writing, long or short, fiction or not: an essay, paper, sermon, story, letter, email or message | `writing` | `plugins/writing/skills/writing/` |
+| Research papers for the owner's research library: a scheduled run, a direction or starting paper he gives, or how the library stands. Load this in place of `writing`: he reviews these papers in their pull requests, not in dialogue | `auto-research-writer` | `plugins/auto-research-writer/skills/auto-research-writer/` |
 | Making, planning or reviewing a change: code, config, infrastructure, an interface, documentation or AI work; a piece of writing worked out in dialogue; a question of theology | `domain-principles` | `plugins/domain-principles/skills/domain-principles/` |
 
 - Load every skill that fits. Work may fit both rows, as an essay or documentation does, or neither: an ordinary answer needs only the rules below.
