@@ -29,7 +29,7 @@ MODES = {
     "revise": "Answer the owner's unanswered comments, pull request by pull request.",
     "finish": "A paper branch has no pull request: open it, and end the run.",
     "write": "Write the next paper of the batch, on its own branch, and open its pull request.",
-    "wait": "The batch is written and awaits the owner's review. End the run without writing.",
+    "wait": "A batch's worth of papers awaits the owner's review. End the run without writing.",
 }
 
 DEFAULT_BATCH_SIZE = 5
@@ -201,10 +201,12 @@ def status(api, repo):
     orphans = [b["name"] for b in branches
                if PAPER_BRANCH.match(b["name"]) and b["name"] not in with_pull]
 
+    # The cap is the papers awaiting review: merged and closed papers no longer count against it.
+    waiting = len(open_papers) >= size
     n = max((x["batch"] for x in papers), default=0)
     members = [x for x in papers if x["batch"] == n]
-    if n == 0 or (len(members) >= size and not any(x["state"] == "open" for x in members)):
-        n, members = n + 1, []  # the last batch is fully reviewed: a new one begins
+    if n == 0 or (len(members) >= size and not waiting):
+        n, members = n + 1, []  # the last batch has all its papers: a new one begins
     out["batch"] = {
         "number": n,
         "written": len(members),
@@ -243,7 +245,7 @@ def status(api, repo):
         out["mode"], out["orphan_branches"] = "finish", orphans
         out["note"] = f"{orphans[0]} has no pull request: a run was cut off before opening it."
         return out
-    if len(members) >= size:
+    if waiting:
         out["mode"] = "wait"
         return out
 

@@ -7,7 +7,7 @@ description: "Researches and writes new papers without supervision, building on 
 
 *"These were more noble than those in Thessalonica, in that they received the word with all readiness of mind, and searched the scriptures daily, whether those things were so."* (Acts 17:11)
 
-This skill researches and writes papers for the owner while he is away. It starts from a framework (his starting papers and the papers he has approved), writes papers that agree with Scripture and carry that framework forward, and tests the framework itself by Scripture as it goes. Each paper is its own pull request, and each pull request is one paper. After five papers it stops until he has reviewed them.
+This skill researches and writes papers for the owner while he is away. It starts from a framework (his starting papers and the papers he has approved), writes papers that agree with Scripture and carry that framework forward, and tests the framework itself by Scripture as it goes. Each paper is its own pull request, and each pull request is one paper. While five papers await his review, it stops; each one he merges or closes frees a place.
 
 ## Before anything
 
@@ -43,15 +43,15 @@ The state lives in GitHub, in branches, pull requests and comments. The script w
    | `write` | Write the next paper (`references/writing-a-paper.md`). `batch.number` and `next_id` name it; `next_direction` gives its direction, if any. |
    | `revise` | Answer the owner's comments listed in `unanswered`, pull request by pull request (`references/review.md`). |
    | `finish` | A run was cut off after pushing a paper's branch. Open the pull request for each branch in `orphan_branches` (`references/library.md`), then end the run. |
-   | `wait` | Five papers are written and await review. End the run at once. |
+   | `wait` | Five papers await review. End the run at once. |
    | `error` | Say the `note` in one line and end the run. |
 
 2. For `write`, `revise` and `finish`, load the skills named under "Before anything", then do the job. A waiting run loads nothing, so it costs almost nothing.
-3. End with a one-line summary of what the run did. When the paper you opened is the batch's last, say so: "Batch N is ready for review."
+3. End with a one-line summary of what the run did. When the paper you opened brings the papers awaiting review to five, say so: "Five papers are ready for review."
 
 Write one paper per run, no more. A fresh session for each paper keeps the context small, and a run cut off midway leaves nothing half-done. Push a paper's branch only when the paper is finished.
 
-**Batches.** A batch is five papers (the batch size in `PLAN.md`). Once its fifth pull request is open, runs wait until every one of the five is merged or closed; then the next batch begins. The owner can review each pull request as soon as it opens.
+**Batches.** A batch is five papers (the batch size in `PLAN.md`); it numbers the branches and paces the directions. The cap counts the papers awaiting review, not the papers written: while five pull requests are open, runs wait. Each one he merges or closes frees a place, and once a batch has its five papers the next batch begins. The owner can review each pull request as soon as it opens.
 
 ## Choosing the paper
 

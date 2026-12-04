@@ -1,6 +1,6 @@
 {
   "name": "auto-research-writer",
-  "description": "Writes research papers without supervision for the owner's research library: one paper per scheduled run, each its own pull request, building on his starting papers, every claim tested by Scripture, some papers following the directions he sets, and a stop after five for his review.",
+  "description": "Writes research papers without supervision for the owner's research library: one paper per scheduled run, each its own pull request, building on his starting papers, every claim tested by Scripture, some papers following the directions he sets, and a stop while five await his review.",
   "author": {
     "name": "Faa Diallo"
   },

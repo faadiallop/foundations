@@ -16,4 +16,4 @@ His words govern. Gentleness is the default (presupposition rule 6): argue to sh
 
 ## His merge or his close
 
-Nothing is needed. A merged paper is framework from then on. A closed paper is listed in the status JSON's `declined`, with what he said, so no later run repeats it without new grounds. When every paper of the batch is merged or closed, the next run begins the next batch.
+Nothing is needed. A merged paper is framework from then on. A closed paper is listed in the status JSON's `declined`, with what he said, so no later run repeats it without new grounds. Each paper he merges or closes frees a place, so the next run writes again.
