@@ -31,7 +31,7 @@ The rest (purpose, citation form, research order, directions) is for you to foll
 The framework is what the default branch holds: the starting papers and the approved papers. Nothing else is framework.
 
 - **Its claims.** Each starting paper's thesis and main points, and each approved paper's, listed under `## Claims` in its notes file. For the thesis, the owner's summary in the `thought-and-word-rules` skill (`references/owner/genealogy-of-the-cosmos.md`) gives its claims with their passages; check any claim you use against the thesis itself, which keeps its printed page numbers as `<!-- page 17 -->` markers.
-- **Its references.** Run `python3 <skill folder>/scripts/library.py references` from the checkout's root. It lists every work cited in the starting papers' notes and in the approved papers' `## Sources`. Three of the essays cite their sources in the text, so read those too.
+- **Its references.** Run `python3 <skill folder>/scripts/library.py references` from the checkout's root. It lists every work cited in the starting papers' notes and in the approved papers' `## Sources`. A starting paper that cites its sources in the text is listed as such: read its citations there.
 - **The owner's rulings.** A merged correction paper means the claim it tests fails. A closed one means it stands. The status JSON's `declined` lists the closed papers and what he said.
 
 ## Paper files

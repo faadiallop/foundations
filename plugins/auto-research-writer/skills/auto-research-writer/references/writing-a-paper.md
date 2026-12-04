@@ -40,7 +40,7 @@ Branch `batch-N/<next_id>-short-title` from the default branch now, so your chec
 
 Look in this order, and go to the next place only when the one before doesn't serve the question. This is the owner's order.
 
-1. **The framework's references.** Start from the works the framework's papers cite: run `library.py references` from the checkout's root, and read the in-text citations of the essays that have no notes. Read the works cited by the papers that bear on the question first, at the places those papers cite, and follow what those works themselves cite (Peterson; nonfiction file).
+1. **The framework's references.** Start from the works the framework's papers cite: run `library.py references` from the checkout's root, and read the in-text citations of any starting paper it lists as citing in the text. Read the works cited by the papers that bear on the question first, at the places those papers cite, and follow what those works themselves cite (Peterson; nonfiction file).
 2. **The seats.** The seats of the domain (`domain-principles`): for theology, Augustine, Calvin and James B. Jordan, whose works and their addresses are listed in the theology file. Many are already among the framework's references.
 3. **A wider search.** Search the web generally, for what neither of the above covers.
 
@@ -50,7 +50,7 @@ Wherever a source is found, the seats come first in the argument (domain-princip
 - **Fetch and read** every source you cite, the part you cite in its context. Cite a writer only for what his own work says (domain-principles, seat rule 4). Record each source in the notes with its address.
 - **Count honestly.** A source that only repeats another counts as the original's witness, not a second one (witness rule 5).
 - A citation you couldn't fetch is marked "from memory, unverified" in the notes, and listed in the pull request.
-- Stop gathering when each claim you expect to make has its witnesses. The owner's essays cite a handful of works, so a short paper needs a short reading list.
+- Stop gathering when each claim you expect to make has its witnesses. A short paper needs a short reading list.
 
 ## 5. Thesis
 

@@ -10,8 +10,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import library as L  # noqa: E402
 
-REPO = "faadiallop/research-library"
-OWNER = "faadiallop"
+REPO = "owner/library"
+OWNER = "owner"
 APP = {"slug": "claude"}
 PULLS = f"repos/{REPO}/pulls?state=all&per_page=100"
 BRANCHES = f"repos/{REPO}/branches?per_page=100"

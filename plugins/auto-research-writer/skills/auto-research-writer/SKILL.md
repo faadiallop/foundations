@@ -1,6 +1,6 @@
 ---
 name: "auto-research-writer"
-description: "Researches and writes new papers without supervision, building on a library of the owner's starting papers. Every claim must agree with Scripture, and the framework itself is tested by Scripture, with any failure set out. Writes one paper per run, each as its own pull request, follows the directions the owner sets for some papers, and stops when five papers await his review. Use when a scheduled research-library run fires, or when the owner gives a research direction or a starting paper, or asks how the research library stands."
+description: "Researches and writes new papers without supervision, building on a library of the owner's starting papers. Every claim must agree with Scripture, and the framework itself is tested by Scripture, with any failure set out. Writes one paper per run, each as its own pull request, follows the directions the owner sets for some papers, and stops when five papers await his review. Use when a scheduled research library run fires, or when the owner gives a research direction or a starting paper, or asks how the research library stands."
 ---
 
 # Auto research writer
@@ -17,7 +17,7 @@ Don't load the `writing` skill. It works a piece out with the owner in dialogue,
 
 ## The library
 
-A private GitHub repository: the one the run's prompt names, or `faadiallop/research-library`. Read `references/library.md` once per session; it gives the layout, the file formats and the pull-request conventions. In short:
+A private GitHub repository, which the run's prompt names. If none is named, ask the owner, or in an unattended run end with that note. Read `references/library.md` once per session; it gives the layout, the file formats and the pull-request conventions. In short:
 
 - `PLAN.md` is the owner's: the purpose of the research and its settings (batch size, length, citation form). Read it every run. Never change it.
 - `framework/starting` holds his starting papers. Never change them.
@@ -33,7 +33,7 @@ The state lives in GitHub, in branches, pull requests and comments. The script w
 1. Run the status script from this skill's folder (the base directory shown when the skill loads):
 
    ```
-   python3 <skill folder>/scripts/library.py status --repo faadiallop/research-library
+   python3 <skill folder>/scripts/library.py status --repo <owner/repo>
    ```
 
    It prints JSON. Its `mode` names the job and its `do` line says it in a sentence:
