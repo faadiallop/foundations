@@ -109,7 +109,7 @@ Scope: skills for Claude (SKILL.md folders) and the documents a skill points to.
 - Pushy descriptions against pruned ones: Anthropic names related contexts to fight under-triggering; Matt Pocock collapses synonyms. Ruled: both hold, since a related context is a distinct case and a synonym is not; name each case once. Ground: step 3, the seats agree once the terms are read in context.
 
 ## Changed since last refresh
-- Rebuilt on three seats the owner chose and locked: Anthropic, Lauren Tan and Matt Pocock. Every point names who holds it.
+- Rebuilt on three seats the owner chose and locked: Anthropic, Lauren Tan and Matt Pocock. Every point names who holds it. The heading "Sources (all fetched 2026-11-27)" is now "Sources", with a fetch date on each line.
 - New sections: "Invocation: who fires the skill" and "Structure over prose", from Lauren Tan's and Matt Pocock's own skill repositories. "Recent features worth knowing" is renamed "Platform facts".
 - New points from Matt Pocock: description as a pointer with one trigger per case, completion criteria, leading words, positive over negative phrasing, co-location, router skills, split only when it earns it, fresh-context subagents. New points from Lauren Tan: encode repeat corrections as checks, blinded evaluation, grade from files read, skill edits in their own pull request.
 - Merged into "Structure over prose": the old points on prepared scripts and on hooks. Dropped only `/skill-doctor` from the skill-creator point, as it was not found in the pages read on 2026-12-04; a later refresh that reads the Claude Code page in full may restore it. No other point was dropped.
