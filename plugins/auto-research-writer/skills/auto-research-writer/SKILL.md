@@ -13,7 +13,7 @@ This skill researches and writes papers for the owner while he is away. It start
 
 Load these skills: `thought-and-word-rules` (always on) and `domain-principles` (its theology file for what a paper says of God, its nonfiction file for how the paper is made, and the subject's own file where it has one). If one isn't installed, read its SKILL.md from https://github.com/faadiallop/foundations. Their rules govern every claim and word; this skill adds only what unattended work needs.
 
-Don't load the `writing` skill. It works a piece out with the owner in dialogue, and he has chosen not to: he approves a paper by merging its pull request, refuses it by closing it, and revises it by commenting or editing. So where he would object, raise the strongest real objection yourself, and have a fresh reviewer raise more (step 10 of `references/writing-a-paper.md`). Each thesis is a proposal until he merges it.
+Don't work a paper out with the owner in dialogue: he approves a paper by merging its pull request, refuses it by closing it, and revises it by commenting or editing. So where he would object, raise the strongest real objection yourself, and have a fresh reviewer raise more (step 10 of `references/writing-a-paper.md`). Each thesis is a proposal until he merges it.
 
 ## The library
 
