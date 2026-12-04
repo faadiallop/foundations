@@ -17,8 +17,13 @@ Scope: skills for Claude (SKILL.md folders) and the documents a skill points to.
 
 ## Invocation: who fires the skill
 - Make a skill model-invoked only when the agent must reach it on its own or another skill must; otherwise set `disable-model-invocation: true`. Reason: every model-visible description is always-loaded context, paid on every request. (Matt Pocock, Lauren Tan)
+- Test for model invocation by asking whether the model could usefully reach for the skill on its own; reuse is a reason to extract a skill, not a reason to make it model-invoked. Reason: the description is paid for only when autonomous reach earns it. (one witness: Matt Pocock)
+- Keep a skill's invocation the same in every harness it ships to. Reason: a skill user-invoked in one harness and model-invoked in another behaves differently by harness. (one witness: Matt Pocock)
 - Give a user-invoked skill a one-line human-facing description, without trigger lists. Reason: no model reads it to decide. (one witness: Matt Pocock)
 - When user-invoked skills grow past what the user can remember, add one router skill that names the others and when to reach for each. Reason: the user then remembers one skill instead of many. (Matt Pocock, Lauren Tan)
+- To have one skill run another, name the skill and say to call the Skill tool with it, one skill per call; point at a plain file by its path (see Rulings). Reason: naming the tool gets the call made more often than a bare mention or a cross-folder link. (one witness: Matt Pocock)
+- A user-invoked skill cannot be called by another skill; where one is a prerequisite, tell the user to run it. Reason: no skill can reach a user-invoked skill. (one witness: Matt Pocock)
+- Spell out a prerequisite only where the skill's output is wrong without it, and leave soft dependencies as a light mention. Reason: the pointer is load wherever it is not needed. (one witness: Matt Pocock)
 - If a skill over-triggers, narrow the description or make it user-invoked. Reason: a skill that fires on the wrong task costs more than one that waits to be called. (Anthropic, Matt Pocock)
 
 ## Descriptions that trigger
@@ -74,6 +79,9 @@ Scope: skills for Claude (SKILL.md folders) and the documents a skill points to.
 
 ## Evaluation and iteration
 - Start small: write a skill when the same failure shows up twice, not ahead of need. Reason: skills written from observed gaps fix real problems. (Anthropic, Lauren Tan)
+- Add a new skill only when the behaviour cannot be composed from existing skills, and keep the set small. Reason: every skill is lasting upkeep, kept in step with the others. (Matt Pocock, Lauren Tan)
+- Change a skill only for a failure seen in a real session, not for a hypothetical improvement. Reason: a fix with no observed failure has nothing to test against. (Matt Pocock, Lauren Tan)
+- When a skill is written from one run, keep the run as evidence and then generalise: strip what belonged to that repo and those files, and write for the class of task. Reason: a skill fitted to one run works only on that run. (Anthropic, Matt Pocock, Lauren Tan)
 - Before trusting a skill or a change to one, run it against a baseline without the change on the same tasks, in fresh sessions. Reason: a fix written from one bad session overfits it, and authoring context hides gaps. (Anthropic, Lauren Tan)
 - Settle a disputed sentence by running the skill, not by debate. Reason: whether a line changes behaviour depends on the model's default. (Matt Pocock, Lauren Tan)
 - Fix the checks and the promote threshold before running, and grade by deterministic checks first, a rubric second. Reason: a bar set after the results bends to them. (Lauren Tan, Anthropic)
@@ -89,6 +97,7 @@ Scope: skills for Claude (SKILL.md folders) and the documents a skill points to.
 - Change a skill in its own pull request, not mid-task inside feature work. Reason: a tangled edit cannot be reviewed or evaluated. (one witness: Lauren Tan)
 - Validate before shipping: frontmatter present, referenced files exist, cross-skill links resolve. Reason: a broken pointer fails only when reached. (Lauren Tan, Anthropic)
 - Prune on a schedule: check each line still bears on the task, and delete what does not. Reason: without pruning, stale layers settle because adding feels safe and removing risky. (Matt Pocock, Lauren Tan)
+- Delete a retired skill outright, and name its replacement in the change that removes it. Reason: a kept dead skill is sediment, and users need to know where its work went. (one witness: Matt Pocock)
 
 ## Security
 - Install skills only from trusted sources and audit every bundled file, especially anything that fetches external URLs. Reason: skills direct tool use and code execution. (one witness: Anthropic)
@@ -105,6 +114,7 @@ Scope: skills for Claude (SKILL.md folders) and the documents a skill points to.
 - Scale the evaluation to the change: skip a full eval for a mechanical fix. Reason: only the controls that can change the decision are worth their runs. (Lauren Tan, Anthropic)
 
 ## Rulings
+- Calling one skill from another: Matt Pocock names the skill and the Skill tool; Lauren Tan delegates to other skills by path. Ruled: call a model-invoked skill through the Skill tool by name, and use a path for a plain file that is not a skill. Ground: step 2, Claude exposes skills to the model as a tool, which settles how a skill is reached on its platform.
 - Reasons in skills: Anthropic asks to explain the why behind everything; Lauren Tan to skip the reason unless the rule is confusing without one. Ruled: give the reason where the rule would be misapplied without it, and omit it elsewhere; both seats keep this core, and Anthropic's own best-practices page asks for only what Claude lacks. Ground: step 4, the lower cost that still meets the quality bar.
 - Pushy descriptions against pruned ones: Anthropic names related contexts to fight under-triggering; Matt Pocock collapses synonyms. Ruled: both hold, since a related context is a distinct case and a synonym is not; name each case once. Ground: step 3, the seats agree once the terms are read in context.
 
@@ -113,6 +123,7 @@ Scope: skills for Claude (SKILL.md folders) and the documents a skill points to.
 - New sections: "Invocation: who fires the skill" and "Structure over prose", from Lauren Tan's and Matt Pocock's own skill repositories. "Recent features worth knowing" is renamed "Platform facts".
 - New points from Matt Pocock: description as a pointer with one trigger per case, completion criteria, leading words, positive over negative phrasing, co-location, router skills, split only when it earns it, fresh-context subagents. New points from Lauren Tan: encode repeat corrections as checks, blinded evaluation, grade from files read, skill edits in their own pull request.
 - Merged into "Structure over prose": the old points on prepared scripts and on hooks. Dropped only `/skill-doctor` from the skill-creator point, as it was not found in the pages read on 2026-12-04; a later refresh that reads the Claude Code page in full may restore it. No other point was dropped.
+- Added from the rest of Matt Pocock's repository (its scope, invocation rules, first ADR, out-of-scope records and the docs page for writing-for-agents): the test for model invocation, one invocation across harnesses, calling skills through the Skill tool, user-invoked prerequisites, hard against soft dependencies, composing before adding a skill, changes only for observed failures, generalising from one run, and deleting retired skills. One new ruling, on calling one skill from another.
 - Anthropic's documentation pages were not fetched again; their points are carried from the fetch of 2026-11-27. Anthropic's skill-creator, Lauren Tan's and Matt Pocock's repositories were read on 2026-12-04.
 
 ## Sources
@@ -130,3 +141,9 @@ Scope: skills for Claude (SKILL.md folders) and the documents a skill points to.
 12. https://github.com/cursor/plugins/blob/main/pstack/docs/guide/09-make-it-yours.md (read 2026-12-04)
 13. https://github.com/cursor/plugins/blob/main/pstack/skills/principle-encode-lessons-in-structure/SKILL.md (read 2026-12-04)
 14. https://github.com/cursor/plugins/blob/main/pstack/skills/no-prose/SKILL.md (read 2026-12-04)
+15. https://github.com/mattpocock/skills/blob/main/SCOPE.md (read 2026-12-04)
+16. https://github.com/mattpocock/skills/blob/main/.agents/invocation.md (read 2026-12-04)
+17. https://github.com/mattpocock/skills/blob/main/.agents/adr/0001-explicit-setup-pointer-only-for-hard-dependencies.md (read 2026-12-04)
+18. https://github.com/mattpocock/skills/blob/main/.out-of-scope/new-skills.md (read 2026-12-04)
+19. https://github.com/mattpocock/skills/blob/main/docs/productivity/writing-for-agents.md (read 2026-12-04)
+20. https://github.com/mattpocock/skills/blob/main/skills/deprecated/README.md (read 2026-12-04)
