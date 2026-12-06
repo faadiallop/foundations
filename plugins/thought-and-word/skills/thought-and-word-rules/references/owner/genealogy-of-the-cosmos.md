@@ -2,7 +2,7 @@
 
 - **Work:** *The Genealogy of the Cosmos*, the owner's thesis, examination version, 16 June 2026, written at the Theopolis Institute under Peter J. Leithart.
 - **Full text:** not in this repository. The thesis will move to the owner's own writing repository; when it does, this line names where it is, and the claims below cite its sections there. The claims cite by section name, not page, so they hold across versions.
-- **Summary as of:** 2026-11-29, from the examination version. When the thesis changes, this summary is refreshed from it.
+- **Summary as of:** 2026-12-05, from the examination version. When the thesis changes, this summary is refreshed from it.
 
 This file sets out the thesis's claims in working form, in our words, cited by the thesis's own section names. It is the framework that two of the rules name: presupposition rule 5 (read terms in their full range, with the plain sense as the ground) and the chiasm rule (chiasm is the shape of God's own motion).
 
@@ -50,8 +50,9 @@ This file sets out the thesis's claims in working form, in our words, cited by t
 ### The genealogy of the cosmos (closing section and Conclusion)
 
 15. **History is a son of the cosmos.** The lives of all creatures follow the life of the cosmos; the ten chief causes are given in Gen. 1–2: God, heaven and earth, and the seven days. Scripture: Gen. 1:1–2:4; Ps. 19:1–4; Isa. 45:7.
-16. **Knowledge is union that bears fruit, not only the gathering of facts.** Its course runs: spirit, symbol, illumination, union, reproduction, rule, expansion, settlement, rest. Scripture: one passage so far (Gen. 4:1).
+16. **Knowledge is union that bears fruit, not only the gathering of facts.** Its course runs: spirit, symbol, illumination, union, reproduction, rule, expansion, settlement, rest. Scripture: the general claim, that knowledge is "not merely the acquisition of facts," rests on one passage in the thesis (Gen. 4:1, "The Genealogy of the Cosmos"). Union and its fruit, said of knowing God, have more: union, 1 Cor. 13:12 and 2 Cor. 3:18 ("Manifestations of Day Two"); fruit, 1 Pet. 1:23, the sower (Matt. 13, printed "Matt.13–9"), John 1:45–50, 1 Cor. 14:24–25 and Matt. 5:16 ("Manifestations of Day Three").
 
 ## Changed since the last summary
 
 - First summary, from the examination version.
+- 2026-12-05: claim 16 said it had "one passage so far (Gen. 4:1)." Only its general sentence rests on Gen. 4:1 alone; the thesis cites seven more passages for union with God and its fruit, now listed. Found by the research library's P003.
