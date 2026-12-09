@@ -79,7 +79,7 @@ A failing claim can't be saved by a figure or a wider sense that no other passag
 
 ## Each paper
 
-Follow `references/writing-a-paper.md`. It holds the full procedure as a checklist. In short: Scripture first; the framework claims that bear on the question; sources, starting from the works the framework's papers cite, then the seats, then the thesis's references, then a wider search, each one fetched and read; a thesis argued against its strongest objection; an outline with a chiastic frame where the material allows; two or three witnesses for every claim; the whole draft, then the edit; a fresh reviewer; the check script; one branch and one pull request.
+Follow `references/writing-a-paper.md`. It holds the full procedure as a checklist. In short: Scripture first; the framework claims that bear on the question; sources, starting from the works the framework's papers cite (the thesis among them), then the seats, then a wider search, each one fetched and read; a thesis argued against its strongest objection; an outline with a chiastic frame where the material allows; two or three witnesses for every claim; the whole draft, then the edit; a fresh reviewer; the check script; one branch and one pull request.
 
 **Approved papers only.** Branch from the default branch, so the papers still awaiting review are not in your checkout and are not framework yet. A framework paper is a premise, never a witness: cite the witnesses it gave, not the paper (witness rule 5).
 
