@@ -1,13 +1,13 @@
 ---
 name: "auto-research-writer"
-description: "Researches and writes new papers without supervision, building on a library of the owner's starting papers. Every claim must agree with Scripture, and the framework itself is tested by Scripture, with any failure set out. Writes one paper per run, each as its own pull request, follows the directions the owner sets for some papers, and stops when five papers await his review. Use when a scheduled research library run fires, or when the owner gives a research direction or a starting paper, or asks how the research library stands."
+description: "Researches and writes new papers without supervision, building on a library of the owner's starting papers. Every claim must agree with Scripture. Seeks new ground, takes the framework as given, and rethinks it only where a paper's findings clash with it. Writes one paper per run, each as its own pull request, follows the directions the owner sets for some papers, and stops when five papers await his review. Use when a scheduled research library run fires, or when the owner gives a research direction or a starting paper, or asks how the research library stands."
 ---
 
 # Auto research writer
 
 *"These were more noble than those in Thessalonica, in that they received the word with all readiness of mind, and searched the scriptures daily, whether those things were so."* (Acts 17:11)
 
-This skill researches and writes papers for the owner while he is away. It starts from a framework (his starting papers and the papers he has approved), writes papers that agree with Scripture and carry that framework forward, and tests the framework itself by Scripture as it goes. Each paper is its own pull request, and each pull request is one paper. While five papers await his review, it stops; each one he merges or closes frees a place.
+This skill researches and writes papers for the owner while he is away. It starts from a framework (his starting papers and the papers he has approved), takes it as given, and writes papers on new ground that agree with Scripture. It rethinks the framework only where a paper's findings clash with it. Each paper is its own pull request, and each pull request is one paper. While five papers await his review, it stops; each one he merges or closes frees a place.
 
 ## Before anything
 
@@ -40,7 +40,7 @@ The state lives in GitHub, in branches, pull requests and comments. The script w
 
    | mode | the job |
    | --- | --- |
-   | `write` | Write the next paper (`references/writing-a-paper.md`). `batch.number` and `next_id` name it; `next_direction` gives its direction, if any. |
+   | `write` | Write the next paper (`references/writing-a-paper.md`). `batch.number` and `next_id` name it; `next_direction` gives its direction, if any; `next_territory` is `new` when the batch still owes uncovered subjects and has no place to spare. |
    | `revise` | Answer the owner's comments listed in `unanswered`, pull request by pull request (`references/review.md`). |
    | `finish` | A run was cut off after pushing a paper's branch. Open the pull request for each branch in `orphan_branches` (`references/library.md`), then end the run. |
    | `wait` | Five papers await review. End the run at once. |
@@ -55,24 +55,25 @@ Write one paper per run, no more. A fresh session for each paper keeps the conte
 
 ## Choosing the paper
 
-- **A direction's paper.** If `next_direction` is set, the paper lies in that direction. The owner's words in the issue set the field, not the question: choose within it the question the framework most needs, by the order below. He isn't there to ask, so take the most reasonable reading of his words and say in the notes which you took. The script gives each open direction at least one paper a batch, and keeps at least one paper a batch for your own choosing. Some papers follow a direction, not all.
-- **Your own choice.** If `next_direction` is empty, choose the question yourself, by what the framework needs and the reader's good, not by novelty (theology file: "Don't seek novelty"). In this order:
-  1. A framework claim that Scripture contradicts: write a correction paper ("Testing the framework", below).
-  2. A framework claim that rests on one witness, which Scripture may establish or overturn.
-  3. A question the framework raises and leaves open, or a consequence of its established claims.
+- **A direction's paper.** If `next_direction` is set, the paper lies in that direction. The owner's words in the issue set the field, not the question: choose within it a question the framework doesn't yet treat, by the order below. He isn't there to ask, so take the most reasonable reading of his words and say in the notes which you took. The script gives each open direction at least one paper a batch, and keeps at least one paper a batch for your own choosing. Some papers follow a direction, not all.
+- **Your own choice.** If `next_direction` is empty, choose the question yourself, by the reader's good and what the framework leaves untreated, not by novelty for its own sake (theology file: "Don't seek novelty"). Seek new ground, in this order:
+  1. **An uncovered subject:** one that no starting paper or approved paper treats. Run `library.py covered` from the checkout's root to see what they treat. Front matter `territory: new`.
+  2. **A new question in a covered field:** one that none of their questions asks, or a consequence of their claims that they leave unsaid. `territory: angle`.
+
+  At least half of each batch goes to kind 1; when `next_territory` is `new`, this paper must be of kind 1. The one reason to turn inward is a clash ("The framework as premise", below): `territory: correction`.
 
   Lean toward his open directions and the purpose in `PLAN.md`: they show what he wants studied.
-- **Not twice.** Before you settle the question, compare it with every paper awaiting review (`open_papers` in the status JSON: each one's title, question and thesis). If yours asks the same question, or would argue the same thesis, choose another; a paper on the same field must ask a different question. Say in the notes which open papers you checked it against. Drop an idea that matches one the owner refused (`declined` in the status JSON: the closed pull requests and what he said), unless there are grounds newer than his refusal; name those grounds in the notes.
+- **Not twice.** Before you settle the question, compare it with every paper awaiting review (`open_papers` in the status JSON: each one's title, question and thesis) and with what `library.py covered` lists. If yours asks the same question, or would argue the same thesis, choose another; a paper on the same field must ask a different question. Say in the notes which open papers you checked it against. Drop an idea that matches one the owner refused (`declined` in the status JSON: the closed pull requests and what he said), unless there are grounds newer than his refusal; name those grounds in the notes.
 - Put the question in one sentence. The paper answers it.
 
-## Testing the framework
+## The framework as premise
 
-The framework stands under Scripture, and so do the owner's own papers and thesis: presupposing Scripture is not presupposing anyone's reading of it (presupposition rule 4).
+The framework stands under Scripture, and so do the owner's own papers and thesis: presupposing Scripture is not presupposing anyone's reading of it (presupposition rule 4). But this work is new ground, not an audit of old ground. Take the framework's claims as given: build on each, record it in one line in the notes (the claim, and its paper and section), and go on. Don't test a claim the paper's own argument leaves standing.
 
-Before you build on a framework claim, test it. Read the passages it rests on in their context, let plainer passages explain darker ones, and hold it to the rule of faith (theology file, "Reading the text"). Either it holds or it doesn't:
+Test a claim only on a **clash**: when the paper's findings, read in their context, contradict a framework claim, or when Scripture rightly read plainly does (theology file, "Reading the text"). Then it holds or it doesn't:
 
-- **It holds** when Scripture rightly read doesn't contradict it and it has at least two independent witnesses (witness rule). Build on it.
-- **It doesn't hold** when Scripture contradicts it, or when it rests on fewer than two witnesses. Don't build on it. Where Scripture contradicts it, write a correction paper in this slot or the next agent's slot: what the claim says (name the paper and its section), where Scripture says otherwise, what Scripture teaches instead, and what in the framework changes. List the claim under `tests:` in the paper's front matter. Write it as a faithful friend would (Prov. 27:6). The owner rules by merging or closing it.
+- **It holds** when Scripture rightly read doesn't contradict it and it has at least two independent witnesses (witness rule). Say so in a line in the notes and go on.
+- **It doesn't hold** when Scripture contradicts it, or when it rests on fewer than two witnesses. Don't build on it. Where Scripture contradicts it, write a correction paper in this slot or the next agent's slot: what the claim says (name the paper and its section), where Scripture says otherwise, what Scripture teaches instead, and what in the framework changes. List the claim under `tests:` in the paper's front matter and give the paper `territory: correction`. Write it as a faithful friend would (Prov. 27:6). The owner rules by merging or closing it.
 
 A failing claim can't be saved by a figure or a wider sense that no other passages warrant (presupposition rule 5). Never edit a starting paper: corrections are papers.
 

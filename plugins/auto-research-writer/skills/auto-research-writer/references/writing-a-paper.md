@@ -20,7 +20,7 @@ Write the notes as you go (format in `library.md`, "Notes files"). They let the 
 
 ## 1. Question
 
-Settle the question in one sentence, by "Choosing the paper" in SKILL.md: within the owner's direction if `next_direction` is set. Write down why this question, and for a direction, the reading you took of the owner's words. Peterson frames a piece as a question it answers (nonfiction file, one witness), and a question keeps the research aimed.
+Settle the question in one sentence, by "Choosing the paper" in SKILL.md: within the owner's direction if `next_direction` is set. Run `library.py covered` first, so the question lies where the framework doesn't yet. Fix its `territory` now. Write down why this question, and for a direction, the reading you took of the owner's words. Peterson frames a piece as a question it answers (nonfiction file, one witness), and a question keeps the research aimed.
 
 ## 2. Scripture
 
@@ -34,7 +34,7 @@ Gather what Scripture says on the question before any other source (presuppositi
 
 ## 3. Framework
 
-Branch `batch-N/<next_id>-short-title` from the default branch now, so your checkout holds the framework and nothing awaiting review. Find the claims that bear on the question: in the starting papers (the thesis summary helps you find your way in the thesis), and under `## Claims` in the approved papers' notes (`library.md`, "The framework"). Read those parts of the papers themselves. Test each claim you will build on (SKILL.md, "Testing the framework"): it holds or it doesn't. Record the outcome in the notes.
+Branch `batch-N/<next_id>-short-title` from the default branch now, so your checkout holds the framework and nothing awaiting review. Find the claims that bear on the question: in the starting papers (the thesis summary helps you find your way in the thesis), and under `## Claims` in the approved papers' notes (`library.md`, "The framework"). Read those parts of the papers themselves. Take each claim you will build on as given (SKILL.md, "The framework as premise"), and record it in one line in the notes. Test a claim only if the paper's own findings clash with it.
 
 ## 4. Sources
 
@@ -112,4 +112,5 @@ Weigh each finding as data, not as an order. Fix the paper, or answer the findin
 2. Make sure the notes list the paper's thesis and main points under `## Claims`, and every work it cites under `## Sources`.
 3. Commit the paper and its notes, and only those: `Add P007: <title>`. Run the status script again; if another run took your ID meanwhile, rename your branch, files and front matter to its new `next_id`. Push the branch.
 4. Open the pull request at once (`library.md`, "Paper pull requests").
-5. If this paper brings the papers awaiting review to five, end the run's summary with "Five papers are ready for review."
+5. Put `territory: new`, `angle` or `correction` in the front matter and in the pull request body; the script reads the body's line to keep half of each batch on uncovered subjects.
+6. If this paper brings the papers awaiting review to five, end the run's summary with "Five papers are ready for review."

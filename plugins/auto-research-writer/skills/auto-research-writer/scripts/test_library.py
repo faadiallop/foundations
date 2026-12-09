@@ -213,6 +213,30 @@ class Writing(unittest.TestCase):
         self.assertEqual(out["batch_size"], 3)
         self.assertEqual(out["mode"], "wait")
 
+    def test_half_a_batch_is_owed_to_uncovered_subjects(self):
+        size = {f"repos/{REPO}/contents/PLAN.md?ref=main": "- Batch size: 4\n"}
+        out = status(routes(**size))
+        self.assertEqual((out["new_territory_owed"], out["next_territory"]), (2, "any"))
+        pulls = [pr(1, "batch-1/P001-a", body="**Territory:** new\n"),
+                 pr(2, "batch-1/P002-b", body="**Territory:** angle\n")]
+        out = status(routes(pulls=pulls, **size))
+        self.assertEqual((out["new_territory_owed"], out["next_territory"]), (1, "any"))
+        pulls.append(pr(3, "batch-1/P003-c", body="**Territory:** correction\n"))
+        out = status(routes(pulls=pulls, **size))
+        self.assertEqual((out["new_territory_owed"], out["next_territory"]), (1, "new"))  # one place left, one owed
+
+    def test_the_quota_is_met_when_enough_papers_are_new(self):
+        pulls = [pr(1, "batch-1/P001-a", body="**Territory:** New (the firmament)\n"),
+                 pr(2, "batch-1/P002-b", body="**Territory:** new\n"),
+                 pr(3, "batch-1/P003-c")]
+        r = routes(pulls=pulls, **{f"repos/{REPO}/contents/PLAN.md?ref=main": "- Batch size: 4\n"})
+        out = status(r)
+        self.assertEqual((out["new_territory_owed"], out["next_territory"]), (0, "any"))
+
+    def test_a_batch_of_twenty_owes_ten(self):
+        r = routes(**{f"repos/{REPO}/contents/PLAN.md?ref=main": "- Batch size: 20\n"})
+        self.assertEqual(status(r)["new_territory_owed"], 10)
+
 
 class Revising(unittest.TestCase):
     def test_owner_comments_of_each_kind(self):
@@ -350,6 +374,12 @@ class CheckPaper(unittest.TestCase):
         faults, _ = L.check_paper(self.make(self.good(words=200)), "")
         self.assertEqual(faults, [])
 
+    def test_territory_must_be_a_known_kind(self):
+        text = self.good().replace("thesis: What is answered.\n", "thesis: What is answered.\nterritory: new\n")
+        self.assertEqual(L.check_paper(self.make(text), PLAN)[0], [])
+        faults, _ = L.check_paper(self.make(text.replace("territory: new", "territory: fresh")), PLAN)
+        self.assertTrue(any("territory `fresh`" in f for f in faults))
+
     def test_notes_file_required_with_its_sections(self):
         faults, _ = L.check_paper(self.make(self.good(), notes=None), PLAN)
         self.assertTrue(any("No research notes" in f for f in faults))
@@ -376,6 +406,21 @@ class References(unittest.TestCase):
         self.assertIn("- Jordan, *Through New Eyes*.", out)
         self.assertNotIn("Not approved yet", out)
         self.assertNotIn("none", out)
+
+
+class Covered(unittest.TestCase):
+    def test_lists_starting_headings_and_approved_questions(self):
+        root = Path(tempfile.mkdtemp())
+        for d in ("framework/starting", "papers"):
+            (root / d).mkdir(parents=True)
+        (root / "framework/starting/essay.md").write_text(
+            "# Essay\n\n## The Firmament\n\nText.\n\n## Notes\n\n[^1]: x\n", encoding="utf-8")
+        (root / "papers/P001-a.md").write_text(GOOD.replace("{filler}", "x"), encoding="utf-8")
+        out = L.covered(root)
+        self.assertIn("- Essay", out)
+        self.assertIn("- The Firmament", out)
+        self.assertNotIn("- Notes", out)
+        self.assertIn("- What is asked?", out)
 
 
 class PlanSettings(unittest.TestCase):

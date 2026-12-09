@@ -13,12 +13,18 @@
       Lists the works the framework cites, from a checkout of the library:
       each starting paper's notes and each approved paper's "## Sources".
 
+  python3 library.py covered [--root .]
+      Lists the subjects the framework already treats, from a checkout of the
+      library: each starting paper's headings and each approved paper's question.
+      A paper on an uncovered subject is one that none of these lines answers.
+
 GitHub is read through the REST API with `gh api`, one call at a time,
 because GraphQL is blocked in cloud sessions.
 """
 
 import argparse
 import json
+import math
 import re
 import subprocess
 import sys
@@ -45,6 +51,8 @@ def body_field(body, name):
     return m.group(1) if m else ""
 ANSWERED = re.compile(r"<!--\s*answered:\s*([^>]*?)\s*-->", re.I)
 DECLINED_SHOWN = 30
+TERRITORIES = ("new", "angle", "correction")  # an uncovered subject; a new question in a covered field; a clash
+NEW_SHARE = 0.5  # at least this share of each batch goes to uncovered subjects
 
 
 class NotFound(Exception):
@@ -193,7 +201,8 @@ def status(api, repo):
             papers.append({"batch": int(m.group(1)), "id": m.group(2), "pull": p["number"],
                            "url": p["html_url"], "branch": p["head"]["ref"], "title": p["title"],
                            "state": pr_state(p), "body": p["body"] or "",
-                           "directions": {int(d) for d in DIRECTION.findall(p["body"] or "")}})
+                           "directions": {int(d) for d in DIRECTION.findall(p["body"] or "")},
+                           "territory": (body_field(p["body"], "Territory").split() or [""])[0].lower()})
     open_papers = [x for x in papers if x["state"] == "open"]
 
     branches = api(f"repos/{repo}/branches?per_page=100", paginate=True)
@@ -227,6 +236,10 @@ def status(api, repo):
     own = sum(1 for x in members if not x["directions"])
     room = size - len(members)
     nxt = due[0] if due and (room > 1 or own >= 1) else None
+    # At least half of each batch goes to uncovered subjects; the rest may be angles, corrections or directions.
+    owed = max(0, math.ceil(size * NEW_SHARE) - sum(1 for x in members if x["territory"] == "new"))
+    out["new_territory_owed"] = owed
+    out["next_territory"] = "new" if owed and owed >= room else "any"
     out["directions"] = [{k: d[k] for k in ("number", "title", "url", "last_batch")} for d in given]
     out["next_direction"] = {k: nxt[k] for k in ("number", "title", "body", "url")} if nxt else None
 
@@ -285,6 +298,9 @@ def check_paper(path, plan_text=""):
     for key in REQUIRED:
         if not fields.get(key):
             faults.append(f"Front matter lacks `{key}`.")
+    territory = fields.get("territory", "")
+    if territory and territory not in TERRITORIES:
+        faults.append(f"territory `{territory}` must be one of: {', '.join(TERRITORIES)}.")
     pid = fields.get("id", "")
     if pid and not re.fullmatch(r"P\d{3,}", pid):
         faults.append(f"id `{pid}` is not of the form P007.")
@@ -339,6 +355,22 @@ def references(root):
     return "\n".join(lines)
 
 
+def covered(root):
+    """Subjects the framework treats: starting papers' headings, approved papers' questions."""
+    root = Path(root)
+    lines = []
+    for paper in sorted((root / "framework" / "starting").glob("*.md")):
+        heads = re.findall(r"^#{1,3}\s+(\S.*?)\s*$", paper.read_text(encoding="utf-8"), re.M)
+        lines.append(f"## {paper.relative_to(root)}")
+        lines += [f"- {h}" for h in heads if h.lower() != "notes"]
+    for paper in sorted((root / "papers").glob("P*.md")):
+        fields, _ = front_matter(paper.read_text(encoding="utf-8"))
+        if fields:
+            lines.append(f"## {paper.relative_to(root)}")
+            lines.append(f"- {fields.get('question', fields.get('title', ''))}")
+    return "\n".join(lines)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -349,7 +381,13 @@ def main(argv=None):
     c.add_argument("--plan", help="PLAN.md, for the length range")
     r = sub.add_parser("references")
     r.add_argument("--root", default=".", help="a checkout of the library")
+    v = sub.add_parser("covered")
+    v.add_argument("--root", default=".", help="a checkout of the library")
     args = ap.parse_args(argv)
+
+    if args.cmd == "covered":
+        print(covered(args.root))
+        return 0
 
     if args.cmd == "references":
         print(references(args.root))
