@@ -61,7 +61,7 @@ Three GitHub Actions check every pull request.
 
 ## Answering a review at once
 
-[`.github/workflows/owner-review.yml`](.github/workflows/owner-review.yml) lets any of the owner's repositories answer his review within minutes. When he submits a review or comments on one of its pull requests, the workflow waits two minutes for more comments, then runs an answering agent in GitHub Actions ([`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action)) on his Claude subscription. The caller says what the agent does for that repository and which plugins it loads; the repository's `CLAUDE.md` holds the rest. The repository's scheduled tasks in Claude only draft; this only answers. The agents' own replies start nothing: the agent posts as the Claude app, and older replies carry Claude Code's footer. Each run uses the owner's Claude usage and the repository's Actions minutes.
+[`.github/workflows/owner-review.yml`](.github/workflows/owner-review.yml) lets any of the owner's repositories answer his review within minutes. When he submits a review or comments on one of its pull requests, the workflow runs an answering agent at once in GitHub Actions ([`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action)) on his Claude subscription. The caller says what the agent does for that repository and which plugins it loads; the repository's `CLAUDE.md` holds the rest. The repository's scheduled tasks in Claude only draft; this only answers. The agents' own replies start nothing: the agent posts as the Claude app, and older replies carry Claude Code's footer. Each run uses the owner's Claude usage and the repository's Actions minutes.
 
 To use it in a repository:
 
