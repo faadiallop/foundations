@@ -23,7 +23,7 @@ A private GitHub repository, which the run's prompt names. If none is named, ask
 - `framework/starting` holds his starting papers. Never change them.
 - `papers` holds approved papers, and `notes` each paper's research notes, with its claims and sources.
 - The framework is the starting papers and the approved papers: whatever is on the default branch.
-- A direction is an open issue labelled `direction`: a field the owner wants some papers to explore.
+- A direction is an open issue labelled `direction`: a field the owner wants some papers to explore. An open issue labelled `focus` is a direction every new paper follows.
 - A paper is a branch, `batch-N/P007-short-title`, and one pull request holding the paper and its notes, nothing else.
 
 The state lives in GitHub, in branches, pull requests and comments. The script works it out fresh each run, so keep no other record of it.
@@ -44,6 +44,7 @@ The state lives in GitHub, in branches, pull requests and comments. The script w
    | `revise` | Answer the owner's comments listed in `unanswered`, pull request by pull request (`references/review.md`). |
    | `finish` | A run was cut off after pushing a paper's branch. Open the pull request for each branch in `orphan_branches` (`references/library.md`), then end the run. |
    | `wait` | Five papers await review. End the run at once. |
+   | `conflict` | Two or more open issues are labelled `focus`. Do nothing: say the `note` in one line and end the run. |
    | `error` | Say the `note` in one line and end the run. |
 
 2. For `write`, `revise` and `finish`, load the skills named under "Before anything", then do the job. A waiting run loads nothing, so it costs almost nothing.
@@ -55,6 +56,7 @@ Write one paper per run, no more. A fresh session for each paper keeps the conte
 
 ## Choosing the paper
 
+- **A focus.** When `focus` is set, `next_direction` is that issue on every run, whatever the batch has served, and `next_territory` is `any`: every paper lies in it until he removes the label. The batch's own-choice place and its share of uncovered subjects give way to it.
 - **A direction's paper.** If `next_direction` is set, the paper lies in that direction. The owner's words in the issue set the field, not the question: choose within it a question the framework doesn't yet treat, by the order below. He isn't there to ask, so take the most reasonable reading of his words and say in the notes which you took. The script gives each open direction at least one paper a batch, and keeps at least one paper a batch for your own choosing. Some papers follow a direction, not all.
 - **Your own choice.** If `next_direction` is empty, choose the question yourself, by the reader's good and what the framework leaves untreated, not by novelty for its own sake (theology file: "Don't seek novelty"). Seek new ground, in this order:
   1. **An uncovered subject:** one that no starting paper or approved paper treats. Run `library.py covered` from the checkout's root to see what they treat. Front matter `territory: new`.
@@ -92,6 +94,6 @@ Follow `references/writing-a-paper.md`. It holds the full procedure as a checkli
 
 ## With the owner present
 
-- **He sets a direction.** File it as an issue labelled `direction`, its body his words as given. While it is open, each batch gives it at least one paper. When he says to drop it, close the issue.
+- **He sets a direction.** File it as an issue labelled `direction`, its body his words as given. While it is open, each batch gives it at least one paper. When he says to drop it, close the issue. When he wants every paper on it, add the label `focus`; to end that, remove the label. Keep it on one issue at a time: with two, runs do nothing.
 - **He gives a starting paper.** Add it by the steps in `references/library.md`, "Adding a starting paper".
 - **He asks how it stands.** Run the status script and answer in a line or two.

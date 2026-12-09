@@ -16,6 +16,7 @@ APP = {"slug": "claude"}
 PULLS = f"repos/{REPO}/pulls?state=all&per_page=100"
 BRANCHES = f"repos/{REPO}/branches?per_page=100"
 DIRECTIONS = f"repos/{REPO}/issues?state=open&labels=direction&per_page=100"
+FOCUSED = f"repos/{REPO}/issues?state=open&labels=focus&per_page=100"
 
 
 def pr(number, ref, state="open", merged=False, body="", title=None):
@@ -50,13 +51,14 @@ class Fake:
         raise L.NotFound(path)
 
 
-def routes(pulls=(), branches=(), directions=(), **extra):
+def routes(pulls=(), branches=(), directions=(), focus=(), **extra):
     r = {
         f"repos/{REPO}": {"owner": {"login": OWNER}, "default_branch": "main"},
         f"repos/{REPO}/contents/framework/starting?ref=main": [{"type": "file", "name": "thesis.md"}],
         PULLS: list(pulls),
         BRANCHES: [{"name": "main"}] + [{"name": b} for b in branches],
         DIRECTIONS: list(directions),
+        FOCUSED: list(focus),
     }
     for p in pulls:  # every pull request starts with no comments
         for path in (f"repos/{REPO}/issues/{p['number']}/comments", f"repos/{REPO}/pulls/{p['number']}/comments",
@@ -273,6 +275,53 @@ class Revising(unittest.TestCase):
         pulls = [pr(n, f"batch-1/P00{n}-x") for n in range(1, 6)]
         r = routes(pulls=pulls, **{f"repos/{REPO}/issues/3/comments": [comment(11, "Cut section 2")]})
         self.assertEqual(status(r)["mode"], "revise")
+
+
+class Focus(unittest.TestCase):
+    def test_no_focus_leaves_the_batch_rules(self):
+        out = status(routes())
+        self.assertIsNone(out["focus"])
+        self.assertIsNone(out["next_direction"])
+
+    def test_one_focus_takes_every_paper(self):
+        # #9 was served this batch and the last place is the agent's own, yet the focus still takes it.
+        pulls = [pr(n, f"batch-1/P00{n}-x", body="**Direction:** #9\n**Territory:** angle") for n in range(1, 5)]
+        nine = direction(9, "2026-12-04T00:00:00Z", title="The Logos")
+        out = status(routes(pulls=pulls, directions=[nine], focus=[nine],
+                            **{f"repos/{REPO}/contents/PLAN.md?ref=main": "- Batch size: 5\n"}))
+        self.assertEqual(out["mode"], "write")
+        self.assertEqual(out["focus"], 9)
+        self.assertEqual(out["next_direction"]["number"], 9)
+        self.assertEqual(out["next_territory"], "any")  # the owed uncovered subjects give way
+
+    def test_focus_need_not_also_be_a_direction(self):
+        out = status(routes(focus=[direction(12, "2026-12-08T00:00:00Z")]))
+        self.assertEqual(out["next_direction"]["number"], 12)
+
+    def test_two_focuses_do_nothing(self):
+        r = routes(focus=[direction(12, "2026-12-08T00:00:00Z"), direction(9, "2026-12-04T00:00:00Z")],
+                   pulls=[pr(1, "batch-1/P001-x")],
+                   **{f"repos/{REPO}/issues/1/comments": [comment(11, "Cut section 2")]})
+        out = status(r)
+        self.assertEqual(out["mode"], "conflict")  # before revise, so nothing at all is done
+        self.assertIn("#9, #12", out["note"])
+
+    def test_pull_requests_are_not_focuses(self):
+        stray = {**direction(5, "2026-12-01T00:00:00Z"), "pull_request": {}}
+        out = status(routes(focus=[direction(9, "2026-12-04T00:00:00Z"), stray]))
+        self.assertEqual(out["focus"], 9)
+
+    def test_conflict_is_printed_with_its_instruction(self):
+        original, L.gh = L.gh, Fake(routes(focus=[direction(1, "2026-12-01T00:00:00Z"),
+                                                  direction(2, "2026-12-02T00:00:00Z")]))
+        try:
+            buf = StringIO()
+            with redirect_stdout(buf):
+                L.main(["status", "--repo", REPO])
+            self.assertIn('"mode": "conflict"', buf.getvalue())
+            self.assertIn("Do nothing", buf.getvalue())
+        finally:
+            L.gh = original
 
 
 class Finishing(unittest.TestCase):

@@ -32,6 +32,7 @@ from pathlib import Path
 
 MODES = {
     "error": "Something needs the owner. Report the note in one line and end the run.",
+    "conflict": "Two or more directions are labelled focus. Do nothing: report the note in one line and end the run.",
     "revise": "Answer the owner's unanswered comments, pull request by pull request.",
     "finish": "A paper branch has no pull request: open it, and end the run.",
     "write": "Write the next paper of the batch, on its own branch, and open its pull request.",
@@ -41,6 +42,7 @@ MODES = {
 DEFAULT_BATCH_SIZE = 5
 PAPER_FILE = re.compile(r"^papers/(P\d{3,})[^/]*\.md$")
 PAPER_BRANCH = re.compile(r"^batch-(\d+)/(P\d{3,})(?:-[\w.-]*)?$")
+FOCUS = "focus"  # the label that puts every new paper in one direction
 DIRECTION = re.compile(r"Direction:\**\s*#(\d+)", re.I)
 FIELD = r"^\s*\**{}:\**\s*(.+?)\s*$"
 
@@ -152,13 +154,16 @@ def listing(api, repo, path, ref):
         return []
 
 
+def open_issues(api, repo, label):
+    """Open issues (not pull requests) carrying a label."""
+    found = api(f"repos/{repo}/issues?state=open&labels={label}&per_page=100", paginate=True)
+    return [i for i in found if "pull_request" not in i]
+
+
 def directions(api, repo, papers):
     """The owner's open directions, each with when a paper last followed it."""
-    issues = api(f"repos/{repo}/issues?state=open&labels=direction&per_page=100", paginate=True)
     out = []
-    for i in issues:
-        if "pull_request" in i:
-            continue
+    for i in open_issues(api, repo, "direction"):
         served = [x["batch"] for x in papers if i["number"] in x["directions"]]
         out.append({"number": i["number"], "title": i["title"], "body": i["body"] or "",
                     "url": i["html_url"], "created_at": i["created_at"],
@@ -180,6 +185,15 @@ def status(api, repo):
         return {**out, "mode": "error", "note": f"Cannot reach {repo}: attach it to the session."}
     owner, base = info["owner"]["login"], info["default_branch"]
     out["owner"], out["default_branch"] = owner, base
+
+    # A focus puts every new paper in one direction. Two or more contradict each other,
+    # and only the owner can say which he means, so the run does nothing.
+    focus = open_issues(api, repo, FOCUS)
+    if len(focus) > 1:
+        names = ", ".join(f"#{i['number']}" for i in sorted(focus, key=lambda i: i["number"]))
+        return {**out, "mode": "conflict",
+                "note": f"Issues {names} are all labelled {FOCUS}: remove the label from all but one, "
+                        f"and the next run goes on. Nothing was done."}
 
     try:
         plan = api(f"repos/{repo}/contents/PLAN.md?ref={base}", raw=True)
@@ -238,8 +252,13 @@ def status(api, repo):
     nxt = due[0] if due and (room > 1 or own >= 1) else None
     # At least half of each batch goes to uncovered subjects; the rest may be angles, corrections or directions.
     owed = max(0, math.ceil(size * NEW_SHARE) - sum(1 for x in members if x["territory"] == "new"))
+    if focus:  # every paper follows the focus; the batch's other quotas give way to it
+        f = focus[0]
+        nxt = {"number": f["number"], "title": f["title"], "body": f["body"] or "", "url": f["html_url"]}
+        owed = 0
     out["new_territory_owed"] = owed
     out["next_territory"] = "new" if owed and owed >= room else "any"
+    out["focus"] = nxt["number"] if focus else None
     out["directions"] = [{k: d[k] for k in ("number", "title", "url", "last_batch")} for d in given]
     out["next_direction"] = {k: nxt[k] for k in ("number", "title", "body", "url")} if nxt else None
 
