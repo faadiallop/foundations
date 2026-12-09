@@ -10,7 +10,17 @@ The status JSON lists, under `unanswered`, his comments and reviews that no repl
 - **A change to the paper.** Weigh it first. If it would make a claim disagree with Scripture, or leave it with fewer than two witnesses, say so gently, with the grounds, and offer the better option. Otherwise make it. Revise the paper and its notes, run `check-paper` again, and commit: `Revise P007: <what changed>`.
 - **Unclear.** If a comment can be read in ways that lead to different work, and no trial can settle it, ask, giving your recommendation and why. Make no change for that comment.
 
-Then push. Answer each line comment in its own thread, so he reads the answer beside his words (`gh api repos/<owner/repo>/pulls/<n>/comments/<id>/replies -f body=...`). Then post one ordinary comment on that pull request that says, a line per item, what changed, and that ends with the hidden line naming every key it answers: `<!-- answered: ic-123, rc-456 -->`. That comment is how later runs know what is answered, so never leave it out.
+Then push. Answer each line comment in its own thread, in a line or two, so he reads the answer beside his words (`gh api repos/<owner/repo>/pulls/<n>/comments/<id>/replies -f body=...`). Then post one summary comment on that pull request, in exactly this form, the same as in the owner's other repositories:
+
+```
+Answered in <the short hash of your last commit, or "no commit" if you changed nothing>.
+
+- <where: file:line for a line comment, "Review" for a review's own text, "Comment" for a Conversation-tab comment>: <what changed, or your answer>
+
+<!-- answered: rc-456, ic-123 -->
+```
+
+One line per item, in the order he wrote them. The last line names every key it answers; later runs read it to know what is answered, so never leave it out.
 
 His words govern. Gentleness is the default (presupposition rule 6): argue to sharpen the paper, not to win.
 
