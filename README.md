@@ -61,13 +61,12 @@ Three GitHub Actions check every pull request.
 
 ## Answering a review at once
 
-[`.github/workflows/owner-review.yml`](.github/workflows/owner-review.yml) lets any of the owner's repositories answer his review within minutes. Each such repository has two Claude tasks: a scheduled one that only drafts, and an answering one with no schedule. When he submits a review or comments on one of its pull requests, the workflow waits two minutes for more comments, then starts the answering task through its API trigger. The run answers him as that repository's work requires, by its task's prompt and its `CLAUDE.md`. The agents' own replies start nothing: a comment made through the Claude app, or a review whose every comment carries Claude Code's footer. The workflow itself costs no tokens; each run it starts is one of the task's runs.
+[`.github/workflows/owner-review.yml`](.github/workflows/owner-review.yml) lets any of the owner's repositories answer his review within minutes. When he submits a review or comments on one of its pull requests, the workflow waits two minutes for more comments, then runs an answering agent in GitHub Actions ([`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action)) on his Claude subscription. The caller says what the agent does for that repository and which plugins it loads; the repository's `CLAUDE.md` holds the rest. The repository's scheduled tasks in Claude only draft; this only answers. The agents' own replies start nothing: the agent posts as the Claude app, and older replies carry Claude Code's footer. Each run uses the owner's Claude usage and the repository's Actions minutes.
 
 To use it in a repository:
 
-1. Make the answering task, with no schedule. In its settings at claude.ai/code/routines, add an API trigger and generate its token. The token is shown once.
-2. Save the token as the repository's Actions secret `ROUTINE_TOKEN`.
-3. Add `.github/workflows/owner-review.yml` to the repository, with the task's id:
+1. Run `claude setup-token` and save the token as the repository's Actions secret `CLAUDE_CODE_OAUTH_TOKEN`. The Claude GitHub app must be installed on the repository.
+2. Add `.github/workflows/owner-review.yml` to the repository:
 
 ```yaml
 name: Owner review
@@ -77,17 +76,21 @@ on:
   issue_comment:
     types: [created]
 permissions:
-  pull-requests: read
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
 jobs:
   owner-review:
     uses: faadiallop/foundations/.github/workflows/owner-review.yml@main
     with:
-      routine-id: trig_...   # the answering task's id
+      prompt: |
+        Follow the "Answering a review" section of CLAUDE.md.
     secrets:
-      ROUTINE_TOKEN: ${{ secrets.ROUTINE_TOKEN }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
 
-4. Write the answering task's prompt to answer the owner on the pull request named in its `routine-fire-payload` and start no new work, and the scheduled task's prompt to draft only.
+3. Write the repository's answering steps in its `CLAUDE.md`, and keep its scheduled task's prompt to drafting only.
 
 ## How the references stay current
 
