@@ -113,4 +113,4 @@ Weigh each finding as data, not as an order. Fix the paper, or answer the findin
 3. Commit the paper and its notes, and only those: `Add P007: <title>`. Run the status script again; if another run took your ID meanwhile, rename your branch, files and front matter to its new `next_id`. Push the branch.
 4. Open the pull request at once (`library.md`, "Paper pull requests").
 5. Put `territory: new`, `angle` or `correction` in the front matter and in the pull request body; the script reads the body's line to keep half of each batch on uncovered subjects.
-6. If this paper brings the papers awaiting review to five, end the run's summary with "Five papers are ready for review."
+6. If this paper brings the papers awaiting review to the batch size in `PLAN.md`, end the run's summary by saying so, with the number: "20 papers are ready for review."
