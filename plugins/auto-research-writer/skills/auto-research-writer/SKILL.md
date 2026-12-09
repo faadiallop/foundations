@@ -1,6 +1,6 @@
 ---
 name: "auto-research-writer"
-description: "Researches and writes new papers without supervision, building on a library of the owner's starting papers. Every claim must agree with Scripture. Seeks new ground, takes the framework as given, and rethinks it only where a paper's findings clash with it. Writes one paper per run, each as its own pull request, follows the directions the owner sets for some papers, and stops while a batch's worth of papers awaits his review. Use when a scheduled research library run fires, or when the owner gives a research direction or a starting paper, or asks how the research library stands."
+description: "Researches and writes new papers without supervision, building on a library of the owner's starting papers. Every claim must agree with Scripture. Seeks new ground, takes the framework as given, and rethinks it only where a paper's findings clash with it. Writes one paper per run, each as its own pull request, follows the directions the owner sets (some papers, or every paper while one is his focus), and stops while a batch's worth of papers awaits his review. Use when a scheduled research library run fires, or when the owner gives a research direction or a starting paper, or asks how the research library stands."
 ---
 
 # Auto research writer
