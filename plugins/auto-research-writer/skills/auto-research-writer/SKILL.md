@@ -36,7 +36,7 @@ The state lives in GitHub, in branches, pull requests and comments. The script w
    python3 <skill folder>/scripts/library.py status --repo <owner/repo>
    ```
 
-   It prints JSON. Its `mode` names the job and its `do` line says it in a sentence:
+   Where the owner's comments are answered by a task of their own, the writing task adds `--no-revise`, and the mode is never `revise`. It prints JSON. Its `mode` names the job and its `do` line says it in a sentence:
 
    | mode | the job |
    | --- | --- |
