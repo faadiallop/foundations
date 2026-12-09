@@ -42,7 +42,8 @@ Look in this order, and go to the next place only when the one before doesn't se
 
 1. **The framework's references.** Start from the works the framework's papers cite: run `library.py references` from the checkout's root, and read the in-text citations of any starting paper it lists as citing in the text. Read the works cited by the papers that bear on the question first, at the places those papers cite, and follow what those works themselves cite (Peterson; nonfiction file).
 2. **The seats.** The seats of the domain (`domain-principles`): for theology, Augustine, Calvin and James B. Jordan, whose works and their addresses are listed in the theology file. Many are already among the framework's references.
-3. **A wider search.** Search the web generally, for what neither of the above covers.
+3. **The thesis's references.** The works cited in the owner's thesis, *The Genealogy of the Cosmos*, that bear on the question and that step 1 did not already reach. Read them at the places the thesis cites them (its in-text citations; the owner's summary in `thought-and-word-rules`, `references/owner/genealogy-of-the-cosmos.md`, helps you find your way).
+4. **A wider search.** Search the web generally, for what none of the above covers.
 
 Wherever a source is found, the seats come first in the argument (domain-principles, seat rule 1). Use others where the seats are silent, or where the reader needs another voice, and weigh each under Scripture, as Paul quoted the pagan poets and judged them by the truth (Acts 17:28; Titus 1:12–13).
 
