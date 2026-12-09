@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """The research library's two fixed steps, done the same way every run.
 
-  python3 library.py status --repo OWNER/REPO
+  python3 library.py status --repo OWNER/REPO [--no-revise]
       Works out from GitHub what this run must do, and prints one JSON object.
       Its "mode" names the job (see MODES). Reads only; never writes.
+      --no-revise is for a writing run where the owner's comments are answered
+      by a run of their own: it never gives the mode "revise".
 
   python3 library.py check-paper papers/P007-title.md [--plan PLAN.md]
       Checks a paper file's form. Prints each fault and exits 1,
@@ -177,7 +179,7 @@ def pr_state(pr):
     return "merged" if pr.get("merged_at") else "closed"
 
 
-def status(api, repo):
+def status(api, repo, revise=True):
     out = {"repo": repo, "mode": None, "note": ""}
     try:
         info = api(f"repos/{repo}")
@@ -270,7 +272,7 @@ def status(api, repo):
     out["unanswered"] = []
     for x in open_papers:
         out["unanswered"] += unanswered(api, repo, x["pull"], owner, x["branch"])
-    if out["unanswered"]:
+    if out["unanswered"] and revise:
         out["mode"] = "revise"
         return out
     if orphans:
@@ -395,6 +397,8 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("status")
     s.add_argument("--repo", required=True, help="OWNER/REPO of the research library")
+    s.add_argument("--no-revise", dest="revise", action="store_false",
+                   help="never give the mode revise: the owner's comments have a run of their own")
     c = sub.add_parser("check-paper")
     c.add_argument("paper")
     c.add_argument("--plan", help="PLAN.md, for the length range")
@@ -414,7 +418,7 @@ def main(argv=None):
 
     if args.cmd == "status":
         try:
-            result = status(gh, args.repo)
+            result = status(gh, args.repo, revise=args.revise)
         except RateLimited as e:
             result = {"repo": args.repo, "mode": "error",
                       "note": f"GitHub rate limit at {e}: end the run; the next run tries again."}

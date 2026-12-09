@@ -68,8 +68,8 @@ def routes(pulls=(), branches=(), directions=(), focus=(), **extra):
     return r
 
 
-def status(r):
-    return L.status(Fake(r), REPO)
+def status(r, **kw):
+    return L.status(Fake(r), REPO, **kw)
 
 
 class Errors(unittest.TestCase):
@@ -270,6 +270,13 @@ class Revising(unittest.TestCase):
         r = routes(pulls=[pr(1, "batch-1/P001-x")], **{f"repos/{REPO}/issues/1/comments": [
             comment(11, "an agent's note", by_app=True), comment(12, "a stranger", login="someone")]})
         self.assertEqual(status(r)["mode"], "write")
+
+    def test_no_revise_writes_past_his_comments(self):
+        r = routes(pulls=[pr(1, "batch-1/P001-x")],
+                   **{f"repos/{REPO}/issues/1/comments": [comment(11, "Why Hebrews 4?")]})
+        out = status(r, revise=False)
+        self.assertEqual(out["mode"], "write")
+        self.assertEqual([u["key"] for u in out["unanswered"]], ["ic-11"])
 
     def test_revise_comes_before_wait(self):
         pulls = [pr(n, f"batch-1/P00{n}-x") for n in range(1, 6)]

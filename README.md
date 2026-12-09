@@ -61,11 +61,11 @@ Three GitHub Actions check every pull request.
 
 ## Answering a review at once
 
-[`.github/workflows/owner-review.yml`](.github/workflows/owner-review.yml) lets any of the owner's repositories that has a scheduled Claude task answer his review within minutes. When he submits a review or comments on one of its pull requests, the workflow waits two minutes for more comments, then starts that repository's task through the task's API trigger. The run does the repository's own work, as its task's prompt and its `CLAUDE.md` set it. The agents' own replies start nothing: a comment made through the Claude app, or a review whose every comment carries Claude Code's footer. The workflow itself costs no tokens; each run it starts is one of the task's runs.
+[`.github/workflows/owner-review.yml`](.github/workflows/owner-review.yml) lets any of the owner's repositories answer his review within minutes. Each such repository has two Claude tasks: a scheduled one that only drafts, and an answering one with no schedule. When he submits a review or comments on one of its pull requests, the workflow waits two minutes for more comments, then starts the answering task through its API trigger. The run answers him as that repository's work requires, by its task's prompt and its `CLAUDE.md`. The agents' own replies start nothing: a comment made through the Claude app, or a review whose every comment carries Claude Code's footer. The workflow itself costs no tokens; each run it starts is one of the task's runs.
 
 To use it in a repository:
 
-1. In the task's settings at claude.ai/code/routines, add an API trigger and generate its token. The token is shown once.
+1. Make the answering task, with no schedule. In its settings at claude.ai/code/routines, add an API trigger and generate its token. The token is shown once.
 2. Save the token as the repository's Actions secret `ROUTINE_TOKEN`.
 3. Add `.github/workflows/owner-review.yml` to the repository, with the task's id:
 
@@ -82,12 +82,12 @@ jobs:
   owner-review:
     uses: faadiallop/foundations/.github/workflows/owner-review.yml@main
     with:
-      routine-id: trig_...
+      routine-id: trig_...   # the answering task's id
     secrets:
       ROUTINE_TOKEN: ${{ secrets.ROUTINE_TOKEN }}
 ```
 
-4. Tell the task's prompt what a run started this way should do. It arrives with a `routine-fire-payload` naming the pull request: it should answer the owner there, and start no new work.
+4. Write the answering task's prompt to answer the owner on the pull request named in its `routine-fire-payload` and start no new work, and the scheduled task's prompt to draft only.
 
 ## How the references stay current
 
