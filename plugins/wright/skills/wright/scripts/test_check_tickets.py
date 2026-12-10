@@ -21,7 +21,9 @@ Readers asked for a dark page.
 - **C3.** The chosen theme is kept on the next visit.
 
 ## Where each criterion is tested
-- C1, C2, C3: in the browser, at the page.
+- C1: tested through the browser, at the page.
+- C2: tested through the browser, at the page.
+- C3: tested through the browser, with a second visit.
 
 ## Slices
 - T1: follow the system setting (C1). Blocked by: none
@@ -36,6 +38,10 @@ The page opens dark for a reader whose system is dark.
 ## Criteria
 - **C1.** The page follows the reader's system setting on first visit.
 
+## Tested through
+
+- C1: tested through the browser, at the page.
+
 ## Blocked by
 - none
 """
@@ -48,6 +54,11 @@ A switch in the header, remembered between visits.
 ## Criteria
 - **C2.** A switch in the header changes the theme at once.
 - **C3.** The chosen theme is kept on the next visit.
+
+## Tested through
+
+- C2: tested through the browser, at the page.
+- C3: tested through the browser, with a second visit.
 
 ## Blocked by
 - T1
@@ -71,10 +82,11 @@ class Check(unittest.TestCase):
 
     def test_a_criterion_may_be_in_two_tickets(self):
         both = T2.replace("## Criteria\n", "## Criteria\n- **C1.** The page follows the reader's system setting on first visit.\n")
+        both = both.replace("## Tested through\n\n", "## Tested through\n\n- C1: tested through the browser, at the page.\n")
         self.assertEqual(faults(T1=T1, T2=both), [])
 
     def test_a_criterion_the_blueprint_lacks_is_a_fault(self):
-        extra = T1.replace("## Blocked by", "- **C9.** The page also prints well.\n\n## Blocked by")
+        extra = T1.replace("## Tested through", "- **C9.** The page also prints well.\n\n## Tested through")
         self.assertFault(faults(T1=extra, T2=T2), "T1: C9 is not a criterion of the blueprint")
 
     def test_a_reworded_criterion_is_a_fault_and_does_not_count(self):
@@ -101,7 +113,7 @@ class Check(unittest.TestCase):
         self.assertFault(faults("# Nothing\n\n## Criteria\n\n## Slices\n"), "blueprint: no criteria")
 
     def test_a_ticket_without_criteria_is_a_fault(self):
-        bare = "# T3: Tidy up\n\n## What to build\nTidier code.\n\n## Criteria\n\n## Blocked by\n- T2\n"
+        bare = "# T3: Tidy up\n\n## What to build\nTidier code.\n\n## Criteria\n\n## Tested through\n\n## Blocked by\n- T2\n"
         self.assertFault(faults(T1=T1, T2=T2, T3=bare), "T3: no criteria")
 
     def test_a_ticket_must_say_what_to_build(self):
@@ -124,6 +136,54 @@ class Check(unittest.TestCase):
 
     def test_a_draft_with_another_name_is_a_fault(self):
         self.assertFault(faults(T1=T1, T2=T2, notes=T1), "notes: name each ticket draft")
+
+
+    def test_C5_a_blueprint_criterion_with_no_tested_through_line_is_a_fault(self):
+        no_line = BLUEPRINT.replace("- C2: tested through the browser, at the page.\n", "")
+        self.assertFault(faults(no_line), 'blueprint: C2 has no "tested through" line')
+
+    def test_C5_a_line_in_the_old_shared_form_is_a_fault(self):
+        old = BLUEPRINT.split("- C1: tested")[0] + "- C1, C2, C3: in the browser.\n\n## Slices\n"
+        found = faults(old)
+        for cid in ("C1", "C2", "C3"):
+            self.assertFault(found, 'blueprint: %s has no "tested through" line' % cid)
+
+    def test_C5_a_ticket_without_the_line_for_a_criterion_is_a_fault(self):
+        lacking = T2.replace("- C3: tested through the browser, with a second visit.\n", "")
+        self.assertFault(faults(T1=T1, T2=lacking), 'T2: C3 lacks its "tested through" line')
+
+    def test_C5_a_ticket_with_no_tested_through_section_is_a_fault(self):
+        bare = T1.split("## Tested through")[0] + "## Blocked by\n- none\n"
+        self.assertFault(faults(T1=bare, T2=T2), 'T1: C1 lacks its "tested through" line')
+
+    def test_C5_a_reworded_line_is_a_fault(self):
+        reworded = T2.replace("with a second visit", "with two visits")
+        self.assertFault(faults(T1=T1, T2=reworded), "T2: C3's \"tested through\" line is not in the blueprint's words")
+
+    def test_C5_spacing_in_the_line_does_not_matter(self):
+        self.assertEqual(faults(T1=T1.replace("at the page", "at   the page"), T2=T2), [])
+
+    def test_C6_a_pick_line_in_no_ticket_is_a_fault(self):
+        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://example.com/mockup-b\n\n## Criteria")
+        self.assertFault(faults(picked), "no ticket carries the blueprint's Pick line")
+
+    def test_C6_a_pick_line_in_a_ticket_passes(self):
+        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://example.com/mockup-b\n\n## Criteria")
+        t1 = T1.replace("## Criteria", "Pick: https://example.com/mockup-b\n\n## Criteria")
+        self.assertEqual(faults(picked, T1=t1, T2=T2), [])
+
+    def test_C6_a_different_pick_line_is_a_fault(self):
+        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://example.com/mockup-b\n\n## Criteria")
+        t1 = T1.replace("## Criteria", "Pick: https://example.com/mockup-a\n\n## Criteria")
+        self.assertFault(faults(picked, T1=t1, T2=T2), "no ticket carries the blueprint's Pick line")
+
+    def test_C6_no_pick_line_in_the_blueprint_asks_nothing_of_tickets(self):
+        self.assertEqual(faults(), [])
+
+    def test_C5_the_command_fails_a_draft_without_the_line(self):
+        code, out, _ = CommandLine().run_script(BLUEPRINT.replace("- C2: tested through the browser, at the page.\n", ""), {"T1": T1, "T2": T2})
+        self.assertEqual(code, 1)
+        self.assertIn('C2 has no "tested through" line', out)
 
 
 class CommandLine(unittest.TestCase):
