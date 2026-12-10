@@ -1,19 +1,19 @@
 # Blueprint
 
-Every change gets a blueprint. Write down what the design settled, get the owner's one approval, then cut the tickets. Ask nothing new here, except his pick of a mock-up: if a decision is missing, go back to `references/design.md` for it.
+Every change gets a blueprint. Write down what the design settled, get the owner's one approval, then cut the tickets. Ask nothing new here, except his pick of a version: if a decision is missing, go back to `references/design.md` for it.
 
-## Show the mock-ups
+## Show the competing versions
 
-Where the work has a screen, and only after he confirms the decisions, show exactly three mock-ups that differ in a way that matters, with whatever the session has for showing a design, and ask which he wants, by "Asking for the owner's word" in `SKILL.md`. Keep the one he picks where a later session can open it: the reviewer will compare the built screen with it.
+After he confirms the decisions, show exactly three competing versions that differ in a way that matters, by step 9 of `domain-principles`: mock-ups where the work has a screen, prototypes where it makes an architecture decision with no precedent. Use whatever the session has for showing a design, and ask which he wants, by "Asking for the owner's word" in `SKILL.md`. Keep the one he picks where a later session can open it: the reviewer will compare the built work with it. Where the work has neither, this step is left out.
 
-When he asks for changes, show only the mock-ups he named, changed as he asked, and ask whether he wants that version. When he asks for three new mock-ups, show three new ones. Repeat for every request, until he picks a version. Write the blueprint only then.
+When he asks for changes, show only the versions he named, changed as he asked, and ask whether he wants that version. When he asks for three new versions, show three new ones. Repeat for every request, until he picks a version. Write the blueprint only then.
 
 ## Write it
 
 One document, in this order:
 
 1. `## What and why`: the problem and the change, as the one who will use it sees them.
-2. `## Decisions`: each decision from the design, with its reason in a line, and, where there is a mock-up, it names the version he picks. A change that needed none of his decisions has no design: its Decisions section says "none".
+2. `## Decisions`: each decision from the design, with its reason in a line, and, where there is a mock-up or prototype, it names the version he picks. A change that needed none of his decisions has no design: its Decisions section says "none".
 3. `## Criteria`: numbered from C1, each on one line as `- **C1.** text`. A criterion is one behaviour that someone can observe and a test can check, worded so that a builder who reads nothing else knows when it is met.
 4. `## Where each criterion is tested`: for each criterion, the boundary where a test will observe it, such as a command, a page, a public function or a check. Take the highest boundary that serves, and one the repo already tests at where there is one. Name the boundary, never a file path, since paths go stale.
 5. `## Slices`, at the foot: the tickets to cut and what blocks what, a line each as `- T1: title (C1, C2). Blocked by: none`.

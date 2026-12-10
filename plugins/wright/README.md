@@ -13,7 +13,7 @@ To turn it on, enable `wright` among the account's plugins (Customize > Plugins)
 A task that ends in an answer gets its answer. A change goes down this line:
 
 1. **Design.** Wright questions the owner, one question at a time, until every decision is settled. Whatever he asks to work out, a plan, decision, idea or change, goes this way, and ends by listing the settled decisions and asking whether everything is settled. If they call for no change, Wright files nothing.
-2. **Mock-ups.** Where the work has a screen, and only after the decisions are settled, Wright shows three mock-ups and the owner picks one. Where there is no screen, this step is left out.
+2. **Mock-ups or prototypes.** Only after the decisions are settled, Wright shows three competing versions, by step 9 of the domain principles: mock-ups where the work has a screen, prototypes where it makes an architecture decision with no precedent. The owner picks one. Where there is neither, this step is left out.
 3. **Blueprint.** What and why, the decisions, the numbered criteria, where each is tested, and the slices. The owner approves it once.
 4. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. A script checks that every criterion is in a ticket, in the words the owner approved.
 5. **Build.** Wright leads. A fresh builder builds each ticket, test first. Wright checks the work and merges it into the blueprint's branch.
@@ -64,6 +64,7 @@ Wright follows two sets of skills, both under the MIT licence. No file of theirs
 | Slices and tickets: thin cuts through every layer, each sized for one fresh context and naming what blocks it | Matt Pocock, [to-tickets](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/to-tickets/SKILL.md) |
 | Builder: one test at a time, failing before it passes | Matt Pocock, [tdd](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/tdd/SKILL.md) |
 | Builder: a test that fails for the intended reason; a report of the output before and after | Lauren Tan, [tdd](https://github.com/cursor/plugins/blob/d618077ddf2fa8e8f35e0616b18c8692677a4efb/pstack/skills/tdd/SKILL.md) |
+| Competing versions: three that differ in a way that matters, compared before committing | Lauren Tan, [principle-exhaust-the-design-space](https://github.com/cursor/plugins/blob/d618077ddf2fa8e8f35e0616b18c8692677a4efb/pstack/skills/principle-exhaust-the-design-space/SKILL.md) |
 | Reviewer: what is missing, what was not asked for, and what is met in name only | Matt Pocock, [code-review](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/code-review/SKILL.md) |
 | Reviewer: the two questions put to each test; expected values taken from the requirement | Lauren Tan, [principle-test-behavior-not-implementation](https://github.com/cursor/plugins/blob/d618077ddf2fa8e8f35e0616b18c8692677a4efb/pstack/skills/principle-test-behavior-not-implementation/SKILL.md) |
 | State read from what exists; a builder's stale claim told by its age | Lauren Tan, [principle-make-operations-idempotent](https://github.com/cursor/plugins/blob/d618077ddf2fa8e8f35e0616b18c8692677a4efb/pstack/skills/principle-make-operations-idempotent/SKILL.md) |
