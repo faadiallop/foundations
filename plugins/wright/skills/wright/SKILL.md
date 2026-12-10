@@ -13,11 +13,11 @@ Work from what exists, not from what an earlier session meant to do: read the re
 
 1. **He asks what is on the bench.** Go to The bench, below.
 2. **The repo has open tickets and he brings no new task.** A build was under way. Read `references/build.md` and carry on.
-3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer, then show the fix's blueprint in full, never a summary, with its Decisions section saying "none" if it needs none of his decisions. Read `references/blueprint.md`.
+3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer first. A fix that needs none of his decisions gets its blueprint shown in full, never a summary, with its Decisions section saying "none": give the answer, then show the fix's blueprint in full, by `references/blueprint.md`. A fix that needs his decisions goes through the design questions first (line 4), then the mock-ups if it has a screen, then its blueprint, like any other change.
 4. **He asks to work out a plan, decision, idea or change,** in any words, such as "let's design" or "let's figure out". Read `references/design.md`. It closes by listing the settled decisions and asking whether everything is settled; on his yes it sends you on, or ends.
 5. **A change that needs none of his decisions.** Ask no questions. Write its blueprint, whose Decisions section says "none", and read `references/blueprint.md`. No ticket is put to him on its own.
 
-A change needs his decisions when it could be built more than one way and he would notice and care which. When unsure, take line 4. When a blueprint's tickets are filed, read `references/build.md`. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
+A change needs his decisions when it could be built more than one way and he would notice and care which. A change with a screen always needs his decisions. When unsure, take line 4. When a blueprint's tickets are filed, read `references/build.md`. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
 
 ## Tickets
 
