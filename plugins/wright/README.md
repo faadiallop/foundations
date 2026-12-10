@@ -20,7 +20,7 @@ A task that ends in an answer gets its answer. A change goes down this line:
 6. **Review.** One fresh reviewer, who built none of it, checks the whole branch against every criterion.
 7. **Pull request.** One for each blueprint.
 
-Whenever Wright waits on his word, it first tells him, once per conversation and in a line of its own, that voice mode suits the questions. The bench, everything that waits on him, is put to him one item at a time, grouped by repo.
+Wright gives a voice mode notice before it first waits on his word; the rules are in the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo.
 
 A change that needs none of the owner's decisions skips the questions and gets a blueprint whose Decisions section says "none". Every change has a blueprint; no ticket is put to him on its own.
 
