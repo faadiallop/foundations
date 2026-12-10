@@ -4,6 +4,7 @@ Run: python3 -B -m unittest discover -s <this folder>
 The rules are prose an agent follows, so the tests read the skill files; the
 criterion's words are the expected values."""
 
+import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -96,6 +97,51 @@ class CompareVersions(unittest.TestCase):
     def test_C7_readme_lists_exhaust_the_design_space(self):
         rows = [l for l in README.splitlines() if l.startswith("|") and "Lauren Tan" in l]
         self.assertTrue(any("principle-exhaust-the-design-space" in r for r in rows))
+
+
+# Ticket #95 (cheapest check that fails without the change). Step 8's sentences and the
+# other steps as they stood before it; the other steps are compared by SHA-256 of their text.
+STEP_8_SENTENCES = [
+    "Making a change is not proving it.",
+    "Before you open a pull request or call the work done: a change that a test can measure brings one that fails without it; a change that no test can measure is compared with what it replaces or must match.",
+    "Run the change on the real thing where it can be run, and show what it did; say what stays unproven and do not report that part as done.",
+    "A passing test and your own word that it works are not the real thing's answer.",
+    "Never change a check to suit the result.",
+    "Scale it as step 7 says: a one-line fix takes a line of proof.",
+]
+STEP_HASHES = {
+    1: "be638a7bde1224ceababdbdb99617da382a322ba41189700f7a2e171e9ebe38f",
+    2: "45b33ed945306a5eeee8eae51a0c4d4c8ece29e8b90d8fafd91917ada1190a85",
+    3: "2d71b53099f2058bb041f773a0f1536e3a69d6c35a3cb97a0844f9998ffe291e",
+    4: "9056cb5f191916ac6d990872213fe52e5341df3e4efe153ab60f246876bbcf5b",
+    5: "c1adb22e5b8f0dc8981a13e5801af49325a453f4d7016ffa94c975abfa24788d",
+    6: "9df36d2fcf559a4b7e0382d7e69d29054cf9d95ffe13f4d89933ed4775760e0d",
+    7: "6dd67c6221965033b1a4f67198a8bd17ea5ca9c38af8b6960176d0a008e1088f",
+    9: "d412db51bd7e42eb5f26bcacae4a84ca08dbfa28590839d062cbbbc43f2acb1a",
+}
+CHEAPEST = ("Choose the cheapest check that fails without the change: a test that already exists, "
+            "then a new test that runs as code, and an eval only where code cannot observe the "
+            "behaviour, with its cost stated.")
+KEEP = "Keep the check in the repo so that it runs again."
+
+
+class CheapestCheck(unittest.TestCase):
+    def test_C1_step_8_orders_checks_cheapest_first_with_eval_cost_stated(self):
+        self.assertIn(CHEAPEST, step(PRINCIPLES, 8))
+
+    def test_C1_cheapest_check_comes_straight_after_the_measurable_sentence(self):
+        s = step(PRINCIPLES, 8)
+        measurable = STEP_8_SENTENCES[1]
+        self.assertIn(measurable + " " + CHEAPEST, s)
+
+    def test_C2_step_8_keeps_the_check_in_the_repo(self):
+        self.assertIn(CHEAPEST + " " + KEEP, step(PRINCIPLES, 8))
+
+    def test_C3_other_steps_keep_wording_and_step_8_keeps_every_sentence(self):
+        for n, h in STEP_HASHES.items():
+            self.assertEqual(hashlib.sha256(step(PRINCIPLES, n).encode()).hexdigest(), h, n)
+        for sentence in STEP_8_SENTENCES:
+            self.assertIn(sentence, step(PRINCIPLES, 8))
 
 
 if __name__ == "__main__":
