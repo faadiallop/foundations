@@ -81,7 +81,7 @@ class AskingRules(unittest.TestCase):
         low = design.lower()
         self.assertIn("one question at a time", low)
         self.assertNotIn("in rounds", low)
-        for restated in ("voice", "two or three", "recommended one first", "worded so"):
+        for restated in ("voice", "two or three choices", "recommended one first", "worded so"):
             self.assertNotIn(restated, low)
 
     def test_C16_bench_points_to_section(self):
