@@ -22,21 +22,21 @@ def part(text, heading):
 
 class MockupsAndBench(unittest.TestCase):
     def test_C6_exactly_three_mockups_after_decisions_blueprint_names_pick(self):
-        s = part(BLUEPRINT, "## Show the mock-ups")
-        self.assertIn("where the work has a screen", s)
-        self.assertIn("exactly three mock-ups", s)
+        s = part(BLUEPRINT, "## Show the competing versions")
+        self.assertIn("exactly three competing versions", s)
+        self.assertIn("mock-ups where the work has a screen", s)
         self.assertRegex(s, r"after (he|the owner) confirms the decisions")
-        self.assertRegex(BLUEPRINT.lower(), r"decisions.*names the (version|mock-up) he picks")
+        self.assertRegex(BLUEPRINT.lower(), r"decisions.*names the version he picks")
         low = DESIGN.lower()
         self.assertNotIn("two or three mock-ups", low)
         self.assertNotIn("before the questions", low)
 
     def test_C15_changes_show_only_named_mockups_until_a_pick(self):
-        s = part(BLUEPRINT, "## Show the mock-ups")
-        self.assertIn("only the mock-ups he named", s)
+        s = part(BLUEPRINT, "## Show the competing versions")
+        self.assertIn("only the versions he named", s)
         self.assertIn("changed as he asked", s)
         self.assertIn("whether he wants that version", s)
-        self.assertRegex(s, r"three new (mock-ups|ones)")
+        self.assertRegex(s, r"three new (versions|mock-ups|ones)")
         self.assertRegex(s, r"every request|until he picks a version")
         self.assertRegex(s, r"only then.*blueprint|blueprint.*only (after|then)")
         self.assertIn(ASKING.lower(), s)

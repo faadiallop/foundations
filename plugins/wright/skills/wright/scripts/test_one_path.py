@@ -97,14 +97,14 @@ class OnePath(unittest.TestCase):
     def test_C14_readme_line_of_work_has_voice_mockups_bench(self):
         s = line_of_work()
         self.assertIn("voice mode", s)
-        self.assertRegex(s, r"three mock-ups.*after the decisions|after the decisions.*three mock-ups")
+        self.assertRegex(s, r"after the decisions.*three competing versions.*mock-ups")
         self.assertRegex(s, r"bench.*one item at a time|one item at a time.*bench")
 
     def test_C14_readme_order_design_then_mockups_then_blueprint(self):
         s = line_of_work()
-        i, j, k = s.index("**design.**"), s.index("**mock-ups.**"), s.index("**blueprint.**")
+        i, j, k = s.index("**design.**"), s.index("**mock-ups or prototypes.**"), s.index("**blueprint.**")
         self.assertTrue(i < j < k)
-        self.assertRegex(s[j:k], r"where (the work|there) has? a screen|no screen|left out")
+        self.assertRegex(s[j:k], r"where the work has a screen|neither|left out")
 
 
 if __name__ == "__main__":
