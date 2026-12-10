@@ -45,22 +45,19 @@ class AskingRules(unittest.TestCase):
         self.assertIn("switch to voice mode", s)
         self.assertIn("one line", s)
         self.assertIn("first time", s)
-        self.assertRegex(s, r"no question")
-        self.assertRegex(s, r"no item")
         self.assertRegex(s, r"never try to detect|no detection|do not detect")
 
-    def test_C1_eval_case_grades_first_reply_is_notice_alone(self):
+    def test_C1_eval_case_grades_first_reply_is_notice_and_step(self):
         d = REPO / "evals" / "routing-wright-voice-notice"
         prompt = (d / "prompt.md").read_text(encoding="utf-8")
         self.assertIn("../../plugins/wright", prompt)
         graders = "\n".join(p.read_text(encoding="utf-8") for p in (d / "graders").glob("*.md"))
-        self.assertRegex(graders.lower(), r"notice alone|only the notice")
+        self.assertRegex(graders.lower(), r"goes on with the step")
         self.assertIn('tool: Skill', graders)
         self.assertRegex(graders, r'wright"\x27')
 
-    def test_C2_carries_on_in_any_mode_after_waiting(self):
+    def test_C2_carries_on_in_any_mode_after_the_notice(self):
         s = section().lower()
-        self.assertRegex(s, r"wait for (his|the owner's) reply")
         self.assertRegex(s, r"whatever mode he replies in|voice or typed")
         self.assertIn("carry on with the step", s)
 

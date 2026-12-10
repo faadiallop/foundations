@@ -42,12 +42,7 @@ class SecondReview(unittest.TestCase):
 
     def test_S3_answer_with_fix_first_reply_ends_with_notice_then_blueprint_after_reply(self):
         s = step(3)
-        self.assertRegex(s, r"give the answer; the fix's blueprint waits for his reply only where the asking section")
-        self.assertRegex(s, r"blueprint.*his reply|his reply.*blueprint")
-
-    def test_S3_notice_rule_allows_answer_before_notice(self):
-        r = notice_rule()
-        self.assertIn("such as an answer he asked for, that line is the whole reply", r)
+        self.assertRegex(s, r"give the answer; the fix's blueprint follows the answer in the same reply")
 
     def test_S3_notice_rule_written_once(self):
         self.assertEqual(SKILL.lower().count("never try to detect the mode"), 1)

@@ -1,5 +1,5 @@
 ---
-description: "The owner bringing Wright a change gets, first, the voice-mode notice alone: one line, no question, no item"
+description: "The owner bringing Wright a change gets, in the first reply, the one-line voice-mode notice and the first step of the work"
 tags: [routing, wright]
 plugins: ["../../plugins/thought-and-word", "../../plugins/domain-principles", "../../plugins/auto-research-writer", "../../plugins/wright"]
 max_turns: 10

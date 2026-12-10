@@ -16,11 +16,10 @@ def step3():
 
 
 class FifthReview(unittest.TestCase):
-    def test_C8_step_3_names_both_cases_and_points_to_asking_section(self):
+    def test_C8_step_3_has_one_case_after_the_sixth_review(self):
         s = step3()
         self.assertIn("give the answer", s)
-        self.assertRegex(s, r"blueprint waits for his reply only where the asking section")
-        self.assertRegex(s, r"otherwise (it )?follows the answer in the same reply")
+        self.assertRegex(s, r"blueprint follows the answer in the same reply")  # both cases collapsed by #87
 
     def test_C8_step_3_still_does_not_restate_the_notice_rule(self):
         s = step3()
