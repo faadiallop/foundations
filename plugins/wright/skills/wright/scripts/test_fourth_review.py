@@ -28,7 +28,7 @@ class FourthReview(unittest.TestCase):
         s = re.search(r"^3\. (.*)$", body, re.M).group(1).lower()
         self.assertNotIn("notice", s)
         self.assertNotIn("voice", s)
-        self.assertRegex(s, r"gives? the answer, then the fix's blueprint after his reply, by the asking section")
+        self.assertRegex(s, r"gives? the answer; the fix's blueprint waits for his reply only where the asking section")
 
 
 if __name__ == "__main__":
