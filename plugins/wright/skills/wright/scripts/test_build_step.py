@@ -59,7 +59,7 @@ class Acceptance(unittest.TestCase):
 class Mending(unittest.TestCase):
     def test_C10_a_finding_goes_to_the_builder_of_its_ticket_by_message(self):
         t = flat(BUILD)
-        self.assertRegex(t, r"send(s)? (each|a) (reviewer's )?finding( that stands)? to the builder of the ticket it belongs to")
+        self.assertRegex(t, r"a finding is a comment on the ticket it belongs to\.\*\* wright reopens that ticket and sends the mend to its builder")
         self.assertRegex(t, r"a message to the agent it started, not a new agent")
 
     def test_C10_new_builder_only_when_session_ended_and_brief_carries_what_went_wrong(self):

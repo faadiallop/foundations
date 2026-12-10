@@ -16,9 +16,9 @@ A task that ends in an answer gets its answer. A change goes down this line:
 2. **Mock-ups or prototypes.** Only after the decisions are settled, Wright shows three competing versions, by step 9 of the domain principles: mock-ups where the work has a screen, prototypes where it makes an architecture decision with no precedent. The owner picks one. Where there is neither, this step is left out.
 3. **Blueprint.** What and why, the decisions, the numbered criteria, where each is tested, and the slices. The owner approves it once.
 4. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. A script checks that every criterion is in a ticket, in the words the owner approved, with its "tested through" line, and that a picked version's `Pick:` line reaches a ticket.
-5. **Build.** Wright leads. One builder builds each ticket, test first, and mends its own work. Wright accepts the work on the builder's report, runs no test itself, and merges it into the blueprint's branch.
-6. **Review.** One fresh reviewer, who built none of it, checks the whole branch against every criterion.
-7. **Pull request.** One for each blueprint.
+5. **Build.** Wright leads. One builder builds each ticket, test first, and mends its own work, with three attempts at a failing test. Wright accepts the work on the builder's report, runs no test itself, and merges it into the blueprint's branch.
+6. **Review.** A fresh reviewer, who built none of it, checks the whole branch against every criterion. A finding that must be mended is a comment on its ticket, which goes back to its builder; the review then runs again. After three reviews that still raise one, the work goes on the bench.
+7. **Pull request.** One for each blueprint, opened when the last review raised nothing that must be mended. Wright merges only when every CI check has passed, and tells the owner what was merged and what was set aside. A change to CI configuration or to `foundations`, or one a repo's own rule holds, waits on the bench for his yes.
 
 Wright gives a voice mode notice; see the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo.
 
@@ -41,7 +41,6 @@ The script's tests lie beside it. Run them from the repo root with `python3 -B -
 ## What this first version leaves out
 
 - **Builders side by side.** They run one after another.
-- **Merging.** Wright merges only into its own branches. Every pull request it opens waits on the bench for the owner.
 - **An identity for the builders.** They push as the owner's own account, so no branch rule can yet tell a builder from him. A GitHub App of their own is the remedy, and comes after the first run.
 - **A bench that sees other conversations.** A blueprint or ticket shown for the owner's word waits in the conversation that showed it. The bench reads GitHub: issues labelled `wright-bench`, and open pull requests.
 - **A lock on who starts it.** Its description tells agents to leave it to the owner, and nothing enforces that. The field that would enforce it is one the repo's checks do not read yet.

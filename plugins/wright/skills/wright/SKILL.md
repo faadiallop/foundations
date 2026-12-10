@@ -36,6 +36,7 @@ The tickets carry the whole state, so read nothing else to find it:
 | Building | open, labelled `wright-building`, with a comment giving the UTC time it started |
 | Done | closed |
 | On the bench | open, labelled `wright-bench`, with a comment saying what happened and the answer Wright recommends |
+| Reopened | open, with a comment giving the finding or the failed check, until its builder reports the mend with its tests passing |
 
 A ticket that has been building for more than 3 hours has failed: its builder is gone.
 
@@ -57,7 +58,8 @@ Every step that waits on his word follows this section: a question in design, a 
 The bench is everything that waits on the owner, in all his repos or the ones he names. Gather it afresh each time he asks:
 
 - what waits on his word in this conversation: a blueprint to approve;
-- open issues labelled `wright-bench`: failed tickets and the reviewer's findings (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
-- open pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to Wright or to `foundations`, a change to CI files or dependencies, whatever a repo's own rules keep for him, and his papers and chapters.
+- open issues labelled `wright-bench`: tickets and reviews that reached a limit (three attempts, three reviews), and criteria that need a change (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
+- steps that need his word, such as one that cannot be undone;
+- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration, a change to `foundations`, whatever a repo's own rules keep for him, and his papers and chapters.
 
-Group it by repo and put one item in a message, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a failed ticket or a finding, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. Name any repo you could not read.
+Group it by repo and put one item in a message, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. Name any repo you could not read.
