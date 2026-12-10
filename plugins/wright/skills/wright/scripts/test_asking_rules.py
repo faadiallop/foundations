@@ -1,4 +1,4 @@
-"""Tests for the shared asking rules (ticket #71). Run: python3 -B -m unittest discover -s <this folder>
+"""Tests for the shared asking rules, C1 to C5 and C16 (ticket #71). Run: python3 -B -m unittest discover -s <this folder>
 
 The rules are prose that an agent follows, so the tests read the skill files
 and the eval case: the criterion's words are the expected values."""
@@ -10,6 +10,7 @@ from pathlib import Path
 WRIGHT = Path(__file__).resolve().parent.parent
 REPO = WRIGHT.parents[3]
 SKILL = (WRIGHT / "SKILL.md").read_text(encoding="utf-8")
+README = (WRIGHT.parents[1] / "README.md").read_text(encoding="utf-8")
 HEADING = "## Asking for the owner's word"
 
 
@@ -31,6 +32,22 @@ def one_question_form(sec):
     """C4: the whole sentence, exactly, and 'recommended one first' as one phrase."""
     return ("**The form of a question.** Put one question in a message. Set out" in sec
             and "recommended one first" in sec)
+
+
+NOTICE_FIRST = ("The first time in a conversation that you would wait for his answer, your reply includes "
+                "one line telling him to switch to voice mode, and goes on with the step in the same reply "
+                "(the first question, the blueprint, or the first bench item).")
+
+
+def notice_rule():
+    m = re.search(r"\*\*The voice-mode notice\.\*\*(.*?)(?=\n- \*\*|\Z)", section(), re.S)
+    return m.group(1) if m else ""
+
+
+def readme_voice_line():
+    lines = [l for l in README.split("## The line of work")[1].split("## Where things")[0].splitlines()
+             if "voice mode" in l.lower()]
+    return lines
 
 
 def others():
@@ -55,6 +72,32 @@ class AskingRules(unittest.TestCase):
         self.assertRegex(graders.lower(), r"goes on with the step")
         self.assertIn('tool: Skill', graders)
         self.assertRegex(graders, r'wright"\x27')
+
+    def test_C1_notice_rule_opens_with_the_exact_sentence_and_goes_on_in_the_same_reply(self):
+        r = notice_rule()
+        self.assertTrue(r.strip().startswith(NOTICE_FIRST), r)
+        self.assertIn(ONCE_SENTENCE, r)
+
+    def test_C1_nothing_waits_on_the_notice(self):
+        sec = section()
+        self.assertNotIn("that line is the whole reply", sec)
+        self.assertNotIn("nothing else to give him", sec)
+        self.assertNotRegex(sec.lower(), r"wait for his reply")
+
+    def test_C1_eval_case_is_notice_plus_step_not_notice_alone(self):
+        d = REPO / "evals" / "routing-wright-voice-notice"
+        graders = "\n".join(p.read_text(encoding="utf-8") for p in (d / "graders").glob("*.md")).lower()
+        prompt = (d / "prompt.md").read_text(encoding="utf-8").lower()
+        self.assertNotRegex(graders, r"notice alone|only the notice|alone: one line")
+        self.assertRegex(graders, r"includes the one-line notice|includes one line telling")
+        self.assertNotIn("alone", prompt)
+
+    def test_C1_claude_md_and_readme_name_the_ninth_case_as_notice_plus_step(self):
+        for name in ("CLAUDE.md", "README.md"):
+            t = (REPO / name).read_text(encoding="utf-8")
+            seg = t[t.index("A ninth"):][:400]
+            self.assertNotIn("alone", seg, name)
+            self.assertRegex(seg, r"includes (the|one) .*voice-mode notice|notice.*goes on with the step", name)
 
     def test_C2_carries_on_in_any_mode_after_the_notice(self):
         s = section().lower()
@@ -122,6 +165,25 @@ class AskingRules(unittest.TestCase):
         bench = SKILL.split("## The bench")[1]
         self.assertIn("section above", bench)
         self.assertNotIn("worded so", bench)
+        self.assertNotIn("you recommend goes first", bench.lower())
+
+    def test_C16_notice_rule_written_once(self):
+        self.assertEqual(SKILL.lower().count("never try to detect the mode"), 1)
+
+    def test_C16_step_3_points_to_the_section_and_does_not_restate_the_notice(self):
+        body = SKILL.split("## Find the step")[1].split("## Tickets")[0]
+        s = re.search(r"^3\. (.*)$", body, re.M).group(1).lower()
+        self.assertNotIn("notice", s)
+        self.assertNotIn("voice", s)
+
+    def test_C16_readme_voice_line_names_notice_and_points_to_section(self):
+        lines = readme_voice_line()
+        self.assertEqual(len(lines), 1)
+        s = lines[0].lower()
+        self.assertIn("asking", s)
+        self.assertIn("skill.md", s)
+        for restated in ("once per conversation", "in a line of its own", "first waits", "before it"):
+            self.assertNotIn(restated, s)
 
 
 if __name__ == "__main__":
