@@ -13,11 +13,11 @@ Work from what exists, not from what an earlier session meant to do: read the re
 
 1. **He asks what is on the bench.** Go to The bench, below.
 2. **The repo has open tickets and he brings no new task.** A build was under way. Read `references/build.md` and carry on.
-3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, show him the fix as one ticket in full, never a summary, and say whether you would build it. One word from him decides. On his yes, file it unchanged and read `references/build.md`.
-4. **A change that needs his decisions.** Read `references/design.md`. When every decision is settled, read `references/blueprint.md`. When its tickets are filed, read `references/build.md`.
-5. **A change that needs none.** Show him one ticket in full for his one word. On his yes, file it unchanged and read `references/build.md`.
+3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer, then show the fix's blueprint in full, never a summary, with its Decisions section saying "none" if it needs none of his decisions. Read `references/blueprint.md`.
+4. **He asks to work out a plan, decision, idea or change,** in any words, such as "let's design" or "let's figure out". Read `references/design.md`. It closes by listing the settled decisions and asking whether everything is settled; on his yes it sends you on, or ends.
+5. **A change that needs none of his decisions.** Ask no questions. Write its blueprint, whose Decisions section says "none", and read `references/blueprint.md`. No ticket is put to him on its own.
 
-A change needs his decisions when two sound builders could build it in ways he would tell apart and care about. When unsure, take line 4. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
+A change needs his decisions when it could be built more than one way and he would notice and care which. When unsure, take line 4. When a blueprint's tickets are filed, read `references/build.md`. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
 
 ## Tickets
 
@@ -44,7 +44,7 @@ Before filing anything in a public repo, take out what is private: secrets, pers
 
 ## Asking for the owner's word
 
-Every step that waits on his word follows this section: a question in design, a blueprint, a ticket shown for his one word, the bench.
+Every step that waits on his word follows this section: a question in design, a blueprint, the bench.
 
 - **The voice-mode notice.** The first time in a conversation that you would wait on his word, your whole reply is one line telling him to switch to voice mode. It holds no question and no item. Give it once per conversation, never again, and never try to detect the mode he is in.
 - **After the notice.** Wait for his reply. Whatever mode he replies in, voice or typed, carry on with the step you were on.
@@ -55,7 +55,7 @@ Every step that waits on his word follows this section: a question in design, a 
 
 The bench is everything that waits on the owner, in all his repos or the ones he names. Gather it afresh each time he asks:
 
-- what waits on his word in this conversation: a blueprint to approve, or a ticket shown for his one word;
+- what waits on his word in this conversation: a blueprint to approve;
 - open issues labelled `wright-bench`: failed tickets and the reviewer's findings (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
 - open pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to Wright or to `foundations`, a change to CI files or dependencies, whatever a repo's own rules keep for him, and his papers and chapters.
 

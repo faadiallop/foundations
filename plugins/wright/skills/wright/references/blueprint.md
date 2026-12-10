@@ -1,13 +1,13 @@
 # Blueprint
 
-Write down what the design settled, get the owner's one approval, then cut the tickets. Ask nothing new here: if a decision is missing, go back to `references/design.md` for it.
+Every change gets a blueprint. Write down what the design settled, get the owner's one approval, then cut the tickets. Ask nothing new here: if a decision is missing, go back to `references/design.md` for it.
 
 ## Write it
 
 One document, in this order:
 
 1. `## What and why`: the problem and the change, as the one who will use it sees them.
-2. `## Decisions`: each decision from the design, with its reason in a line, and the mock-up he picked where there is one.
+2. `## Decisions`: each decision from the design, with its reason in a line, and the mock-up he picked where there is one. A change that needed none of his decisions has no design: its Decisions section says "none".
 3. `## Criteria`: numbered from C1, each on one line as `- **C1.** text`. A criterion is one behaviour that someone can observe and a test can check, worded so that a builder who reads nothing else knows when it is met.
 4. `## Where each criterion is tested`: for each criterion, the boundary where a test will observe it, such as a command, a page, a public function or a check. Take the highest boundary that serves, and one the repo already tests at where there is one. Name the boundary, never a file path, since paths go stale.
 5. `## Slices`, at the foot: the tickets to cut and what blocks what, a line each as `- T1: title (C1, C2). Blocked by: none`.

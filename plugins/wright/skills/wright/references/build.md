@@ -9,9 +9,9 @@ Neither is tried again on a stronger model. To change one, the owner tells Wrigh
 
 ## Before the first builder
 
-1. **Read the tickets** of the work in hand: the issues labelled `wright-ticket` that name its blueprint, or the one ticket of a change that has no blueprint.
+1. **Read the tickets** of the work in hand: the issues labelled `wright-ticket` that name its blueprint.
 2. **Sort what is in flight.** A ticket building for more than 3 hours has failed (When a ticket fails, below). One building for less, which this session did not start, may belong to a lead still at work: leave the whole work alone and tell the owner.
-3. **Find or open the work's branch:** `wright/b<blueprint number>`, cut from the branch the repo's own instructions name for changes, or else from its default branch. Push it. A change with one ticket and no blueprint has no branch besides its ticket's, which is then the work's branch.
+3. **Find or open the work's branch:** `wright/b<blueprint number>`, cut from the branch the repo's own instructions name for changes, or else from its default branch. Push it.
 
 ## Each ticket, one after another
 
@@ -50,7 +50,7 @@ When he answers: for a retry, take off `wright-bench` and build the ticket again
 
 ## Review
 
-When every ticket is closed, start one reviewer: a fresh agent on the reviewer model that has seen none of this conversation and took no part in the build. Its brief is the blueprint in full (or the one ticket), the work's branch and its base, and the reviewer's brief below.
+When every ticket is closed, start one reviewer: a fresh agent on the reviewer model that has seen none of this conversation and took no part in the build. Its brief is the blueprint in full, the work's branch and its base, and the reviewer's brief below.
 
 ### The reviewer's brief
 
