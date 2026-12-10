@@ -42,13 +42,12 @@ class SecondReview(unittest.TestCase):
 
     def test_S3_answer_with_fix_first_reply_ends_with_notice_then_blueprint_after_reply(self):
         s = step(3)
-        self.assertRegex(s, r"notice.*(not yet|has not|hasn't).*given|not yet given.*notice|(not yet|has not|hasn't) been given.*notice")
-        self.assertRegex(s, r"ends with the (one-line )?(voice-mode )?notice")
+        self.assertRegex(s, r"give the answer, then the fix's blueprint after his reply, by the asking section")
         self.assertRegex(s, r"blueprint.*after his reply|after his reply.*blueprint")
 
     def test_S3_notice_rule_allows_answer_before_notice(self):
         r = notice_rule()
-        self.assertRegex(r, r"answer.*ends with|ends with.*answer|answer.*then the notice")
+        self.assertIn("such as an answer he asked for, that line is the whole reply", r)
 
     def test_S3_notice_rule_written_once(self):
         self.assertEqual(SKILL.lower().count("never try to detect the mode"), 1)

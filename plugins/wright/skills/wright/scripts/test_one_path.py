@@ -37,7 +37,8 @@ class OnePath(unittest.TestCase):
 
     def test_C8_answer_then_fix_blueprint_in_full(self):
         s = step(3).lower()
-        self.assertRegex(s, r"give the answer, then show the fix's blueprint in full")
+        self.assertRegex(s, r"give the answer, then the fix's blueprint after his reply")
+        self.assertRegex(s, r"blueprint shown in full, never a summary")
 
     def test_C9_working_things_out_one_path(self):
         s = step(4).lower()
