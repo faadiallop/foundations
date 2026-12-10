@@ -13,9 +13,22 @@ SKILL = (WRIGHT / "SKILL.md").read_text(encoding="utf-8")
 HEADING = "## Asking for the owner's word"
 
 
-def section():
-    m = re.search(re.escape(HEADING) + r"\n(.*?)(?=\n## |\Z)", SKILL, re.S)
+def section(text=None):
+    m = re.search(re.escape(HEADING) + r"\n(.*?)(?=\n## |\Z)", SKILL if text is None else text, re.S)
     return m.group(1) if m else ""
+
+
+def once_only(sec):
+    """C3: the notice is given once and the ban on repeating it is stated."""
+    low = sec.lower()
+    return ("give it once per conversation, never again" in low
+            and not re.search(r"repeat|again at|each step|every step", low.replace("never again", "")))
+
+
+def one_question_form(sec):
+    """C4: the whole sentence, exactly, and 'recommended one first' as one phrase."""
+    return ("**The form of a question.** Put one question in a message. Set out" in sec
+            and "recommended one first" in sec)
 
 
 def others():
@@ -52,15 +65,30 @@ class AskingRules(unittest.TestCase):
     def test_C3_notice_at_most_once_per_conversation(self):
         s = section().lower()
         self.assertRegex(s, r"once per conversation|once in a conversation")
+        self.assertTrue(once_only(section()))
+
+    def test_C3_fails_when_ban_on_repeating_is_gone(self):
+        broken = SKILL.replace("never again", "repeat it at each step")
+        self.assertNotEqual(broken, SKILL)
+        self.assertFalse(once_only(section(broken)))
 
     def test_C4_form_of_a_question(self):
         s = section().lower()
         self.assertIn("one question", s)
         self.assertRegex(s, r"two or three choices")
-        self.assertIn("recommended", s)
-        self.assertIn("first", s)
+        self.assertTrue(one_question_form(section()))
         self.assertRegex(s, r"reason in one line|one-line reason|a line")
         self.assertRegex(s, r'"yes" accepts|approval accepts')
+
+    def test_C4_fails_on_wording_that_lets_a_message_hold_more_than_one_question(self):
+        sentence = "Put one question in a message."
+        self.assertIn(sentence, SKILL)
+        for bad in ("Put one question in a message, or two if they are linked.",
+                    "Put one question in a message unless they are short.",
+                    "Put one question in a message. Put a second if short.".replace(". Put a second if short.", " at a time, or a pair.")):
+            self.assertFalse(one_question_form(section(SKILL.replace(sentence, bad))), bad)
+        self.assertFalse(one_question_form(section(SKILL.replace("recommended one first", "recommended first"))))
+        self.assertFalse(one_question_form(section(SKILL.replace("recommended one first", "first the recommended one"))))
 
     def test_C5_next_question_hangs_on_no_open_answer(self):
         s = section().lower()
