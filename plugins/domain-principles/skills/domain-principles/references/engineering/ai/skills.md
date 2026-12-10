@@ -5,7 +5,7 @@ Locked: Anthropic; Lauren Tan; Matt Pocock
 
 # Designing Claude Agent Skills
 
-Scope: skills for Claude (SKILL.md folders) and the documents a skill points to. Scale it to the skill: a small personal skill needs a sharp description and a short body, not the whole evaluation machinery. Each point ends with who holds it: two or more seats make a rule; one witness is marked; a fact about Claude's platforms or the open spec comes from that platform's own documents. Plugins that ship skills: see `plugins.md`.
+Scope: skills for Claude (SKILL.md folders) and the documents a skill points to. Scale it to the skill: a small personal skill needs a sharp description and a short body, not the whole evaluation machinery. Each point ends with who holds it: two or more seats make a rule; one witness is marked; a fact about Claude's platforms or the open spec comes from that platform's own documents. A skill is code, so the architecture and code principles (`architecture-and-code.md`) apply to it too, including one source of truth; this file holds only what is particular to skills. Plugins that ship skills: see `plugins.md`.
 
 ## Frontmatter and naming
 - Always give `name` and `description`. Reason: they are the only metadata loaded at startup and the only basis for discovery. (Anthropic, Lauren Tan)
@@ -50,7 +50,6 @@ Scope: skills for Claude (SKILL.md folders) and the documents a skill points to.
 
 ## Structure over prose
 - Point to the project's own sources of truth (types, config, scripts, READMEs, other skills by path) instead of restating them. Reason: a restatement is a copy that goes stale. (Lauren Tan, Matt Pocock)
-- Keep each meaning in one place. Reason: changing a behaviour is then a one-place edit, and duplication inflates a point's weight. (Lauren Tan, Matt Pocock)
 - When the same correction comes up a second time, encode it as a type, lint, test or script, and keep prose only for what needs judgment. Reason: nothing fails when an agent skips a sentence. (one witness: Lauren Tan)
 - When a rule is enforced by a structural check, delete the prose that restated it. Reason: the check is the source of truth. (one witness: Lauren Tan)
 - Prefer prepared scripts for deterministic work, and say whether Claude should run a script or read it. Reason: scripts are more reliable than generated code, and running one keeps its code out of context. (Anthropic, Lauren Tan)
@@ -125,6 +124,7 @@ Scope: skills for Claude (SKILL.md folders) and the documents a skill points to.
 - Merged into "Structure over prose": the old points on prepared scripts and on hooks. Dropped only `/skill-doctor` from the skill-creator point, as it was not found in the pages read on 2026-12-04; a later refresh that reads the Claude Code page in full may restore it. No other point was dropped.
 - Added from the rest of Matt Pocock's repository (its scope, invocation rules, first ADR, out-of-scope records and the docs page for writing-for-agents): the test for model invocation, one invocation across harnesses, calling skills through the Skill tool, user-invoked prerequisites, hard against soft dependencies, composing before adding a skill, changes only for observed failures, generalising from one run, and deleting retired skills. One new ruling, on calling one skill from another.
 - Anthropic's documentation pages were not fetched again; their points are carried from the fetch of 2026-11-27. Anthropic's skill-creator, Lauren Tan's and Matt Pocock's repositories were read on 2026-12-04.
+- Slimmed to what is specific to skills: the opening now says a skill is code and the architecture and code principles apply to it. Dropped "Keep each meaning in one place", which only repeats architecture and code's "one source of truth". Every other point stays.
 
 ## Sources
 1. https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices (fetched 2026-11-27)
