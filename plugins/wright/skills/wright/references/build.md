@@ -59,7 +59,7 @@ When every ticket is closed, start one reviewer: a fresh agent on the reviewer m
 > 1. For each criterion, find its test, run it, and say whether the criterion is met.
 > 2. Put two questions to each new or changed test. If the behaviour broke, would this test fail? If only the internals changed, would it still pass? A test must earn a yes to both.
 > 3. Look for what no criterion asked for, and for a criterion that seems met and is wrong.
-> 4. Where the blueprint names a mock-up, open the built screen and compare the two.
+> 4. Where the blueprint names a mock-up, open the built screen and compare the two; where it names a prototype, compare the built architecture with it.
 >
 > A finding counts only with the command that shows it. Report each finding as: the criterion or rule, what is wrong, the command, its output, and the answer you recommend (retry the ticket, change it, or drop it). If there is none, say "No findings", and give for each criterion the command that shows it met.
 
