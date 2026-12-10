@@ -18,12 +18,13 @@ def section(text=None):
     return m.group(1) if m else ""
 
 
+ONCE_SENTENCE = "Give it once per conversation, never again, and never try to detect the mode he is in."
+
+
 def once_only(sec):
-    """C3: the notice is given once and the ban on repeating it is stated."""
+    """C3: the notice rule's sentence about once per conversation, exactly as written."""
     m = re.search(r"\*\*The voice-mode notice\.\*\*(.*?)(?=\n- \*\*|\Z)", sec, re.S)
-    low = m.group(1).lower() if m else ""
-    return ("give it once per conversation, never again" in low
-            and not re.search(r"repeat|again at|each step|every step", low.replace("never again", "")))
+    return bool(m) and ONCE_SENTENCE in m.group(1)
 
 
 def one_question_form(sec):
@@ -72,6 +73,13 @@ class AskingRules(unittest.TestCase):
         broken = SKILL.replace("never again", "repeat it at each step")
         self.assertNotEqual(broken, SKILL)
         self.assertFalse(once_only(section(broken)))
+
+    def test_C3_fails_on_any_clause_added_to_the_once_sentence(self):
+        self.assertIn(ONCE_SENTENCE, SKILL)
+        for bad in ("Give it once per conversation, except at the bench, never again, and never try to detect the mode he is in.",
+                    "Give it once per conversation, never again, and never try to detect the mode he is in, unless he asks.",
+                    "Give it once per conversation unless the step changes, never again, and never try to detect the mode he is in."):
+            self.assertFalse(once_only(section(SKILL.replace(ONCE_SENTENCE, bad))), bad)
 
     def test_C4_form_of_a_question(self):
         s = section().lower()
