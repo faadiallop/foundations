@@ -13,7 +13,7 @@ Work from what exists, not from what an earlier session meant to do: read the re
 
 1. **He asks what is on the bench.** Go to The bench, below.
 2. **The repo has open tickets and he brings no new task.** A build was under way. Read `references/build.md` and carry on.
-3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, show him the fix as one ticket in full, never a summary, for his one word. On his yes, file it unchanged and read `references/build.md`.
+3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, show him the fix as one ticket in full, never a summary, and say whether you would build it. One word from him decides. On his yes, file it unchanged and read `references/build.md`.
 4. **A change that needs his decisions.** Read `references/design.md`. When every decision is settled, read `references/blueprint.md`. When its tickets are filed, read `references/build.md`.
 5. **A change that needs none.** Show him one ticket in full for his one word. On his yes, file it unchanged and read `references/build.md`.
 
