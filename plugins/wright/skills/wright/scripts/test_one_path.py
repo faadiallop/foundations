@@ -48,7 +48,7 @@ class OnePath(unittest.TestCase):
         self.assertRegex(DESIGN.lower(), r"whether everything is settled")
 
     def test_C10_after_yes_blueprint_without_asking_or_end_filing_nothing(self):
-        close = DESIGN.split("5. **Close.**")[1].lower()
+        close = DESIGN.split("**Close.**")[1].lower()
         self.assertRegex(close, r"blueprint.md")
         self.assertIn("without asking first", close)
         self.assertRegex(close, r"call for no change|calls? for none|no change")

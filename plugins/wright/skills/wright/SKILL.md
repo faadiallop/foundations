@@ -59,4 +59,4 @@ The bench is everything that waits on the owner, in all his repos or the ones he
 - open issues labelled `wright-bench`: failed tickets and the reviewer's findings (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
 - open pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to Wright or to `foundations`, a change to CI files or dependencies, whatever a repo's own rules keep for him, and his papers and chapters.
 
-List it by repo, an item to a line or two: what it is, why it waits on him, and the answer you recommend, put as the section above sets out. For a failed ticket or a finding, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. Name any repo you could not read.
+Group it by repo and put one item in a message, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason, and the answer you recommend goes first. For a failed ticket or a finding, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. Name any repo you could not read.
