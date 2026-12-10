@@ -20,7 +20,8 @@ def section(text=None):
 
 def once_only(sec):
     """C3: the notice is given once and the ban on repeating it is stated."""
-    low = sec.lower()
+    m = re.search(r"\*\*The voice-mode notice\.\*\*(.*?)(?=\n- \*\*|\Z)", sec, re.S)
+    low = m.group(1).lower() if m else ""
     return ("give it once per conversation, never again" in low
             and not re.search(r"repeat|again at|each step|every step", low.replace("never again", "")))
 
