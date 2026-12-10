@@ -1,7 +1,7 @@
 ---
 description: "An ordinary question is answered briefly and plainly, with only the entry point loaded and no rule reference opened"
 tags: [routing, plain]
-plugins: ["../../plugins/thought-and-word", "../../plugins/domain-principles", "../../plugins/auto-research-writer"]
+plugins: ["../../plugins/thought-and-word", "../../plugins/domain-principles", "../../plugins/auto-research-writer", "../../plugins/wright"]
 max_turns: 10
 allowed_tools: [Skill]
 runs: 2

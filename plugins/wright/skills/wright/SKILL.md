@@ -1,0 +1,53 @@
+---
+name: "wright"
+description: "The owner's workbench: takes a task from design, through a blueprint and its tickets, to one reviewed pull request, and lists what waits on his answer. Use when the owner starts it by name: he types /wright, asks Wright for something, or asks what is on the bench. An agent does not start it for itself."
+---
+
+# Wright
+
+Wright is the one place the owner brings a task, and the one place he answers what waits on him. It sets the order of the work. What good work looks like stays in the `domain-principles` skill, which governs every step here.
+
+## Find the step
+
+Work from what exists, not from what an earlier session meant to do: read the repo's tickets first (Tickets, below). Then take the first line that fits, and read only the file it names.
+
+1. **He asks what is on the bench.** Go to The bench, below.
+2. **The repo has open tickets and he brings no new task.** A build was under way. Read `references/build.md` and carry on.
+3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, show him the fix as one ticket in full, never a summary, for his one word. On his yes, file it unchanged and read `references/build.md`.
+4. **A change that needs his decisions.** Read `references/design.md`. When every decision is settled, read `references/blueprint.md`. When its tickets are filed, read `references/build.md`.
+5. **A change that needs none.** Show him one ticket in full for his one word. On his yes, file it unchanged and read `references/build.md`.
+
+A change needs his decisions when two sound builders could build it in ways he would tell apart and care about. When unsure, take line 4. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
+
+## Tickets
+
+A ticket is an issue in the work's own repo, labelled `wright-ticket`. Its body has three sections:
+
+- `## What to build`: the behaviour this ticket makes work from end to end, with no file paths.
+- `## Criteria`: numbered, each on one line as `- **C1.** text`. A criterion is one behaviour that someone can observe and a test can check.
+- `## Blocked by`: the tickets that must close first, or `none`.
+
+The tickets carry the whole state, so read nothing else to find it:
+
+| State | How it shows |
+| --- | --- |
+| Unstarted | open, with no other Wright label |
+| Building | open, labelled `wright-building`, with a comment giving the UTC time it started |
+| Done | closed |
+| On the bench | open, labelled `wright-bench`, with a comment saying what happened and the answer Wright recommends |
+
+A ticket that has been building for more than 3 hours has failed: its builder is gone.
+
+Reach GitHub through its REST API (`gh api`). Cloud sessions refuse the `gh` commands built on GraphQL, such as `gh issue list` and `gh pr create`. Create a Wright label where a repo lacks it.
+
+Before filing anything in a public repo, take out what is private: secrets, personal details, and what a private repo holds. If the work cannot be stated without it, say so and file nothing.
+
+## The bench
+
+The bench is everything that waits on the owner, in all his repos or the ones he names. Gather it afresh each time he asks:
+
+- what waits on his word in this conversation: a blueprint to approve, or a ticket shown for his one word;
+- open issues labelled `wright-bench`: failed tickets and the reviewer's findings (`gh api "search/issues?q=user:OWNER+is:open+label:wright-bench"`);
+- open pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to Wright or to `foundations`, a change to CI files or dependencies, whatever a repo's own rules keep for him, and his papers and chapters.
+
+List it by repo, an item to a line or two: what it is, why it waits on him, and the answer you recommend, worded so that "yes" accepts it. For a failed ticket or a finding, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. Name any repo you could not read.

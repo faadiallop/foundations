@@ -19,6 +19,11 @@
       "name": "thought-and-word",
       "source": "./plugins/thought-and-word",
       "description": "Standing rules for thought and word, founded on Scripture: presupposition, witness, plainness, economy and chiasm, with an index that gives each in working form."
+    },
+    {
+      "name": "wright",
+      "source": "./plugins/wright",
+      "description": "The owner's workbench: one skill that takes a task from design, through a blueprint and its tickets, to one reviewed pull request, and lists what waits on the owner's answer. Only the owner starts it."
     }
   ],
   "renames": {
