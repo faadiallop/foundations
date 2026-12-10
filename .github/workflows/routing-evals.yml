@@ -1,6 +1,6 @@
-# Runs the routing tests in evals/ after a merge to main changes what they test
-# (a skill, a hook, a plugin manifest or the tests themselves), and when the owner
-# starts it by hand.
+# Runs the routing tests in evals/ when the owner starts it by hand, on main.
+# Wright's reviewer runs them before the pull request, so a merge to main does not
+# start them again.
 #
 # These are model calls on the owner's Claude subscription, about $1.50 of usage a
 # run, capped below. They need the secret CLAUDE_CODE_OAUTH_TOKEN, made with
@@ -11,9 +11,9 @@
 # Why not on pull requests: the token is a secret, and a pull request's skills are
 # untrusted text. Least privilege in the pipeline keeps the two apart (OWASP,
 # poisoned pipeline execution, CICD-SEC-4; domain-principles security file), and
-# GitHub now blocks pull_request_target in public repositories by default. So the
-# evals run on what is already merged. A routing fault is caught just after its
-# merge, and a revert undoes it.
+# GitHub now blocks pull_request_target in public repositories by default. So this
+# workflow runs only by hand, on main; Wright's reviewer runs the evals before the
+# pull request.
 #
 # Even on main, the files are checked before any of them is loaded:
 # - main's content check reads them, as data, first. That check allows a plugin no hook
@@ -34,14 +34,6 @@
 name: Routing evals
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "plugins/**/SKILL.md"
-      - "plugins/**/hooks/**"
-      - "plugins/**/.claude-plugin/plugin.json"
-      - "evals/**"
-      - ".github/workflows/routing-evals.yml"
   workflow_dispatch:
 
 permissions:
@@ -58,7 +50,7 @@ jobs:
     timeout-minutes: 20
     environment: evals
     steps:
-      # main after a merge; the chosen branch for a manual run.
+      # The branch chosen for the manual run; only main may use the evals environment.
       - name: Get the trusted checks
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
