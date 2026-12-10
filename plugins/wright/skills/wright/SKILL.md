@@ -47,7 +47,7 @@ Before filing anything in a public repo, take out what is private: secrets, pers
 The bench is everything that waits on the owner, in all his repos or the ones he names. Gather it afresh each time he asks:
 
 - what waits on his word in this conversation: a blueprint to approve, or a ticket shown for his one word;
-- open issues labelled `wright-bench`: failed tickets and the reviewer's findings (`gh api "search/issues?q=user:OWNER+is:open+label:wright-bench"`);
+- open issues labelled `wright-bench`: failed tickets and the reviewer's findings (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
 - open pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to Wright or to `foundations`, a change to CI files or dependencies, whatever a repo's own rules keep for him, and his papers and chapters.
 
 List it by repo, an item to a line or two: what it is, why it waits on him, and the answer you recommend, worded so that "yes" accepts it. For a failed ticket or a finding, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. Name any repo you could not read.
