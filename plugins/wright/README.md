@@ -16,7 +16,7 @@ A task that ends in an answer gets its answer. A change goes down this line:
 2. **Mock-ups or prototypes.** Only after the decisions are settled, Wright shows three competing versions, by step 9 of the domain principles: mock-ups where the work has a screen, prototypes where it makes an architecture decision with no precedent. The owner picks one. Where there is neither, this step is left out.
 3. **Blueprint.** What and why, the decisions, the numbered criteria, where each is tested, and the slices. The owner approves it once.
 4. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. A script checks that every criterion is in a ticket, in the words the owner approved, with its "tested through" line, and that a picked version's `Pick:` line reaches a ticket.
-5. **Build.** Wright leads. A fresh builder builds each ticket, test first. Wright checks the work and merges it into the blueprint's branch.
+5. **Build.** Wright leads. One builder builds each ticket, test first, and mends its own work. Wright accepts the work on the builder's report, runs no test itself, and merges it into the blueprint's branch.
 6. **Review.** One fresh reviewer, who built none of it, checks the whole branch against every criterion.
 7. **Pull request.** One for each blueprint.
 
