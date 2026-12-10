@@ -42,6 +42,15 @@ Reach GitHub through its REST API (`gh api`). Cloud sessions refuse the `gh` com
 
 Before filing anything in a public repo, take out what is private: secrets, personal details, and what a private repo holds. If the work cannot be stated without it, say so and file nothing.
 
+## Asking for the owner's word
+
+Every step that waits on his word follows this section: a question in design, a blueprint, a ticket shown for his one word, the bench.
+
+- **The voice-mode notice.** The first time in a conversation that you would wait on his word, your whole reply is one line telling him to switch to voice mode. It holds no question and no item. Give it once per conversation, never again, and never try to detect the mode he is in.
+- **After the notice.** Wait for his reply. Whatever mode he replies in, voice or typed, carry on with the step you were on.
+- **The form of a question.** Put one question in a message. Set out two or three choices with the recommended one first, and give the reason in one line. Word it so that his approval accepts the recommendation: "yes" takes the first choice. The next question is one that hangs on no answer still open.
+- **Facts and decisions.** Facts are yours to find: look up whatever can be looked up. Decisions are his: bring him only those.
+
 ## The bench
 
 The bench is everything that waits on the owner, in all his repos or the ones he names. Gather it afresh each time he asks:
@@ -50,4 +59,4 @@ The bench is everything that waits on the owner, in all his repos or the ones he
 - open issues labelled `wright-bench`: failed tickets and the reviewer's findings (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
 - open pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to Wright or to `foundations`, a change to CI files or dependencies, whatever a repo's own rules keep for him, and his papers and chapters.
 
-List it by repo, an item to a line or two: what it is, why it waits on him, and the answer you recommend, worded so that "yes" accepts it. For a failed ticket or a finding, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. Name any repo you could not read.
+List it by repo, an item to a line or two: what it is, why it waits on him, and the answer you recommend, put as the section above sets out. For a failed ticket or a finding, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. Name any repo you could not read.
