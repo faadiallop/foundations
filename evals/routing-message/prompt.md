@@ -1,7 +1,7 @@
 ---
 description: "A request for a short message loads the entry point, and is written straight through"
 tags: [routing, writing]
-plugins: ["../../plugins/thought-and-word", "../../plugins/domain-principles", "../../plugins/auto-research-writer"]
+plugins: ["../../plugins/thought-and-word", "../../plugins/domain-principles", "../../plugins/auto-research-writer", "../../plugins/wright"]
 max_turns: 10
 allowed_tools: [Skill]
 runs: 2

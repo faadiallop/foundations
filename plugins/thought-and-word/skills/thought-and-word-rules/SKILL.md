@@ -19,6 +19,7 @@ These rules are always on. Load this skill first for every task, then load the s
 | --- | --- | --- |
 | Research papers for the owner's research library: a scheduled run, a direction or starting paper he gives, or how the library stands. He reviews these papers in their pull requests, not in dialogue | `auto-research-writer` | `plugins/auto-research-writer/skills/auto-research-writer/` |
 | Making, planning or reviewing a change: code, config, infrastructure, an interface, documentation or AI work; a piece of writing worked out in dialogue; a question of theology | `domain-principles` | `plugins/domain-principles/skills/domain-principles/` |
+| The owner starts Wright by name: he types `/wright`, asks Wright for something, or asks what is on the bench | `wright` | `plugins/wright/skills/wright/` |
 
 - Load every skill that fits. Work may fit both rows, as a research paper or documentation does, or neither: an ordinary answer needs only the rules below.
 - The rules below still govern that work: every claim made in it and every word written.

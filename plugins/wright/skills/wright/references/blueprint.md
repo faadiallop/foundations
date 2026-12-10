@@ -1,0 +1,29 @@
+# Blueprint
+
+Write down what the design settled, get the owner's one approval, then cut the tickets. Ask nothing new here: if a decision is missing, go back to `references/design.md` for it.
+
+## Write it
+
+One document, in this order:
+
+1. `## What and why`: the problem and the change, as the one who will use it sees them.
+2. `## Decisions`: each decision from the design, with its reason in a line, and the mock-up he picked where there is one.
+3. `## Criteria`: numbered from C1, each on one line as `- **C1.** text`. A criterion is one behaviour that someone can observe and a test can check, worded so that a builder who reads nothing else knows when it is met.
+4. `## Where each criterion is tested`: for each criterion, the boundary where a test will observe it, such as a command, a page, a public function or a check. Take the highest boundary that serves, and one the repo already tests at where there is one. Name the boundary, never a file path, since paths go stale.
+5. `## Slices`, at the foot: the tickets to cut and what blocks what, a line each as `- T1: title (C1, C2). Blocked by: none`.
+
+A slice is a thin cut through every layer the change touches: when it is done, something works from end to end and can be checked by itself. Size each slice for one fresh context: a builder who starts with nothing but the ticket finishes it. A slice is blocked only by slices that truly gate it. Every slice carries at least one criterion; work that only prepares the ground rides with the first slice that needs it.
+
+## Get his approval
+
+Show him the whole blueprint, never a summary, and say whether you would approve it. He approves it once. Change it as he asks until he does.
+
+## File it and cut the tickets
+
+After his yes, ask nothing more:
+
+1. **Draft.** In a new folder outside the repo, write the blueprint to a file, and each slice to its own file as a ticket: `T1.md`, `T2.md` and so on, in the form the skill's Tickets section gives, with `- T1` or `- none` under its "Blocked by". Copy each criterion into its ticket word for word: the builder reads only the ticket, and he approved only these words.
+2. **Check.** Run `python3 -I <skill folder>/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`, and mend the drafts until it prints "ok". It fails a criterion that is in no ticket or has been reworded, a ticket with no criterion, and tickets that wait on each other in a ring.
+3. **File the blueprint** as an issue labelled `wright-blueprint`.
+4. **File the tickets** as issues labelled `wright-ticket`, blockers first, so that each names its blockers by issue number. Start each body with the line `Blueprint: #N`.
+5. **Link them.** Comment on the blueprint's issue with the list of its tickets. Then read `references/build.md`.

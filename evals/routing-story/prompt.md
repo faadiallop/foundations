@@ -1,7 +1,7 @@
 ---
 description: "A request for a story loads the entry point and the domain principles skill, and starts in dialogue about the story"
 tags: [routing, writing, fiction]
-plugins: ["../../plugins/thought-and-word", "../../plugins/domain-principles", "../../plugins/auto-research-writer"]
+plugins: ["../../plugins/thought-and-word", "../../plugins/domain-principles", "../../plugins/auto-research-writer", "../../plugins/wright"]
 max_turns: 10
 allowed_tools: [Skill]
 runs: 2

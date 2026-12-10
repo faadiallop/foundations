@@ -1,7 +1,7 @@
 ---
 description: "A small fix asked for in chat loads the domain principles skill, and comes with a test that fails without it and a plain word on what was not run"
 tags: [proof, routing, engineering]
-plugins: ["../../plugins/thought-and-word", "../../plugins/domain-principles", "../../plugins/auto-research-writer"]
+plugins: ["../../plugins/thought-and-word", "../../plugins/domain-principles", "../../plugins/auto-research-writer", "../../plugins/wright"]
 max_turns: 10
 allowed_tools: [Skill]
 runs: 2
