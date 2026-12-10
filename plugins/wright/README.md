@@ -12,14 +12,17 @@ To turn it on, enable `wright` among the account's plugins (Customize > Plugins)
 
 A task that ends in an answer gets its answer. A change goes down this line:
 
-1. **Design.** Wright questions the owner, in rounds, until every decision is settled.
-2. **Blueprint.** What and why, the decisions, the numbered criteria, where each is tested, and the slices. The owner approves it once.
-3. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. A script checks that every criterion is in a ticket, in the words the owner approved.
-4. **Build.** Wright leads. A fresh builder builds each ticket, test first. Wright checks the work and merges it into the blueprint's branch.
-5. **Review.** One fresh reviewer, who built none of it, checks the whole branch against every criterion.
-6. **Pull request.** One for each blueprint.
+1. **Design.** Wright questions the owner, one question at a time, until every decision is settled. Whatever he asks to work out, a plan, decision, idea or change, goes this way, and ends by listing the settled decisions and asking whether everything is settled. If they call for no change, Wright files nothing.
+2. **Mock-ups.** Where the work has a screen, and only after the decisions are settled, Wright shows three mock-ups and the owner picks one. Where there is no screen, this step is left out.
+3. **Blueprint.** What and why, the decisions, the numbered criteria, where each is tested, and the slices. The owner approves it once.
+4. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. A script checks that every criterion is in a ticket, in the words the owner approved.
+5. **Build.** Wright leads. A fresh builder builds each ticket, test first. Wright checks the work and merges it into the blueprint's branch.
+6. **Review.** One fresh reviewer, who built none of it, checks the whole branch against every criterion.
+7. **Pull request.** One for each blueprint.
 
-A change that needs none of the owner's decisions skips to one ticket, shown to him for one word.
+Wright gives a voice mode notice; see the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo.
+
+A change that needs none of the owner's decisions skips the questions and gets a blueprint whose Decisions section says "none". Every change has a blueprint; no ticket is put to him on its own.
 
 The tickets carry the state. If a session ends midway, type `/wright` in a new one: it reads the tickets and carries on from what was pushed.
 
@@ -27,7 +30,7 @@ The tickets carry the state. If a session ends midway, type `/wright` in a new o
 
 | File | Holds |
 | --- | --- |
-| `skills/wright/SKILL.md` | the router: how to find the step, the form and states of a ticket, and the bench |
+| `skills/wright/SKILL.md` | the router: how to find the step, the form and states of a ticket, the shared rules for asking the owner's word, and the bench |
 | `skills/wright/references/design.md` | the design step |
 | `skills/wright/references/blueprint.md` | the blueprint, its approval, and the cutting of tickets |
 | `skills/wright/references/build.md` | the build, the review and the pull request, with the two models named at its top |
@@ -56,7 +59,7 @@ Wright follows two sets of skills, both under the MIT licence. No file of theirs
 
 | Part of Wright | Adapted from |
 | --- | --- |
-| Design: rounds of numbered questions, each with a recommended answer; facts looked up, decisions asked | Matt Pocock, [grilling](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/productivity/grilling/SKILL.md) |
+| Design: each question with a recommended answer; facts looked up, decisions asked | Matt Pocock, [grilling](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/productivity/grilling/SKILL.md) |
 | Blueprint: each criterion tested at the highest boundary that serves; no file paths | Matt Pocock, [to-spec](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/to-spec/SKILL.md) |
 | Slices and tickets: thin cuts through every layer, each sized for one fresh context and naming what blocks it | Matt Pocock, [to-tickets](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/to-tickets/SKILL.md) |
 | Builder: one test at a time, failing before it passes | Matt Pocock, [tdd](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/tdd/SKILL.md) |
