@@ -15,6 +15,12 @@ What it holds the drafts to:
   - a ticket has at least one criterion, none that the blueprint lacks, and
     each in the blueprint's own words, since the builder reads only the ticket
     and the owner approved only the blueprint;
+  - the blueprint's "## Where each criterion is tested" section has a line
+    "- C1: tested through <what>" for every criterion, one line a criterion;
+  - a ticket's "## Tested through" section has, for each of its criteria,
+    the blueprint's line for it, word for word;
+  - where the blueprint's "## Decisions" section has a line "Pick: <link>",
+    some ticket has that same line;
   - a ticket says what to build and what blocks it, names only tickets that
     are among the drafts, and waits on itself neither directly nor in a ring.
 """
@@ -27,6 +33,8 @@ HEADING = re.compile(r"^##\s+(.+?)\s*$")
 CRITERION = re.compile(r"^\s*[-*]\s+\*\*(C[1-9]\d*)\.\*\*\s+(\S.*?)\s*$")
 TICKET_NAME = re.compile(r"^T[1-9]\d*$")
 TICKET_REF = re.compile(r"\bT[1-9]\d*\b")
+TESTED = re.compile(r"^\s*[-*]\s+(C[1-9]\d*):\s+(tested through\s+\S.*?)\s*$")
+PICK = re.compile(r"^\s*(Pick:\s+\S.*?)\s*$")
 NONE = re.compile(r"\bnone\b", re.I)
 SHOWN = 60  # as much of an unreadable line as it takes to find it in the draft
 
@@ -66,6 +74,21 @@ def criteria(text, where):
     if not found and not faults:
         faults.append("%s: no criteria" % where)
     return found, faults
+
+
+def tested_lines(text, title):
+    """{criterion id: its "tested through" line, spacing evened} from a section."""
+    found = {}
+    for line in section(text, title) or []:
+        match = TESTED.match(line)
+        if match:
+            found[match.group(1)] = "%s: %s" % (match.group(1), " ".join(match.group(2).split()))
+    return found
+
+
+def pick_lines(text):
+    """The "Pick: <link>" lines of a file, spacing evened."""
+    return {" ".join(m.group(1).split()) for m in map(PICK.match, text.split("\n")) if m}
 
 
 def blueprint_faults(wanted):
@@ -117,6 +140,12 @@ def check(blueprint, tickets):
     """Faults in the drafts, as lines of text. blueprint is its text; tickets is {name: text}."""
     wanted, faults = criteria(blueprint, "blueprint")
     faults += blueprint_faults(wanted)
+    tested = tested_lines(blueprint, "Where each criterion is tested")
+    for cid in sorted(wanted, key=lambda c: int(c[1:])):
+        if cid not in tested:
+            faults.append('blueprint: %s has no "tested through" line; write "- %s: tested through <what>"' % (cid, cid))
+    picks = pick_lines("\n".join(section(blueprint, "Decisions") or []))
+    carried = set()
     covered, waits = set(), {}
     for name in sorted(tickets, key=lambda n: (len(n), n)):
         text = tickets[name]
@@ -133,10 +162,21 @@ def check(blueprint, tickets):
                 faults.append("%s: %s is not in the blueprint's words; copy it unchanged" % (name, cid))
             else:
                 covered.add(cid)
+        have = tested_lines(text, "Tested through")
+        for cid in sorted(cited, key=lambda c: int(c[1:])):
+            if cid not in tested:
+                continue  # the blueprint's own fault is reported above
+            if cid not in have:
+                faults.append('%s: %s lacks its "tested through" line' % (name, cid))
+            elif have[cid] != tested[cid]:
+                faults.append('%s: %s\'s "tested through" line is not in the blueprint\'s words; copy it unchanged' % (name, cid))
+        carried |= pick_lines(text)
         waits[name], bad = blockers(text, name)
         faults += bad
         for other in sorted(waits[name] - set(tickets)):
             faults.append("%s: blocked by %s, which is not among the drafts" % (name, other))
+    for pick in sorted(picks - carried):
+        faults.append("no ticket carries the blueprint's Pick line: %s" % pick)
     for cid in sorted(set(wanted) - covered, key=lambda c: int(c[1:])):
         faults.append("%s is in no ticket" % cid)
     found = ring(waits)

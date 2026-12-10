@@ -21,10 +21,11 @@ A change needs his decisions when it could be built more than one way and he wou
 
 ## Tickets
 
-A ticket is an issue in the work's own repo, labelled `wright-ticket`. Its body has three sections:
+A ticket is an issue in the work's own repo, labelled `wright-ticket`. Its body has these sections:
 
 - `## What to build`: the behaviour this ticket makes work from end to end, with no file paths.
 - `## Criteria`: numbered, each on one line as `- **C1.** text`. A criterion is one behaviour that someone can observe and a test can check.
+- `## Tested through`: the blueprint's line for each of its criteria, word for word, as `- C1: tested through <what>`. Where the owner picked a mock-up or prototype and this ticket builds the screen or the architecture, the ticket also carries the blueprint's `Pick: <link>` line.
 - `## Blocked by`: the tickets that must close first, or `none`.
 
 The tickets carry the whole state, so read nothing else to find it:
