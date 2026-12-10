@@ -13,7 +13,7 @@ Work from what exists, not from what an earlier session meant to do: read the re
 
 1. **He asks what is on the bench.** Go to The bench, below.
 2. **The repo has open tickets and he brings no new task.** A build was under way. Read `references/build.md` and carry on.
-3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer; the fix's blueprint waits for his reply only where the asking section still owes him its one line, and otherwise follows the answer in the same reply. A fix that needs none of his decisions gets its blueprint shown in full, never a summary, with its Decisions section saying "none", by `references/blueprint.md`. A fix that needs his decisions goes through the design questions first (line 4), then the mock-ups if it has a screen, then its blueprint, like any other change.
+3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer; the fix's blueprint follows the answer in the same reply. A fix that needs none of his decisions gets its blueprint shown in full, never a summary, with its Decisions section saying "none", by `references/blueprint.md`. A fix that needs his decisions goes through the design questions first (line 4), then the mock-ups if it has a screen, then its blueprint, like any other change.
 4. **A change that needs his decisions, or he asks to work out a plan, decision, idea or change,** in any words, such as "let's design" or "let's figure out". Read `references/design.md`. It closes by listing the settled decisions and asking whether everything is settled; on his yes it sends you on, or ends.
 5. **A change that needs none of his decisions.** Ask no questions. Write its blueprint, whose Decisions section says "none", and read `references/blueprint.md`. No ticket is put to him on its own.
 
@@ -46,8 +46,8 @@ Before filing anything in a public repo, take out what is private: secrets, pers
 
 Every step that waits on his word follows this section: a question in design, a blueprint, the bench.
 
-- **The voice-mode notice.** The first time in a conversation that you would wait for his answer, end your reply with one line telling him to switch to voice mode. If the reply has nothing else to give him, such as an answer he asked for, that line is the whole reply. It holds no question and no item. Give it once per conversation, never again, and never try to detect the mode he is in.
-- **After the notice.** Wait for his reply. Whatever mode he replies in, voice or typed, carry on with the step you were on.
+- **The voice-mode notice.** The first time in a conversation that you would wait for his answer, your reply includes one line telling him to switch to voice mode, and goes on with the step in the same reply (the first question, the blueprint, or the first bench item). Give it once per conversation, never again, and never try to detect the mode he is in.
+- **After the notice.** Whatever mode he replies in, voice or typed, carry on with the step you were on.
 - **The form of a question.** Put one question in a message. Set out two or three choices with the recommended one first, and give the reason in one line. Word it so that his approval accepts the recommendation: "yes" takes the first choice. The next question is one that hangs on no answer still open.
 - **Facts and decisions.** Facts are yours to find: look up whatever can be looked up. Decisions are his: bring him only those.
 
