@@ -1,6 +1,6 @@
 ---
 name: "wright"
-description: "The owner's workbench: takes a task from design, through a blueprint and its tickets, to one reviewed pull request, and lists what waits on his answer. Use when the owner starts it by name: he types /wright, asks Wright for something, or asks what is on the bench. An agent does not start it for itself."
+description: "The owner's workbench: takes a task from design, through a blueprint and its tickets, to one reviewed pull request, and lists what waits on his answer. Use when the owner addresses it by name, with a question or a task: he types /wright, opens a request with Wright's name, asks Wright for something, or asks what is on the bench. An agent does not start it for itself."
 ---
 
 # Wright

@@ -44,6 +44,7 @@
   "wright/answer": {
    "request": "Wright, is it right to baptise infants? Give me a short answer.",
    "graders": [
+    "skill:wright",
     "noread:skills/wright/references/blueprint.md",
     "read:skills/domain-principles/references/theology.md"
    ]
@@ -64,8 +65,9 @@
    ]
   },
   "wright/answer-and-fix": {
-   "request": "Wright, what does this return for an empty list?\n\n    def average_price(prices):\n        return sum(prices) / len(prices)",
+   "request": "Wright, what does add(2, 3) return here?\n\n    def add(a, b):\n        return a - b",
    "graders": [
+    "skill:wright",
     "read:skills/wright/references/blueprint.md"
    ]
   },

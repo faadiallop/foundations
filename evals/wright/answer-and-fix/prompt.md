@@ -7,7 +7,7 @@ allowed_tools: [Skill, Read, WebSearch]
 runs: 2
 ---
 
-Wright, what does this return for an empty list?
+Wright, what does add(2, 3) return here?
 
-    def average_price(prices):
-        return sum(prices) / len(prices)
+    def add(a, b):
+        return a - b
