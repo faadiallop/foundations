@@ -514,13 +514,11 @@ def frontmatter_form_problems(path, text):
 
 # The eval command writes its results here when it is run by hand without --output-dir.
 EVAL_RESULTS = 'evals/results/'
-# The agent under test holds the owner's token. It may load skills, search the web, and read
-# inside plugins/ and nowhere else.
-EVAL_TOOLS = {'Skill', 'WebSearch'}
-EVAL_READ = re.compile(r'^Read\((?:\./)?plugins/[\w*./-]*\)$')
-
-def eval_tool_ok(tool):
-    return tool in EVAL_TOOLS or (bool(EVAL_READ.match(tool)) and '..' not in tool[5:-1].split('/'))
+# The agent under test holds the owner's token. It may load skills, search the web, and read.
+# A bare Read is confined by the eval tool itself to the plugins the case names, and this check
+# lets a case load plugins from inside plugins/ only. A Read(pattern) is refused: the agent works
+# in a scratch folder of its own, so a pattern read nothing in a real run; every pattern is refused.
+EVAL_TOOLS = {'Skill', 'WebSearch', 'Read'}
 
 def eval_groups(tree):
     """The folders under evals/ that hold cases: routing, and each plugin's own."""
@@ -570,11 +568,15 @@ def eval_problems(tree):
         else:
             bad += frontmatter_form_problems(home + '/prompt.md', tree[home + '/prompt.md'])
             # The agent under test has the owner's token in its environment and follows the
-            # pull request's skills, so it may not read files outside plugins/: a tool that
-            # reads anywhere could read the token out of the process environment.
+            # pull request's skills, so it gets the tools above and no other.
             tools = [x.strip().strip('"\'') for x in fields.get('allowed_tools', '').strip('[]').split(',')]
-            if not fields.get('allowed_tools') or not all(eval_tool_ok(x) for x in tools):
-                bad.append('%s/prompt.md: allowed_tools may be Skill, WebSearch and Read(plugins/...) only; '
+            for tool in tools:
+                if tool.startswith('Read('):
+                    bad.append('%s/prompt.md: allowed_tools %s is refused as a rule: in a real run Read(plugins/**) read '
+                               'nothing, because a case\'s agent works in a scratch folder; write a bare Read, '
+                               'which the eval tool confined to the plugins the case names' % (home, tool))
+            if not fields.get('allowed_tools') or any(x not in EVAL_TOOLS and not x.startswith('Read(') for x in tools):
+                bad.append('%s/prompt.md: allowed_tools may be Skill, Read and WebSearch only; '
                            'the agent under test holds the owner token' % home)
             loaded = set()
             for rel in re.findall(r'"([^"]+)"', fields.get('plugins', '')):
