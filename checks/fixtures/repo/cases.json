@@ -1381,21 +1381,21 @@
   "set": {
    "plugins/sample/skills/sample/scripts/test_prose.py": "import pathlib\nS = pathlib.Path('plugins/sample/skills/sample/SKILL.md').read_text()\n"
   },
-  "expect": "reads a skill's prose"
+  "expect": "reads a skill's prose or the repo's instructions"
  },
  {
   "name": "a test that reads a skill's reference files by a glob",
   "set": {
    "plugins/sample/skills/sample/scripts/test_refs.py": "import pathlib\nfor p in pathlib.Path('x').rglob('*.md'):\n    p.read_text()\n"
   },
-  "expect": "reads a skill's prose"
+  "expect": "reads a skill's prose or the repo's instructions"
  },
  {
   "name": "a test that reads a skill's references folder",
   "set": {
    "plugins/sample/skills/sample/scripts/test_refs2.py": "import pathlib\nR = pathlib.Path('x') / 'references' / 'a.txt'\n"
   },
-  "expect": "reads a skill's prose"
+  "expect": "reads a skill's prose or the repo's instructions"
  },
  {
   "name": "a test of a script that reads no skill prose",
@@ -1433,5 +1433,26 @@
    ]
   },
   "expect": "allowed_tools may be"
+ },
+ {
+  "name": "a test that reads CLAUDE.md",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_claude.py": "import pathlib\nS = pathlib.Path('CLAUDE.md').read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a README.md",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_readme.py": "import pathlib\nS = (pathlib.Path('x') / 'README.md').read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a blueprint.md from a fixtures folder as sample input",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_sample.py": "import pathlib\nS = pathlib.Path('fixtures/blueprint.md').read_text()\n"
+  },
+  "expect": null
  }
 ]

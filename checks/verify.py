@@ -604,12 +604,12 @@ def eval_problems(tree):
 # --- content: tests that read a skill's prose --------------------------------
 
 TEST_FILE = re.compile(r'(^|/)test_[^/]*\.py$')
-READS_PROSE = re.compile(r'SKILL\.md|["\'/]references["\'/]|r?glob\(\s*["\'][^"\']*\.md')
+READS_PROSE = re.compile(r'SKILL\.md|CLAUDE\.md|README\.md|["\'/]references["\'/]|r?glob\(\s*["\'][^"\']*\.md')
 
 def prose_test_problems(tree):
     """A test that reads a skill's prose cannot say what the prose means, and breaks when the
     wording changes. The reviewer reads the prose; a test checks a script."""
-    return ["%s:%d: a test that reads a skill's prose (SKILL.md or references); test the script and leave the prose to the reviewer"
+    return ["%s:%d: a test that reads a skill's prose or the repo's instructions (SKILL.md, references, CLAUDE.md, README.md); test the script and leave the prose to the reviewer"
             % (p, i) for p in sorted(tree) if TEST_FILE.search(p)
             for i, line in enumerate(tree[p].split('\n'), 1) if READS_PROSE.search(line)]
 
