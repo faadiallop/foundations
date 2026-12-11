@@ -6,6 +6,10 @@ Every change gets a blueprint. Write down what the design settled, get the owner
 
 After he confirms the decisions, show exactly three competing versions that differ in a way that matters, by step 9 of `domain-principles`: mock-ups where the work has a screen, prototypes where it makes an architecture decision with no precedent. Use whatever the session has for showing a design, and ask which he wants, by "Asking for the owner's word" in `SKILL.md`. Keep the one he picks where a later session can open it: the reviewer will compare the built work with it. Where the work has neither, this step is left out.
 
+A prototype is code that runs and tries one way of doing the thing: small, run by you so that you show what it did, and kept where the repo's conventions say, or else in a folder of its own beside the work. A written description, a README or a list of bullets is not a prototype, and neither is a mock-up of a screen. Show the three side by side with what each did when run. The owner's pick among them settles the architecture decision; it is never settled by a question or by you.
+
+Work with both a screen and such a decision owes both. Show the prototypes first. His pick fixes what the screen can do, so mock-ups drawn before it may be wasted, and six things at once weary him. Then show the mock-ups of the screen, built on the picked architecture, as a second round. Both picks go in the blueprint.
+
 When he asks for changes, show only the versions he named, changed as he asked, and ask whether he wants that version. When he asks for three new versions, show three new ones. Repeat for every request, until he picks a version. Write the blueprint only then.
 
 ## Write it
@@ -15,7 +19,7 @@ Read the repo's own rules before writing (its `CLAUDE.md` and the like). They wi
 One document, in this order:
 
 1. `## What and why`: the problem and the change, as the one who will use it sees them.
-2. `## Decisions`: each decision from the design, with its reason in a line, and, where there is a mock-up or prototype, it names the version he picks on a line of its own, `Pick: <link>`. A change that needed none of his decisions has no design: its Decisions section says "none".
+2. `## Decisions`: each decision from the design, with its reason in a line, and, where there is a mock-up or prototype, it names each version he picks on a line of its own, `Pick: <link>`. A change that needed none of his decisions has no design: its Decisions section says "none".
 3. `## Criteria`: numbered from C1, each on one line as `- **C1.** text`. A criterion is one behaviour that someone can observe and a test can check, worded so that a builder who reads nothing else knows when it is met. Every behaviour the owner settled on becomes a criterion.
 4. `## Where each criterion is tested`: for each criterion, the boundary where a test will observe it, such as a command, a page, a public function or a check. Take the highest boundary that serves, and one the repo already tests at where there is one. Name the boundary, never a file path, since paths go stale. Give every criterion one line, `- C1: tested through <what>`, chosen by step 8 of `domain-principles`: the cheapest check that fails without the change.
 
