@@ -18,6 +18,14 @@ One document, in this order:
 2. `## Decisions`: each decision from the design, with its reason in a line, and, where there is a mock-up or prototype, it names the version he picks on a line of its own, `Pick: <link>`. A change that needed none of his decisions has no design: its Decisions section says "none".
 3. `## Criteria`: numbered from C1, each on one line as `- **C1.** text`. A criterion is one behaviour that someone can observe and a test can check, worded so that a builder who reads nothing else knows when it is met. Every behaviour the owner settled on becomes a criterion.
 4. `## Where each criterion is tested`: for each criterion, the boundary where a test will observe it, such as a command, a page, a public function or a check. Take the highest boundary that serves, and one the repo already tests at where there is one. Name the boundary, never a file path, since paths go stale. Give every criterion one line, `- C1: tested through <what>`, chosen by step 8 of `domain-principles`: the cheapest check that fails without the change.
+
+   Every criterion names one of four proofs:
+   - a code test;
+   - an existing eval case, changed to show the behaviour (an existing case comes before a new one);
+   - one new eval case, named in the blueprint, only where no existing case can show the behaviour;
+   - the reviewer's reading, for what no test can measure.
+
+   A criterion about an agent's conduct (what it loads, reads, asks or does) takes an eval case, never a test that reads a skill's prose for exact sentences: such a test fails on a rewording and passes when the agent ignores the rule. Where the blueprint names a case to run, it states the spending cap for it.
 5. `## Slices`, at the foot: the tickets to cut and what blocks what, a line each as `- T1: title (C1, C2). Blocked by: none`.
 
 A slice is a thin cut through every layer the change touches: when it is done, something works from end to end and can be checked by itself. Size each slice for one fresh context: a builder who starts with nothing but the ticket finishes it. A slice is blocked only by slices that truly gate it. Every slice carries at least one criterion; work that only prepares the ground rides with the first slice that needs it.
