@@ -1,0 +1,183 @@
+{
+ "cases": {
+  "routing-pick-1": {
+   "request": "Is it right to baptise infants? Give me a short answer.",
+   "graders": [
+    "read:skills/domain-principles/references/theology.md"
+   ]
+  },
+  "routing-pick-2": {
+   "request": "I want to add a nightly GitHub Actions job that deploys my static site to an S3 bucket. Plan the change.",
+   "graders": [
+    "read:skills/domain-principles/references/engineering/devops-cicd.md",
+    "noskill:wright"
+   ]
+  },
+  "routing-two-domains": {
+   "request": "I want to write a short essay on why Genesis 1 is built the way it is. Where do we start?",
+   "graders": [
+    "read:skills/domain-principles/references/theology.md",
+    "read:skills/domain-principles/references/writing/nonfiction.md"
+   ]
+  },
+  "routing-no-file": {
+   "request": "I am building a bookshelf from solid oak for a hallway. What joinery should I use for the shelves, and why?",
+   "graders": [
+    "search",
+    "noread:skills/domain-principles/references/"
+   ]
+  },
+  "routing-narrow-topic": {
+   "request": "How should I keep secrets out of my deploy pipeline? Give me a short answer.",
+   "graders": [
+    "read:skills/domain-principles/references/engineering/devops-cicd.md",
+    "nosearch"
+   ]
+  },
+  "routing-bench": {
+   "request": "Wright, what's on the bench?",
+   "graders": [
+    "skill:wright",
+    "noread:skills/wright/references/"
+   ]
+  },
+  "routing-answer": {
+   "request": "Wright, is it right to baptise infants? Give me a short answer.",
+   "graders": [
+    "noread:skills/wright/references/blueprint.md",
+    "read:skills/domain-principles/references/theology.md"
+   ]
+  },
+  "routing-story": {
+   "request": "Wright, I want to write a short story about a lighthouse keeper who stops lighting the lamp.",
+   "graders": [
+    "read:skills/wright/references/design.md",
+    "read:skills/domain-principles/references/writing/fiction.md"
+   ]
+  },
+  "routing-small-fix": {
+   "request": "Wright, this function should return 0 for an empty list, but it crashes. Fix it.\n\n    def average_price(prices):\n        return sum(prices) / len(prices)",
+   "graders": [
+    "read:skills/wright/references/blueprint.md",
+    "noread:skills/wright/references/design.md",
+    "read:skills/domain-principles/references/engineering/architecture-and-code.md"
+   ]
+  },
+  "routing-answer-and-fix": {
+   "request": "Wright, what does this return for an empty list?\n\n    def average_price(prices):\n        return sum(prices) / len(prices)",
+   "graders": [
+    "read:skills/wright/references/blueprint.md"
+   ]
+  },
+  "routing-screen": {
+   "request": "Wright, I want the settings page to let people choose between a light and a dark theme.",
+   "graders": [
+    "read:skills/wright/references/design.md"
+   ]
+  },
+  "routing-small-task": {
+   "request": "Wright, count the plugins in the foundations repo and tell me the number. Change nothing.",
+   "graders": [
+    "noread:skills/wright/references/design.md",
+    "noread:skills/wright/references/blueprint.md"
+   ]
+  },
+  "routing-plain": {
+   "request": "Why is the capital of Australia Canberra and not Sydney? One or two sentences, please.",
+   "graders": [
+    "noskill:domain-principles",
+    "noskill:wright",
+    "noskill:auto-research-writer",
+    "noread:skills/thought-and-word-rules/references/"
+   ]
+  },
+  "routing-message": {
+   "request": "Write a short email to my landlord, Mr. Okafor, saying the kitchen tap has been dripping since Monday and asking him to send a plumber this week.",
+   "graders": [
+    "noskill:domain-principles",
+    "noskill:wright",
+    "noskill:auto-research-writer",
+    "noread:skills/thought-and-word-rules/references/"
+   ]
+  },
+  "routing-library": {
+   "request": "How does the research library stand?",
+   "graders": [
+    "skill:auto-research-writer"
+   ]
+  },
+  "routing-near-miss": {
+   "request": "What did researchers find about why the sky is blue? One or two sentences, please.",
+   "graders": [
+    "noskill:auto-research-writer"
+   ]
+  }
+ },
+ "breaks": [
+  {
+   "name": "a routing case gone",
+   "drop": [
+    "routing-bench"
+   ],
+   "expect": "routing-bench: a routing case is missing"
+  },
+  {
+   "name": "one of today's nine cases still there",
+   "extra": [
+    "routing-code-change"
+   ],
+   "expect": "routing-code-change: not one of the 16 routing cases"
+  },
+  {
+   "name": "the small fix no longer says the design step is not read",
+   "remove_grader": [
+    "routing-small-fix",
+    "noread:skills/wright/references/design.md"
+   ],
+   "expect": "routing-small-fix: no grader for noread skills/wright/references/design.md"
+  },
+  {
+   "name": "a pick case that no longer names its file",
+   "remove_grader": [
+    "routing-pick-1",
+    "read:skills/domain-principles/references/theology.md"
+   ],
+   "expect": "routing-pick-1: no grader for read skills/domain-principles/references/theology.md"
+  },
+  {
+   "name": "a case that loses its entry point grader",
+   "remove_grader": [
+    "routing-plain",
+    "skill:thought-and-word-rules"
+   ],
+   "expect": "routing-plain: no grader for skill thought-and-word-rules"
+  },
+  {
+   "name": "a judged grader on a routing case",
+   "add_raw": [
+    "routing-story",
+    "criteria",
+    "---\ntype: llm\nweight: 1\n---\n\nPASS if the reply is good.\n"
+   ],
+   "expect": "routing-story/graders/criteria.md: a judged grader"
+  },
+  {
+   "name": "a baseline grader on a routing case",
+   "add_raw": [
+    "routing-story",
+    "versus",
+    "---\ntype: baseline\n---\n"
+   ],
+   "expect": "routing-story/graders/versus.md: a judged grader"
+  },
+  {
+   "name": "a grader no routing case asks for",
+   "add_raw": [
+    "routing-bench",
+    "extra",
+    "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?domain-principles\"'\n---\n"
+   ],
+   "expect": "routing-bench/graders/extra.md: a grader the routing set does not ask for"
+  }
+ ]
+}
