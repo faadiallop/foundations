@@ -36,7 +36,7 @@ The tickets carry the state. If a session ends midway, type `/wright` in a new o
 | `skills/wright/references/build.md` | the build, the review and the pull request, with the two models named at its top |
 | `skills/wright/scripts/check_tickets.py` | the check that every criterion is in a ticket |
 
-The script's tests lie beside it. Run them from the repo root with `python3 -B -m unittest discover -s plugins/wright/skills/wright/scripts`.
+The script's tests lie beside it. `python3 -I checks/verify.py` runs them from the repo root.
 
 ## What this first version leaves out
 

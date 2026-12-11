@@ -1,0 +1,31 @@
+[
+ {
+  "name": "a script test that passes",
+  "files": {
+   ".claude-plugin/marketplace.json": "{ \"plugins\": [] }\n",
+   "plugins/sample/skills/sample/scripts/check_tickets.py": "X = 1\n",
+   "plugins/sample/skills/sample/scripts/test_check_tickets.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_c1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "status": 0,
+  "says": "scripts ok"
+ },
+ {
+  "name": "a script test that fails",
+  "files": {
+   ".claude-plugin/marketplace.json": "{ \"plugins\": [] }\n",
+   "plugins/sample/skills/sample/scripts/check_tickets.py": "X = 1\n",
+   "plugins/sample/skills/sample/scripts/test_check_tickets.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_c1_fails(self):\n        self.assertEqual(3, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "status": 1,
+  "says": "test_c1_fails"
+ },
+ {
+  "name": "no test of the ticket script, so nothing was run",
+  "files": {
+   ".claude-plugin/marketplace.json": "{ \"plugins\": [] }\n",
+   "plugins/sample/skills/sample/scripts/check_tickets.py": "X = 1\n"
+  },
+  "status": 1,
+  "says": "no test_check_tickets.py"
+ }
+]
