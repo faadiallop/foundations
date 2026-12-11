@@ -45,7 +45,7 @@ Scope: the structure of a system, the code in it, its tests, and the way changes
 - Keep each line, function and class easy to understand and safe to change. Reason: too complex means readers cannot grasp it quickly or callers are likely to introduce bugs. (Google, Fowler)
 - Follow Beck's four rules in priority order: passes the tests, reveals intention, no duplication, fewest elements. Reason: simple design is what makes later change cheap. (one witness: Fowler)
 - Pick names long enough to say what the thing is or does and short enough to read. Reason: the name is the first documentation. (one witness: Google)
-- Write comments that explain why; make unclear code simpler instead of explaining what it does. Delete comments the change makes stale. Reason: only a comment can hold reasoning the code cannot. (one witness: Google)
+- Delete every comment except five kinds: a licence header; behaviour forced by a dependency, platform, vendor or protocol we cannot change; a formatter ignore or a style-only lint suppression; a doc comment defining a public API; an issue or RFC link for a constraint code cannot express. Delete a comment that explains a surprise in our own code and reshape the code (rename, extract, retype) until it needs none; turn a "do not remove" comment into a type, test or lint, then delete it. Reason: a comment drifts from the code, and the need for one marks code that should be clearer or a rule that a check should hold. (one witness: Lauren Tan)
 - Follow the style guide, which is the authority on style; where it is silent, match the surrounding code. Reason: consistency eases reading. (one witness: Google)
 - Treat a code smell as a prompt to look deeper, not as a verdict. Reason: smells point to deeper problems but are not always one. (one witness: Fowler)
 - Refactor in small steps that keep observable behaviour the same. Reason: it makes code easier to understand and cheaper to modify. (one witness: Fowler)
@@ -106,6 +106,7 @@ Scope: the structure of a system, the code in it, its tests, and the way changes
 ## Rulings
 - Fowler says pay old debt gradually; Google says clean new complexity before merge. Both stand, one for old code, one for the change. Ground: they cover different code, so the earlier steps leave no conflict.
 - Lauren Tan accepts planned, scoped and reversible breakage between the declared phases of a rewrite; Fowler keeps behaviour the same at each refactoring step and mends a broken build at once. Keep the mainline working: confine such breakage to a branch, between phases declared beforehand, and verify in full at the end. Ground: the course that is easier to undo.
+- Google and Fowler keep a comment that explains why; Lauren Tan deletes it, unless it is one of her five kinds. The file follows Lauren Tan. Ground: the owner's word, 2026-12-11
 
 
 ## Changed since last refresh
@@ -116,6 +117,8 @@ Scope: the structure of a system, the code in it, its tests, and the way changes
 - Dropped with Azure, 14 points only it held, none found in the 24 principle skills or (by the reading of 2026-11-30) on Fowler's or Google's pages: design from a business requirement; loose coupling by name; domain knowledge kept out of gateways; fitness functions; independent deployment; design for failure; fault injection; fitted redundancy; session stickiness; minimising coordination (its idempotence is now Lauren Tan's point); managed services and identity; failure-mode analysis; which decisions earn a record; layered diagrams. Two rulings that settled Azure against the others went with it. Of the nine points Azure shared with Fowler, two now rest on Fowler and Lauren Tan and seven on Fowler alone.
 - Left out, as belonging to other files: her principles on agents (context window, not blocking on the human, encoding lessons in structure). Her `tdd` skill and playbooks were not read for this file.
 - Her product principles are no longer left out. Competing prototypes now live on the main domain principles page as step 9. Experience first has its code side here, as the new point to justify every option and flag and choose a good default.
+- Comments, at the owner's word, 2026-12-11: Google's point to write comments that explain why is replaced by Lauren Tan's rule from her `no-comments` skill and `comment-sicko` reviewer: five kinds of comment stay, code that needed one is reshaped, and a "do not remove" comment becomes a check. A ruling sets Google and Fowler aside. Fowler's Comments page was read and the point it makes, that a comment can explain why, is the one set aside; no other page was read again, so "Last refreshed" stays as it was.
+
 
 ## Sources
 - https://martinfowler.com/bliki/MonolithFirst.html (fetched 2026-11-30)
@@ -142,3 +145,6 @@ Scope: the structure of a system, the code in it, its tests, and the way changes
 - https://google.github.io/eng-practices/review/developer/cl-descriptions.html (fetched 2026-11-30)
 - https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html (fetched 2026-11-30)
 - https://github.com/cursor/plugins/tree/688d288e21005376939854000797bc10a8930d48/pstack/skills (read 2026-12-10; the 24 folders named principle-*, the skill file of each read whole)
+- https://github.com/cursor/plugins/blob/69cc6836c79e0fe9ec02748f638d76b2caf0f554/pstack/skills/no-comments/SKILL.md (fetched 2026-12-11)
+- https://github.com/cursor/plugins/blob/69cc6836c79e0fe9ec02748f638d76b2caf0f554/pstack/agents/comment-sicko.md (fetched 2026-12-11; the reviewer of that skill)
+- https://www.informit.com/articles/article.aspx?p=2952392&seqNum=24 (fetched 2026-12-11; Fowler, Bad Smells in Code, the Comments page)
