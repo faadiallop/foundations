@@ -19,3 +19,4 @@ jobs:
     uses: ./.github/workflows/wright-build.yml
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      WRIGHT_START_TOKEN: ${{ secrets.WRIGHT_START_TOKEN }}

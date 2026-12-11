@@ -176,5 +176,54 @@ class C4Token(unittest.TestCase):
         self.assertIsNone(decision["bench"])
 
 
+def elsewhere_ticket(number, bp, refs, labels=()):
+    body = "Blueprint: #%d\n\n## What to build\nx\n\n## Blocked by\n\n%s\n" % (bp, "\n".join("- " + r for r in refs))
+    return issue(number, ["wright-ticket", *labels], body)
+
+
+class C11OtherRepo(unittest.TestCase):
+    """C11: a blocker in another repo counts as closed when it reads closed, or when the signal names it."""
+
+    HAND = {"sender": {"login": OWNER}}
+    ISSUES = [blueprint(10), elsewhere_ticket(11, 10, ["faadiallop/other#7"])]
+
+    def signal(self, closed):
+        return {"action": "wright-start", "sender": {"login": OWNER}, "client_payload": {"closed": closed}}
+
+    def go(self, event, event_name, remote=None):
+        return G.decide(event_name, event, OWNER, self.ISSUES, [], True, remote or {})
+
+    def test_c11_a_blocker_read_closed_in_the_other_repo_is_closed(self):
+        self.assertTrue(self.go(self.HAND, "workflow_dispatch", {"faadiallop/other#7": "closed"})["start"])
+
+    def test_c11_a_blocker_read_open_is_not_closed(self):
+        self.assertFalse(self.go(self.HAND, "workflow_dispatch", {"faadiallop/other#7": "open"})["start"])
+
+    def test_c11_a_blocker_that_cannot_be_read_is_not_closed(self):
+        self.assertFalse(self.go(self.HAND, "workflow_dispatch", {})["start"])
+
+    def test_c11_a_signal_that_names_the_blocker_closes_it(self):
+        decision = self.go(self.signal("faadiallop/other#7"), "repository_dispatch", {"faadiallop/other#7": "open"})
+        self.assertTrue(decision["start"])
+        self.assertEqual(decision["blueprint"], 10)
+
+    def test_c11_a_signal_names_the_blocker_whatever_the_letter_case(self):
+        self.assertTrue(self.go(self.signal("FaadiaLLop/Other#7"), "repository_dispatch")["start"])
+
+    def test_c11_a_signal_that_names_another_issue_closes_nothing(self):
+        self.assertFalse(self.go(self.signal("faadiallop/other#8"), "repository_dispatch")["start"])
+
+    def test_c11_a_signal_does_not_close_an_issue_of_this_repo_with_the_same_number(self):
+        issues = [blueprint(10), ticket(7, 10, labels=["wright-building"]), ticket(11, 10, blockers=[7])]
+        event = self.signal("faadiallop/other#7")
+        self.assertFalse(G.decide("repository_dispatch", event, OWNER, issues, [], True, {})["start"])
+
+    def test_c11_every_blocker_must_be_closed_here_and_there(self):
+        issues = [blueprint(10), ticket(5, 10, labels=["wright-bench"]),
+                  elsewhere_ticket(11, 10, ["faadiallop/other#7", "#5"])]
+        self.assertFalse(G.decide("workflow_dispatch", self.HAND, OWNER, issues, [], True,
+                                  {"faadiallop/other#7": "closed"})["start"])
+
+
 if __name__ == "__main__":
     unittest.main()

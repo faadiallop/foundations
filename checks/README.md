@@ -70,9 +70,9 @@ Those four are in `run.py` and guard the reference files. Four more are in `veri
 
 ## Scripts
 
-- **Checks:** that the tests of the ticket-checking script, `test_check_tickets.py` beside `check_tickets.py` in a skill's `scripts/` folder, and the tests of Wright's build workflow, `test_wright_gate.py`, `test_wright_lead_model.py` and `test_wright_stop.py` in `.github/scripts/`, pass. It fails when one fails, and when it finds one of these test files missing, so that a removed test cannot pass unseen. Other tests in the repository are not run here.
+- **Checks:** that the tests of the ticket-checking script, `test_check_tickets.py` beside `check_tickets.py` in a skill's `scripts/` folder, and the tests of Wright's build workflow, `test_wright_gate.py`, `test_wright_lead_model.py`, `test_wright_stop.py` and `test_wright_end.py` in `.github/scripts/`, pass. It fails when one fails, and when it finds one of these test files missing, so that a removed test cannot pass unseen. Other tests in the repository are not run here.
 - **Run:** `python3 -I checks/verify.py scripts --root DIR`. It runs inside the command with no argument too.
-- **Evidence:** the file whose tests failed, with the output of the test run; or, when it passes, the number of test files run. Its fixtures are the cases in `fixtures/scripts.json`: a passing test, a failing one and a folder with no test, then each of the three build script tests failing and missing in turn, each written to a temporary folder and run; and the bare command run on a good repository holding passing tests and then a failing ticket test, which must exit 0 and then 1 naming the test.
+- **Evidence:** the file whose tests failed, with the output of the test run; or, when it passes, the number of test files run. Its fixtures are the cases in `fixtures/scripts.json`: a passing test, a failing one and a folder with no test, then each of the four build script tests failing and missing in turn, each written to a temporary folder and run; and the bare command run on a good repository holding passing tests and then a failing ticket test, which must exit 0 and then 1 naming the test.
 - **Breaks:** it runs the code of the pull request's own tests, so it runs from `validate.yml` and on the owner's machine, never in a job that holds a token. It runs no test but this script's.
 
 ## Machinery

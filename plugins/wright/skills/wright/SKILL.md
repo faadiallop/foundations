@@ -26,7 +26,7 @@ A ticket is an issue in the work's own repo, labelled `wright-ticket`. Its body 
 - `## What to build`: the behaviour this ticket makes work from end to end, with no file paths.
 - `## Criteria`: numbered, each on one line as `- **C1.** text`. A criterion is one behaviour that someone can observe and a test can check.
 - `## Tested through`: the blueprint's line for each of its criteria, word for word, as `- C1: tested through <what>`. Where the owner picked a mock-up or prototype and this ticket builds the screen or the architecture, the ticket also carries the blueprint's `Pick: <link>` line.
-- `## Blocked by`: the tickets that must close first, or `none`.
+- `## Blocked by`: the tickets that must close first, or `none`. An issue in another repo is named `owner/repo#N`; the workflow counts it closed when it reads it closed or when a start signal names it.
 
 The tickets carry the whole state, so read nothing else to find it:
 
