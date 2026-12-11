@@ -6,20 +6,13 @@ Each check below answers four questions: what it checks, how to run it, what it 
 
 `.github/workflows/checks.yml` runs main's copy of these checks on every pull request, so a pull request cannot change the checks it is judged by. `validate.yml` runs the pull request's own copy, fixtures first: a check counts only when it passes every good fixture and fails every bad one.
 
-Before opening a pull request, run `python3 -I checks/verify.py` from the repo root (`python` where the machine has no `python3`, as on Windows). It is the command `validate.yml` runs: the fixtures of both scripts, then every check here that needs no base commit. The three that compare with a base (scope, headings and kept) take `--repo . --base origin/main --head HEAD`.
+Before opening a pull request, run `python3 -I checks/verify.py` from the repo root (`python` where the machine has no `python3`, as on Windows). It is the command `validate.yml` runs: the fixtures of both scripts, then every check here that needs no base commit, the tests of the ticket-checking script among them. The three that compare with a base (scope, headings and kept) take `--repo . --base origin/main --head HEAD`.
 
 ## Order
 
-1. Scripture (planned, judged)
-2. Witness (planned)
-3. Source faithfulness (planned, judged)
-4. Change integrity (planned)
-5. Hygiene (planned)
-6. Plainness and economy (planned)
-
 Two mechanical gates run before any of these, so that no model reads a file that carries hidden or planted text: scope and scan. A third, seats, checks the shape of a file built on three seats, and a fourth, headings, checks that no section of a file vanishes unseen.
 
-Those four are in `run.py` and guard the reference files. Three more are in `verify.py` and guard the repository as a whole: content, machinery and kept.
+Those four are in `run.py` and guard the reference files. Four more are in `verify.py` and guard the repository as a whole: content, machinery, scripts and kept.
 
 ## Scope
 
@@ -40,7 +33,7 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
 - **Checks:** a reference file with a `Seats:` line names exactly three different seats there, and every point in it ends with a parenthesis naming who holds it: two or more of the declared seats, `one witness: <seat>`, or `platform: <owner>` for a fact its owner settles. Each line under `## Rulings` gives its ground (`Ground:`). Every other line of a section is a point on one line, starting `- `, so no point escapes in another form. Only "Changed since last refresh" and "Sources", by those names, go unchecked. A `Locked:` line, if there is one, is a single line naming only declared seats: the seats the owner chose. A file with no `Seats:` line is not yet rebuilt and is not checked, unless it has a `Locked:` line; a file that had one keeps it (the kept check).
 - **Run:** `python3 -I checks/run.py seats --root DIR`
 - **Evidence:** file, line and reason for each point that fails; or, when all pass, how many files are built on seats. It fails when it finds no reference files.
-- **Breaks:** it checks that seats are named, not that they hold the point: the judged source-faithfulness check (planned) does that. A point whose tag is a mere label passes.
+- **Breaks:** it checks that seats are named, not that they hold the point: a reader of the sources does that. A point whose tag is a mere label passes.
 
 ## Headings
 
@@ -58,7 +51,8 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
   - A plugin holds only its `plugin.json`, a `hooks/hooks.json`, its `skills/` and a README or LICENSE, and its manifests hold only the keys the check knows. So a plugin has one way to run anything, the hooks file, and a hook there only says a fixed sentence (`echo '...'`). Only the entry point's plugin hooks the start of a session. No plugin manifest or hooks file lies outside `plugins/<name>/`.
   - The README's table has a row for each plugin, naming its skills. The entry point's routing table has a row for every other skill, with its folder. Each rule of the entry point has a working form and a full text, numbering as many rules; a file in a folder under its `references/` (the owner's works) is not a rule. Every other reference file is named in its `SKILL.md`.
   - A relative link, a path in backticks, or a web link to this repository's own file leads to something that is there.
-  - Each eval case is a `prompt.md` with its graders, never a `case.yaml`, and its frontmatter has each field once on one line. Its prompt loads every plugin, from `plugins/` and nowhere else, and it has a grader; a grader on the Skill tool names a skill that exists. No eval case lies outside `evals/`, where the eval command would still find it and run it. The folder `evals/results`, where the eval command writes when run by hand, is not read as a case.
+  - Each eval case is a `prompt.md` with its graders, never a `case.yaml`, and its frontmatter has each field once on one line. A case lies at `evals/<name>/` (the layout until the cases move), at `evals/routing/<name>/` or at `evals/<plugin>/<name>/`, and nowhere else under `evals/`. Its prompt loads every plugin, from `plugins/` and nowhere else, and it has a grader; a grader on the Skill tool names a skill that exists. Its `allowed_tools` are `Skill`, `WebSearch` and `Read(plugins/...)` only: reading is confined to `plugins/`, and any other tool, or a read path with `..`, fails. No eval case lies outside `evals/`, where the eval command would still find it and run it. The folder `evals/results`, where the eval command writes when run by hand, is not read as a case.
+  - No test file (`test_*.py`) reads a skill's prose: a `SKILL.md`, a `references` folder or a glob of `.md` files. A test of that kind cannot say what the prose means and breaks when the wording changes, so the reviewer reads the prose and tests are kept for scripts.
   - The eval job runs these cases with the owner's Claude token, after main's copy of this check passes on the pull request's files. So what these rules refuse (a hook that runs a command, a server, a plugin loaded from elsewhere) never runs beside the token.
   - Each domain principles reference file starts with its date, says what changed, ends with its one Sources section and has at most 150 lines; an engineering file built on seats has its cost section. Nothing but lowercase `.md` files lie in that folder.
 - **Run:** `python3 -I checks/verify.py content --root DIR`
@@ -71,6 +65,13 @@ Those four are in `run.py` and guard the reference files. Three more are in `ver
   - The reference files not yet built on seats have no cost section, so it is asked only of seated files; and cost is a constraint on a change, so it is not asked of theology or writing.
   - A new reference file with no row in its `SKILL.md` yet is a note, not a failure: the scope check makes the row a second pull request.
   - It reads every file under the folder, tracked or not, so a stray local file can fail it.
+
+## Scripts
+
+- **Checks:** that the tests of the ticket-checking script, `test_check_tickets.py` beside `check_tickets.py` in a skill's `scripts/` folder, pass. It fails when one fails, and when it finds no such test file, so that a removed test cannot pass unseen. Other tests in the repository are not run here.
+- **Run:** `python3 -I checks/verify.py scripts --root DIR`. It runs inside the command with no argument too.
+- **Evidence:** the file whose tests failed, with the output of the test run; or, when it passes, the number of test files run. Its fixtures are the cases in `fixtures/scripts.json`: a passing test, a failing one and a folder with no test, each written to a temporary folder and run.
+- **Breaks:** it runs the code of the pull request's own tests, so it runs from `validate.yml` and on the owner's machine, never in a job that holds a token. It runs no test but this script's.
 
 ## Machinery
 
