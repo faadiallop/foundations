@@ -93,6 +93,32 @@ jobs:
 
 3. Write the repository's answering steps in its `CLAUDE.md`, and keep its scheduled task's prompt to drafting only.
 
+## Building Wright's queue
+
+[`.github/workflows/wright-build.yml`](.github/workflows/wright-build.yml) builds Wright's queue for any of the owner's repositories; [`.github/workflows/wright.yml`](.github/workflows/wright.yml) is this repository's own caller. A run starts on four events: `wright-ready` added to an issue, `wright-bench` taken off one, a start by hand, and a `wright-start` signal from another repository (`repository_dispatch`). Every run begins with a gate, [`.github/scripts/wright_gate.py`](.github/scripts/wright_gate.py), a plain script with no agent. It starts a build only when the owner sent the event and only when there is work: a ticket that is unstarted with every blocker closed, or a blueprint whose tickets are all closed and that has no pull request yet. An idle queue costs no usage. When work is ready and the secret `CLAUDE_CODE_OAUTH_TOKEN` is missing, the gate adds `wright-bench` to the blueprint's issue and comments, naming him. Otherwise one lead agent runs on his Claude subscription with the Wright plugin loaded, with two hours as its limit. One build runs at a time in a repository; the gate and the plugins come from `main`. Test the gate with `python3 -I -B -m unittest discover -s .github/scripts -p test_wright_gate.py`.
+
+To use it in another repository, save the secret as for the owner review above and add `.github/workflows/wright.yml`:
+
+```yaml
+name: Wright
+on:
+  issues:
+    types: [labeled, unlabeled]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [wright-start]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+jobs:
+  wright:
+    uses: faadiallop/foundations/.github/workflows/wright-build.yml@main
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+```
+
 ## How the references stay current
 
 Two scheduled Claude tasks research authoritative sources (standards bodies and official documentation), update the reference files, and open a pull request here. Nothing reaches `main` until the owner approves the pull request. See [`CLAUDE.md`](CLAUDE.md) for the rules those tasks follow.
