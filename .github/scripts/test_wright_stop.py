@@ -27,10 +27,16 @@ class C8StopBenchesBuilding(unittest.TestCase):
         self.assertEqual(moves[0]["remove"], "wright-building")
         self.assertEqual(moves[0]["add"], "wright-bench")
 
-    def test_c8_comment_says_the_run_stopped_and_names_the_owner(self):
+    def test_c8_comment_says_the_run_ended_and_names_the_owner(self):
         comment = S.stopped([ticket(11, ["wright-building"])], OWNER)[0]["comment"]
-        self.assertIn("stopped", comment)
+        self.assertIn("ended", comment)
         self.assertIn("@" + OWNER, comment)
+
+    def test_c8_comment_claims_neither_a_failure_nor_a_time_limit(self):
+        # The step now runs after a green run too, so the comment may say only what is always true.
+        comment = S.stopped([ticket(11, ["wright-building"])], OWNER)[0]["comment"].lower()
+        for word in ("fail", "time limit", "timed out", "two hours"):
+            self.assertNotIn(word, comment)
 
     def test_c8_closed_ticket_stays_closed_and_untouched(self):
         closed = ticket(12, ["wright-building"], state="closed")

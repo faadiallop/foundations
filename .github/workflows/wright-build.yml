@@ -102,6 +102,11 @@ jobs:
 
       - name: Lead the build
         timeout-minutes: 120
+        # Claude Code starts a subagent in the background unless told otherwise, and a headless
+        # run ends when the lead's turn does, builder and all. With this set, the lead waits for
+        # every subagent it starts (platform: code.claude.com, sub-agents and env-vars pages).
+        env:
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -112,13 +117,15 @@ jobs:
             wright@foundations
           claude_args: --model ${{ needs.gate.outputs.model }}
           prompt: |
-            You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of the lowest-numbered Wright blueprint that has work ready, following the wright skill and its build reference. The gate found blueprint #${{ needs.gate.outputs.blueprint }} ready; if a lower-numbered one has work ready, lead that one instead. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
+            You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of the lowest-numbered Wright blueprint that has work ready, following the wright skill and its build reference. The gate found blueprint #${{ needs.gate.outputs.blueprint }} ready; if a lower-numbered one has work ready, lead that one instead. This is a headless run with no one to come back to. Start every builder and the reviewer with the Agent tool in the foreground, never in the background, and wait for each to finish. Do not end your turn while any ticket is building. Your turn ends only when the pull request is open and its checks are dealt with as the build step says, or when everything left is on the bench. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
 
       # The scripts below are plain scripts, with no agent, from that same checkout.
-      # The agent's step failed or reached its two hours: each ticket the run left building
-      # goes on the bench, and the owner is named.
+      # However the agent's step ended, green included: each ticket the run left building goes
+      # on the bench, and the owner is named. A build that finished leaves none, and this does
+      # nothing. It runs before the end step, so that the bench is settled before the next run
+      # starts and before any repo that waits is signalled.
       - name: Put the tickets the run left building on the bench
-        if: failure()
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           OWNER: ${{ github.repository_owner }}
