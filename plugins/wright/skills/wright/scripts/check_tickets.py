@@ -132,9 +132,7 @@ def check(blueprint, tickets):
             else:
                 covered.add(cid)
         have = tested_lines(text, "Tested through")
-        for cid in sorted(cited, key=lambda c: int(c[1:])):
-            if cid not in tested:
-                continue
+        for cid in sorted(cited.keys() & tested.keys(), key=lambda c: int(c[1:])):
             if cid not in have:
                 faults.append('%s: %s lacks its "tested through" line' % (name, cid))
             elif have[cid] != tested[cid]:
