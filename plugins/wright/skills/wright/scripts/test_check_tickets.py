@@ -1,5 +1,3 @@
-"""Tests for check_tickets.py. Run: python3 -B -m unittest discover -s <this folder>"""
-
 import sys
 import tempfile
 import unittest

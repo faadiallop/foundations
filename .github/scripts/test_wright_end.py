@@ -1,5 +1,3 @@
-"""Tests for wright_end.py. Run: python3 -I -B -m unittest discover -s .github/scripts -p test_wright_end.py"""
-
 import json
 import os
 import subprocess
@@ -16,10 +14,9 @@ REPO = "faadiallop/foundations"
 
 
 class Fakes:
-    """Stands in for GitHub: records each start sent and each comment made."""
 
     def __init__(self, refuse=0):
-        self.refuse = refuse  # how many starts GitHub refuses before it accepts
+        self.refuse = refuse
         self.sent, self.comments, self.waits = [], [], []
 
     def send(self, target, closed):
@@ -43,7 +40,6 @@ def closed(number, waiters=(), blueprint=None):
 
 
 class C12Start(unittest.TestCase):
-    """C12: when a run ends, a step with no agent starts the workflow again and signals waiting repos."""
 
     def test_c12_more_work_ready_starts_the_workflow_again_in_the_same_repo(self):
         f = Fakes()
@@ -128,7 +124,6 @@ class C12Start(unittest.TestCase):
 
 
 class C12Dispatch(unittest.TestCase):
-    """C12: each start is a workflow dispatch of wright.yml on the target's default branch."""
 
     def calls(self, branch="next", closed=None, fail_read=False, fail_post=False):
         seen = []
@@ -170,7 +165,7 @@ class C12Dispatch(unittest.TestCase):
         seen, call = self.calls(fail_read=True)
         with self.assertRaises(Exception):
             E.dispatch("faadiallop/other", None, call)
-        self.assertEqual(len(seen), 1)  # nothing was posted
+        self.assertEqual(len(seen), 1)
 
     def test_c12_a_dispatch_github_refuses_is_a_refused_start(self):
         seen, call = self.calls(fail_post=True)
@@ -179,11 +174,9 @@ class C12Dispatch(unittest.TestCase):
 
 
 class FakeGitHub:
-    """Stands in for `gh api` under the whole end step: serves this repo's issues and the other
-    repo's blueprint, and records each dispatch."""
 
     def __init__(self, tickets, blueprint):
-        self.tickets, self.blueprint = tickets, blueprint  # blueprint: an issue's fields, or None when unreadable
+        self.tickets, self.blueprint = tickets, blueprint
         self.posts = []
 
     def __call__(self, *args, token=None):
@@ -210,7 +203,6 @@ def waiting_ticket():
 
 
 class C12WorkInAnotherRepo(unittest.TestCase):
-    """C12: the work still ready may be a ticket here whose blueprint is in another repo."""
 
     def end(self, blueprint):
         fake = FakeGitHub([waiting_ticket()], blueprint)
@@ -236,7 +228,6 @@ class C12WorkInAnotherRepo(unittest.TestCase):
 
 
 class C12Reading(unittest.TestCase):
-    """C12: the signal goes to each repo named in a "Waited on by" comment."""
 
     def test_c12_waited_on_by_lines_name_the_waiting_issues(self):
         comments = ["Waited on by: faadiallop/other#7", "unrelated", "Waited on by: faadiallop/third#2\n"]

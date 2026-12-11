@@ -1,5 +1,3 @@
-"""Tests for wright_gate.py. Run: python3 -I -B -m unittest discover -s .github/scripts -p test_wright_gate.py"""
-
 import sys
 import unittest
 from pathlib import Path
@@ -25,9 +23,7 @@ def ticket(number, bp, blockers=(), labels=(), state="open"):
     return issue(number, ["wright-ticket", *labels], body, state)
 
 
-# One blueprint with one ticket ready to build.
 READY = [blueprint(10), ticket(11, 10)]
-# Nothing ready: the one ticket is closed and its pull request is open.
 IDLE = [blueprint(10), ticket(11, 10, state="closed")]
 IDLE_PRS = [{"number": 20, "head": {"ref": "wright/b10"}}]
 
@@ -42,7 +38,6 @@ def run(event_name, event, issues=READY, pulls=(), token=True):
 
 
 class C2Sender(unittest.TestCase):
-    """C2: the gate starts a build at the owner's own hand only."""
 
     def test_c2_owner_adds_wright_ready(self):
         self.assertTrue(run("issues", labeled(OWNER, "wright-ready"))["start"])
@@ -77,7 +72,7 @@ class C2Sender(unittest.TestCase):
 
     def test_c2_owner_with_another_label_starts_none(self):
         self.assertFalse(run("issues", labeled(OWNER, "bug"))["start"])
-        self.assertFalse(run("issues", labeled(OWNER, "wright-bench"))["start"])  # added, not taken off
+        self.assertFalse(run("issues", labeled(OWNER, "wright-bench"))["start"])
         self.assertFalse(run("issues", labeled(OWNER, "wright-ready", action="unlabeled"))["start"])
 
     def test_c2_wright_ready_on_an_issue_that_is_no_blueprint_starts_none(self):
@@ -88,7 +83,6 @@ class C2Sender(unittest.TestCase):
 
 
 class C3Work(unittest.TestCase):
-    """C3: no agent without a ticket ready or a blueprint waiting for its review or pull request."""
 
     HAND = {"sender": {"login": OWNER}}
 
@@ -152,7 +146,6 @@ class C3Work(unittest.TestCase):
 
 
 class C4Token(unittest.TestCase):
-    """C4: a missing token benches the blueprint, by name, and starts no agent."""
 
     HAND = {"sender": {"login": OWNER}}
 
@@ -186,7 +179,6 @@ def elsewhere_ticket(number, bp, refs, labels=()):
 
 
 class C11OtherRepo(unittest.TestCase):
-    """C11: a blocker in another repo counts as closed when it reads closed, or when the signal names it."""
 
     HAND = {"sender": {"login": OWNER}}
     ISSUES = [blueprint(10), elsewhere_ticket(11, 10, ["faadiallop/other#7"])]
@@ -242,7 +234,6 @@ def abroad_ticket(number, ref=BP_REF, blockers=(), labels=(), state="open"):
 
 
 class C3BlueprintInAnotherRepo(unittest.TestCase):
-    """C3: a ticket here whose blueprint is in another repo, `Blueprint: owner/repo#N`, is work."""
 
     HAND = {"sender": {"login": OWNER}}
 
@@ -312,7 +303,6 @@ class C3BlueprintInAnotherRepo(unittest.TestCase):
 
 
 class C3ReadBlueprints(unittest.TestCase):
-    """C3: a blueprint in another repo is read through the API; one that cannot be read is said so."""
 
     def fetch(self, answers):
         def fetch(path):
@@ -350,7 +340,6 @@ class C3ReadBlueprints(unittest.TestCase):
 
 
 class C3DecidesAfresh(unittest.TestCase):
-    """C3: run twice, the gate script decides from the issues as they are at each run."""
 
     def run_main(self, issues):
         import json, os, tempfile
@@ -370,7 +359,7 @@ class C3DecidesAfresh(unittest.TestCase):
 
     def test_c3_the_second_run_sees_that_the_work_is_done(self):
         self.assertEqual(self.run_main([blueprint(10), ticket(11, 10)]), "start=true\nblueprint=#10\n")
-        waiting = [blueprint(10), ticket(11, 10, state="closed")]  # all closed, no pull request: waits for review
+        waiting = [blueprint(10), ticket(11, 10, state="closed")]
         self.assertEqual(self.run_main(waiting), "start=true\nblueprint=#10\n")
         self.assertEqual(self.run_main([blueprint(10, ["wright-bench"]), ticket(11, 10)]), "start=false\nblueprint=\n")
 

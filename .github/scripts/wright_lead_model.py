@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Names the model of Wright's lead agent. A plain script: no agent.
-
-  python3 -I wright_lead_model.py BUILD.md
-
-Reads the line "Lead model: <name>" (backticks round the name are allowed) from
-Wright's build step and writes model=<name> to GITHUB_OUTPUT. The name is sonnet
-when the line is absent, the file cannot be read, or the name holds anything but
-letters, digits, dots, dashes and underscores.
-"""
-
 import os
 import re
 import sys

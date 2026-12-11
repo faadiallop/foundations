@@ -1,47 +1,21 @@
 #!/usr/bin/env python3
-"""Checks a blueprint's ticket drafts before any of them is filed.
-
-  python3 -I check_tickets.py BLUEPRINT.md T1.md [T2.md ...]
-
-Prints each fault and exits 1, or prints "ok" with the counts and exits 0.
-A file that cannot be read, or a call without both kinds of file, exits 2.
-Reads the files named and nothing else.
-
-What it holds the drafts to:
-
-  - the blueprint numbers its criteria C1, C2 and so on, each on one line
-    as "- **C1.** text", with none missing and none repeated;
-  - every criterion is in at least one ticket;
-  - a ticket has at least one criterion, none that the blueprint lacks, and
-    each in the blueprint's own words, since the builder reads only the ticket
-    and the owner approved only the blueprint;
-  - the blueprint's "## Where each criterion is tested" section has a line
-    "- C1: tested through <what>" for every criterion, one line a criterion;
-  - a ticket's "## Tested through" section has, for each of its criteria,
-    the blueprint's line for it, word for word;
-  - where the blueprint's "## Decisions" section has a line "Pick: <link>",
-    some ticket has that same line;
-  - a ticket says what to build and what blocks it, names only tickets that
-    are among the drafts (or an issue in another repo, as owner/repo#N), and waits on itself neither directly nor in a ring.
-"""
-
 import re
 import sys
 from pathlib import Path
 
+USAGE = "python3 -I check_tickets.py BLUEPRINT.md T1.md [T2.md ...]"
 HEADING = re.compile(r"^##\s+(.+?)\s*$")
 CRITERION = re.compile(r"^\s*[-*]\s+\*\*(C[1-9]\d*)\.\*\*\s+(\S.*?)\s*$")
 TICKET_NAME = re.compile(r"^T[1-9]\d*$")
 TICKET_REF = re.compile(r"\bT[1-9]\d*\b")
-OTHER_REPO = re.compile(r"(?<![\w./-])[\w.-]+/[\w.-]+#[1-9]\d*\b")  # owner/repo#N, an issue in another repo
+OTHER_REPO = re.compile(r"(?<![\w./-])[\w.-]+/[\w.-]+#[1-9]\d*\b")
 TESTED = re.compile(r"^\s*[-*]\s+(C[1-9]\d*):\s+(tested through\s+\S.*?)\s*$")
 PICK = re.compile(r"^\s*(Pick:\s+\S.*?)\s*$")
 NONE = re.compile(r"\bnone\b", re.I)
-SHOWN = 60  # as much of an unreadable line as it takes to find it in the draft
+UNREADABLE_LINE_CHARS = 60
 
 
 def section(text, title):
-    """The lines under the "## title" heading, up to the next "## " heading, or None."""
     lines, inside = [], False
     for line in text.split("\n"):
         heading = HEADING.match(line)
@@ -55,7 +29,6 @@ def section(text, title):
 
 
 def criteria(text, where):
-    """(criteria as {id: text}, faults) from a file's "## Criteria" section."""
     lines = section(text, "Criteria")
     if lines is None:
         return {}, ['%s: no "## Criteria" section' % where]
@@ -66,7 +39,7 @@ def criteria(text, where):
         match = CRITERION.match(line)
         if not match:
             faults.append('%s: write each criterion on one line as "- **C1.** text"; cannot read: %s'
-                          % (where, line.strip()[:SHOWN]))
+                          % (where, line.strip()[:UNREADABLE_LINE_CHARS]))
             continue
         name, wording = match.group(1), " ".join(match.group(2).split())
         if name in found:
@@ -78,7 +51,6 @@ def criteria(text, where):
 
 
 def tested_lines(text, title):
-    """{criterion id: its "tested through" line, spacing evened} from a section."""
     found = {}
     for line in section(text, title) or []:
         match = TESTED.match(line)
@@ -88,19 +60,16 @@ def tested_lines(text, title):
 
 
 def pick_lines(text):
-    """The "Pick: <link>" lines of a file, spacing evened."""
     return {" ".join(m.group(1).split()) for m in map(PICK.match, text.split("\n")) if m}
 
 
 def blueprint_faults(wanted):
-    """The blueprint's criteria run C1, C2, ... with none missing."""
     numbers = sorted(int(name[1:]) for name in wanted)
     missing = [n for n in range(1, numbers[-1] + 1) if n not in numbers] if numbers else []
     return ["blueprint: the criteria skip C%d" % n for n in missing]
 
 
 def blockers(text, where):
-    """(names of the tickets this one waits on, faults) from its "## Blocked by" section."""
     lines = section(text, "Blocked by")
     body = " ".join(lines or []).strip()
     if not body:
@@ -115,7 +84,6 @@ def blockers(text, where):
 
 
 def ring(waits):
-    """The tickets of one ring of waiting, in order, or None when there is no ring."""
     done = set()
     for start in sorted(waits):
         path = []
@@ -139,7 +107,6 @@ def ring(waits):
 
 
 def check(blueprint, tickets):
-    """Faults in the drafts, as lines of text. blueprint is its text; tickets is {name: text}."""
     wanted, faults = criteria(blueprint, "blueprint")
     faults += blueprint_faults(wanted)
     tested = tested_lines(blueprint, "Where each criterion is tested")
@@ -167,7 +134,7 @@ def check(blueprint, tickets):
         have = tested_lines(text, "Tested through")
         for cid in sorted(cited, key=lambda c: int(c[1:])):
             if cid not in tested:
-                continue  # the blueprint's own fault is reported above
+                continue
             if cid not in have:
                 faults.append('%s: %s lacks its "tested through" line' % (name, cid))
             elif have[cid] != tested[cid]:
@@ -189,7 +156,7 @@ def check(blueprint, tickets):
 
 def main(argv):
     if len(argv) < 3:
-        print(__doc__.strip().split("\n\n")[1].strip(), file=sys.stderr)
+        print(USAGE, file=sys.stderr)
         return 2
     try:
         blueprint = Path(argv[1]).read_text(encoding="utf-8")
