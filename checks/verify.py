@@ -543,6 +543,10 @@ def skill_shell_problems(tree):
             for p in sorted(tree) if re.match(r'^plugins/[^/]+/skills/.+\.md$', p)
             for i, line in enumerate(tree[p].split('\n'), 1) if SHELL_IN_SKILL.search(line)]
 
+def routing_gate(tree):
+    # The set is the owner's own: it is asked for where Wright, the plugin that routes by it, is.
+    return routing_set_problems(tree) if 'plugins/wright/.claude-plugin/plugin.json' in tree else []
+
 def eval_problems(tree):
     """Each eval case can fail: it has a prompt, a grader, and graders that name real skills.
     And each loads only this repository's plugins: the eval job runs the cases with the owner's
@@ -594,6 +598,8 @@ def eval_problems(tree):
             fields = front(tree[g])
             if not fields or not fields.get('type'):
                 bad.append(g + ': a grader needs frontmatter, on line 1, with a type')
+            elif fields['type'] not in FREE_GRADERS:
+                bad.append('%s: a judged grader (type %s); eval cases are graded on the record of tool calls only' % (g, fields['type']))
             elif fields.get('tool') == 'Skill':
                 # A grader that expects a skill NOT to load passes for ever once the skill is renamed.
                 m = re.search(r'([a-z0-9][a-z0-9-]*)"$', fields.get('input_match', ''))
@@ -601,6 +607,82 @@ def eval_problems(tree):
                     bad.append(g + ': cannot tell which skill its input_match names; end the pattern with the name and a closing quote')
                 elif m.group(1) not in known:
                     bad.append('%s: names the skill %r, which is not in plugins/' % (g, m.group(1)))
+    return bad
+
+# --- content: the routing set ---------------------------------------------------
+
+# A grader is judged when a model reads the reply (llm, baseline). The routing cases are graded
+# by the record of tool calls alone: which skills loaded, which files were read, and whether a
+# search was made.
+FREE_GRADERS = {'regex', 'tool_order', 'tool_used', 'file_exists'}
+
+REF = 'skills/domain-principles/references/'
+STEP = 'skills/wright/references/'
+ROUTING_ENTRY = 'skill:thought-and-word-rules'
+NOT_OTHERS = ['noskill:domain-principles', 'noskill:wright', 'noskill:auto-research-writer',
+              'noread:skills/thought-and-word-rules/references/']
+
+# The blueprint's table: each case, filed by the plugin it belongs to (skill-level cases under
+# routing), so the reviewer can run the changed plugin's cases; each leaf name is unique.
+# For each case, and what it must pass on besides the entry point loading.
+# "skill:X" loaded, "read:P" read, "search" searched; "noskill", "noread", "nosearch": never.
+ROUTING_CASES = {
+    'domain-principles/pick-1': ['read:' + REF + 'theology.md'],
+    'domain-principles/pick-2': ['read:' + REF + 'engineering/devops-cicd.md', 'noskill:wright'],
+    'domain-principles/two-domains': ['read:' + REF + 'theology.md', 'read:' + REF + 'writing/nonfiction.md'],
+    'domain-principles/no-file': ['skill:domain-principles', 'search', 'noread:' + REF],
+    'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
+    'wright/bench': ['skill:wright', 'noread:' + STEP],
+    'wright/answer': ['skill:wright', 'noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],
+    'wright/story': ['read:' + STEP + 'design.md', 'read:' + REF + 'writing/fiction.md'],
+    'wright/small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
+                          'read:' + REF + 'engineering/architecture-and-code.md'],
+    'wright/answer-and-fix': ['skill:wright', 'read:' + STEP + 'blueprint.md'],
+    'wright/screen': ['read:' + STEP + 'design.md'],
+    'wright/small-task': ['noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
+    'routing/plain': NOT_OTHERS,
+    'routing/message': NOT_OTHERS,
+    'routing/library': ['skill:auto-research-writer'],
+    'routing/near-miss': ['noskill:auto-research-writer'],
+}
+
+def grader_asks(fields, want):
+    """Whether a tool_used grader asks what `want` (in the words of ROUTING_CASES) says."""
+    if fields.get('type') != 'tool_used':
+        return False
+    kind, _, what = want.partition(':')
+    never = kind.startswith('no')
+    tool = {'skill': 'Skill', 'read': 'Read', 'search': 'WebSearch'}[kind[2:] if never else kind]
+    if fields.get('tool') != tool:
+        return False
+    # "never" is max 0; "loaded or read" has no max of 0 and no min of 0.
+    if (fields.get('max') == '0') != never or (not never and fields.get('min') == '0'):
+        return False
+    return what in fields.get('input_match', '').replace('\\', '')
+
+def routing_set_problems(tree):
+    """The 16 routing cases exist as the blueprint's table says, each graded by free graders only."""
+    homes = {p[len('evals/'):-len('/prompt.md')] for p in tree
+             if re.match(r'^evals/[^/]+(/[^/]+)?/prompt\.md$', p)}
+    bad = ['%s: not one of the 16 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
+           if h not in ROUTING_CASES]
+    for name, wants in sorted(ROUTING_CASES.items()):
+        home = 'evals/' + name
+        if home + '/prompt.md' not in tree:
+            bad.append('%s: a routing case is missing' % name)
+            continue
+        met, asked = set(), [ROUTING_ENTRY] + wants
+        for g in sorted(p for p in tree if p.startswith(home + '/graders/') and p.endswith('.md')):
+            fields = front(tree[g]) or {}
+            if fields.get('type') not in FREE_GRADERS:
+                bad.append('%s: a judged grader (type %s); a routing case is graded on the record of tool calls only'
+                           % (g, fields.get('type')))
+                continue
+            hits = [w for w in asked if grader_asks(fields, w)]
+            met.update(hits)
+            if not hits:
+                bad.append('%s: a grader the routing set does not ask for' % g)
+        bad += ['%s: no grader for %s' % (name, w.replace(':', ' ')) for w in asked if w not in met]
     return bad
 
 # --- content: tests that read a skill's prose --------------------------------
@@ -749,7 +831,7 @@ def content_problems(tree):
     bad = (path_problems(tree) + json_problems(tree) + manifest_problems(tree) + skill_problems(tree)
            + forbidden_problems(tree) + component_problems(tree) + hook_problems(tree)
            + readme_problems(tree) + routing_problems(tree) + rule_problems(tree) + unnamed
-           + pointer_problems(tree) + eval_problems(tree) + prose_test_problems(tree) + skill_shell_problems(tree) + shape_problems(tree)
+           + pointer_problems(tree) + eval_problems(tree) + routing_gate(tree) + prose_test_problems(tree) + skill_shell_problems(tree) + shape_problems(tree)
            + hidden_problems(tree, machinery=False))
     return bad, notes
 
@@ -820,6 +902,36 @@ def kept_changes(repo, base, head):
     old = {p: git(repo, 'show', '%s:%s' % (fork, p), '--') for p in files}
     new = {p: git(repo, 'show', '%s:%s' % (head, p), '--') for p in files}
     return names_problems(before, after, renames) + seats_kept_problems(old, new)
+
+
+def routing_tree(routing, brk=None):
+    """The eval files of the routing set in fixtures/routing.json, with one break applied."""
+    brk = brk or {}
+    cases = {k: dict(v, graders=['skill:thought-and-word-rules'] + v['graders']) for k, v in routing['cases'].items()}
+    for name in brk.get('drop', []):
+        cases.pop(name)
+    for name in brk.get('extra', []):
+        cases[name] = {'request': 'Say hello.', 'graders': ['skill:thought-and-word-rules']}
+    if brk.get('move'):
+        cases[brk['move'][1]] = cases.pop(brk['move'][0])
+    if brk.get('remove_grader'):
+        cases[brk['remove_grader'][0]]['graders'].remove(brk['remove_grader'][1])
+    tree = {}
+    for name, c in cases.items():
+        home = 'evals/' + name
+        tree[home + '/prompt.md'] = '---\ndescription: "x"\nplugins: []\nmax_turns: 10\nallowed_tools: [Skill]\n---\n\n%s\n' % c['request']
+        for i, g in enumerate(c['graders']):
+            kind, _, what = g.partition(':')
+            body = {'skill': 'tool: Skill\ninput_match: \'"skill"\\s*:\\s*"(?:[\\w-]+:)?%s"\'\n' % what,
+                    'read': 'tool: Read\ninput_match: \'"file_path"\\s*:\\s*"[^"]*%s\'\n' % what.replace('.', '\\.'),
+                    'search': 'tool: WebSearch\n'}
+            body.update(noskill=body['skill'] + 'min: 0\nmax: 0\n', noread=body['read'] + 'min: 0\nmax: 0\n',
+                        nosearch=body['search'] + 'min: 0\nmax: 0\n')
+            tree['%s/graders/g%d.md' % (home, i)] = '---\ntype: tool_used\n%s---\n' % body[kind]
+    if brk.get('add_raw'):
+        name, file, text = brk['add_raw']
+        tree['evals/%s/graders/%s.md' % (name, file)] = text
+    return tree
 
 # --- selftest ----------------------------------------------------------------
 
@@ -952,6 +1064,17 @@ def _selftest():
         if got != status or says not in out.getvalue():
             fails.append('bare command, %s: expected status %d saying %r, got %d: %s'
                          % (name, status, says, got, out.getvalue()[-300:]))
+    # C5, C6: the routing set. Sixteen cases, each graded only by free graders on the record of
+    # tool calls. The cases in fixtures/routing.json are the table of the blueprint, written out;
+    # each break must be named by the check.
+    with open(os.path.join(fx, 'routing.json'), encoding='utf-8') as f:
+        routing = json.load(f)
+    if routing_set_problems(routing_tree(routing)):
+        fails.append('routing.json: expected pass, got %s' % routing_set_problems(routing_tree(routing)))
+    for c in routing['breaks']:
+        got = routing_set_problems(routing_tree(routing, c))
+        if not any(c['expect'] in g for g in got):
+            fails.append('routing %r: expected a problem saying %r, got %s' % (c['name'], c['expect'], got or 'pass'))
     return fails
 
 # --- main --------------------------------------------------------------------
