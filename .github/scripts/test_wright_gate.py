@@ -231,6 +231,155 @@ class C11OtherRepo(unittest.TestCase):
         self.assertFalse(G.decide("workflow_dispatch", self.HAND, OWNER, issues, [], True,
                                   {"faadiallop/other#7": "closed"})["start"])
 
+BP_REF = "faadiallop/Apologetics-Bootcamp#194"
+BP_KEY = BP_REF.lower()
+
+
+def abroad_ticket(number, ref=BP_REF, blockers=(), labels=(), state="open"):
+    refs = "\n".join("- " + b for b in blockers) or "none"
+    body = "Blueprint: %s\n\n## What to build\nx\n\n## Blocked by\n\n%s\n" % (ref, refs)
+    return issue(number, ["wright-ticket", *labels], body, state)
+
+
+class C3BlueprintInAnotherRepo(unittest.TestCase):
+    """C3: a ticket here whose blueprint is in another repo, `Blueprint: owner/repo#N`, is work."""
+
+    HAND = {"sender": {"login": OWNER}}
+
+    def go(self, issues, blueprints=None, token=True, remote=None):
+        return G.decide("workflow_dispatch", self.HAND, OWNER, issues, [], token, remote or {},
+                        {BP_KEY: True} if blueprints is None else blueprints)
+
+    def test_c3_a_ready_ticket_of_a_blueprint_in_another_repo_starts_a_build(self):
+        decision = self.go([abroad_ticket(116)])
+        self.assertTrue(decision["start"])
+
+    def test_c3_the_blueprint_is_named_with_its_repo(self):
+        self.assertEqual(self.go([abroad_ticket(116)])["blueprint"], BP_REF)
+
+    def test_c3_a_blueprint_that_is_not_open_and_unbenched_is_no_work(self):
+        self.assertFalse(self.go([abroad_ticket(116)], {BP_KEY: False})["start"])
+
+    def test_c3_a_blueprint_that_cannot_be_read_is_no_work(self):
+        self.assertFalse(self.go([abroad_ticket(116)], {})["start"])
+
+    def test_c3_the_blueprint_is_found_whatever_the_letter_case_of_the_ticket(self):
+        self.assertTrue(self.go([abroad_ticket(116, ref="FAADIALLOP/apologetics-bootcamp#194")])["start"])
+
+    def test_c3_a_started_ticket_of_such_a_blueprint_is_not_ready(self):
+        for label in ("wright-building", "wright-bench"):
+            with self.subTest(label=label):
+                self.assertFalse(self.go([abroad_ticket(116, labels=[label])])["start"])
+
+    def test_c3_a_closed_ticket_of_such_a_blueprint_is_not_ready(self):
+        self.assertFalse(self.go([abroad_ticket(116, state="closed")])["start"])
+
+    def test_c3_its_blockers_must_be_closed(self):
+        open_blocker = [ticket(5, 10, labels=["wright-building"]), abroad_ticket(116, blockers=["#5"])]
+        self.assertFalse(self.go(open_blocker)["start"])
+        closed_blocker = [ticket(5, 10, state="closed"), abroad_ticket(116, blockers=["#5"])]
+        self.assertTrue(self.go(closed_blocker)["start"])
+        elsewhere = [abroad_ticket(116, blockers=["faadiallop/other#7"])]
+        self.assertFalse(self.go(elsewhere)["start"])
+        self.assertTrue(self.go(elsewhere, remote={"faadiallop/other#7": "closed"})["start"])
+
+    def test_c3_the_repos_own_blueprints_come_before_those_in_other_repos(self):
+        issues = [abroad_ticket(116), blueprint(900), ticket(901, 900)]
+        self.assertEqual(self.go(issues)["blueprint"], 900)
+
+    def test_c3_blueprints_in_other_repos_come_in_the_order_of_their_names(self):
+        issues = [abroad_ticket(116, ref="faadiallop/zeta#5"), abroad_ticket(117, ref="faadiallop/alpha#9")]
+        blueprints = {"faadiallop/zeta#5": True, "faadiallop/alpha#9": True}
+        self.assertEqual(self.go(issues, blueprints)["blueprint"], "faadiallop/alpha#9")
+
+    def test_c3_a_blueprint_in_another_repo_that_is_not_ready_is_passed_over(self):
+        issues = [abroad_ticket(116, ref="faadiallop/alpha#9"), abroad_ticket(117, ref="faadiallop/zeta#5")]
+        blueprints = {"faadiallop/alpha#9": False, "faadiallop/zeta#5": True}
+        self.assertEqual(self.go(issues, blueprints)["blueprint"], "faadiallop/zeta#5")
+
+    def test_c3_the_ticket_in_this_repo_is_benched_when_the_token_is_missing(self):
+        decision = self.go([abroad_ticket(116)], token=False)
+        self.assertFalse(decision["start"])
+        self.assertEqual(decision["bench"], 116)
+        self.assertIn("@" + OWNER, decision["comment"])
+        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["comment"])
+
+    def test_c3_the_output_names_the_blueprint_as_a_reference(self):
+        self.assertEqual(G.outputs(self.go([abroad_ticket(116)])), "start=true\nblueprint=%s\n" % BP_REF)
+        self.assertEqual(G.outputs(run("workflow_dispatch", {"sender": {"login": OWNER}})),
+                         "start=true\nblueprint=#10\n")
+        self.assertEqual(G.outputs(self.go([])), "start=false\nblueprint=\n")
+
+
+class C3ReadBlueprints(unittest.TestCase):
+    """C3: a blueprint in another repo is read through the API; one that cannot be read is said so."""
+
+    def fetch(self, answers):
+        def fetch(path):
+            answer = answers[path]
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        return fetch
+
+    def read(self, answers):
+        said = []
+        got = G.read_blueprints([abroad_ticket(116)], self.fetch(answers), said.append)
+        return got, said
+
+    PATH = "repos/faadiallop/apologetics-bootcamp/issues/194"
+
+    def test_c3_an_open_blueprint_not_on_the_bench_is_ready(self):
+        got, _ = self.read({self.PATH: {"state": "open", "labels": [{"name": "wright-blueprint"}]}})
+        self.assertEqual(got, {BP_KEY: True})
+
+    def test_c3_a_closed_or_benched_blueprint_is_not_ready(self):
+        for answer in ({"state": "closed", "labels": []}, {"state": "open", "labels": [{"name": "wright-bench"}]}):
+            with self.subTest(answer=answer):
+                self.assertEqual(self.read({self.PATH: answer})[0], {BP_KEY: False})
+
+    def test_c3_a_blueprint_that_cannot_be_read_is_left_out_and_said_in_the_log(self):
+        got, said = self.read({self.PATH: ValueError("404")})
+        self.assertEqual(got, {})
+        self.assertEqual(len(said), 1)
+        self.assertIn(BP_REF.lower(), said[0].lower())
+        self.assertIn("cannot be read", said[0])
+
+    def test_c3_issues_of_this_repo_read_nothing(self):
+        self.assertEqual(G.read_blueprints([blueprint(10), ticket(11, 10)], self.fetch({}), print), {})
+
+
+class C3DecidesAfresh(unittest.TestCase):
+    """C3: run twice, the gate script decides from the issues as they are at each run."""
+
+    def run_main(self, issues):
+        import json, os, tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            event, out = os.path.join(tmp, "event.json"), os.path.join(tmp, "out")
+            Path(event).write_text(json.dumps({"sender": {"login": OWNER}}))
+            env = {"REPO": "faadiallop/x", "OWNER": OWNER, "GITHUB_EVENT_PATH": event,
+                   "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_OUTPUT": out, "HAS_TOKEN": "true"}
+            pages = lambda path: issues if "/issues" in path else []
+            with mock.patch.dict(os.environ, env), mock.patch.object(G, "pages", pages), \
+                    mock.patch.object(G, "read_other_repos", lambda i: {}), \
+                    mock.patch.object(G, "read_blueprints", lambda i, *a: {}), \
+                    mock.patch("builtins.print"):
+                G.main()
+            return Path(out).read_text()
+
+    def test_c3_the_second_run_sees_that_the_work_is_done(self):
+        self.assertEqual(self.run_main([blueprint(10), ticket(11, 10)]), "start=true\nblueprint=#10\n")
+        waiting = [blueprint(10), ticket(11, 10, state="closed")]  # all closed, no pull request: waits for review
+        self.assertEqual(self.run_main(waiting), "start=true\nblueprint=#10\n")
+        self.assertEqual(self.run_main([blueprint(10, ["wright-bench"]), ticket(11, 10)]), "start=false\nblueprint=\n")
+
+    def test_c3_the_run_takes_the_lowest_blueprint_ready_at_that_moment(self):
+        both = [blueprint(10), ticket(11, 10), blueprint(30), ticket(31, 30)]
+        self.assertEqual(self.run_main(both), "start=true\nblueprint=#10\n")
+        first_taken = [blueprint(10), ticket(11, 10, labels=["wright-building"]), blueprint(30), ticket(31, 30)]
+        self.assertEqual(self.run_main(first_taken), "start=true\nblueprint=#30\n")
+
 
 if __name__ == "__main__":
     unittest.main()

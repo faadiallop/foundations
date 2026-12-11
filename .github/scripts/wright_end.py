@@ -113,7 +113,8 @@ def main():
         closed.append({"number": i["number"], "blueprint": int(match.group(1)) if match else i["number"],
                        "waiters": found})
     remote = {k.lower(): v for k, v in G.read_other_repos(issues).items()}
-    ready = G.lowest_blueprint_with_work(issues, pulls, lambda ref: remote.get(ref) == "closed")
+    work = G.ready_work(issues, pulls, lambda ref: remote.get(ref) == "closed", G.read_blueprints(issues))
+    ready = work["number"] if work else None  # the issue here to write on
 
     def send(target, closed):
         dispatch(target, closed, lambda *args: gh(*args, token=token))
