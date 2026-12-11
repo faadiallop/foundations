@@ -60,6 +60,6 @@ The bench is everything that waits on the owner, in all his repos or the ones he
 - what waits on his word in this conversation: a blueprint to approve;
 - open issues labelled `wright-bench`: tickets and reviews that reached a limit (three attempts, three reviews), and criteria that need a change (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
 - steps that need his word, such as one that cannot be undone;
-- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration, a change to `foundations`, whatever a repo's own rules keep for him, and his papers and chapters.
+- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration, whatever a repo's own rules keep for him, and his papers and chapters.
 
 Group it by repo and put one item in a message, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. Name any repo you could not read.
