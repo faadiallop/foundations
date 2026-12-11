@@ -16,6 +16,7 @@ Exit status is 1 when any check fails. See checks/README.md for the map.
 """
 import contextlib
 import datetime
+import importlib.util
 import io
 import json
 import os
@@ -28,8 +29,16 @@ import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
-sys.path.insert(0, HERE)
-import run  # noqa: E402
+
+
+def load_trusted_run():
+    spec = importlib.util.spec_from_file_location('run', os.path.join(HERE, 'run.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+run = load_trusted_run()
 
 MARKET = '.claude-plugin/marketplace.json'
 ENTRY = 'plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md'
@@ -37,11 +46,14 @@ FIXTURES = 'checks/fixtures/'
 MACHINERY = ('checks/', '.github/')
 
 
+def is_git_dir_or_other_checkout(folder, name):
+    return name == '.git' or os.path.lexists(os.path.join(folder, name, '.git'))
+
+
 def load_tree(root):
     tree, bad = {}, []
     for folder, dirs, files in os.walk(root):
-        dirs[:] = sorted(d for d in dirs
-                         if d != '.git' and not os.path.lexists(os.path.join(folder, d, '.git')))
+        dirs[:] = sorted(d for d in dirs if not is_git_dir_or_other_checkout(folder, d))
         for name in sorted(dirs + files):
             full = os.path.join(folder, name)
             path = os.path.relpath(full, root).replace(os.sep, '/')
@@ -691,11 +703,11 @@ def workflow_problems(tree):
         lines = tree[p].split('\n')
         if not any(l.startswith('permissions:') for l in lines):
             bad.append(p + ': no top-level "permissions:"; state the least the workflow needs')
-        script = None
+        script_column = None
         for i, line in enumerate(lines, 1):
-            if script is not None and line.strip() and len(line) - len(line.lstrip()) <= script:
-                script = None
-            if script is not None:
+            if script_column is not None and line.strip() and len(line) - len(line.lstrip()) <= script_column:
+                script_column = None
+            if script_column is not None:
                 if '${{' in line:
                     bad.append('%s:%d: an expression inside a run script; pass the value through env' % (p, i))
                 continue
@@ -706,7 +718,7 @@ def workflow_problems(tree):
                     bad.append('%s:%d: pin the action to a full commit SHA, with its version in a comment' % (p, i))
             m = RUN.match(line)
             if m:
-                script = len(line) - len(line.lstrip(' -'))
+                script_column = len(line) - len(line.lstrip(' -'))
                 if '${{' in m.group(2):
                     bad.append('%s:%d: an expression inside a run script; pass the value through env' % (p, i))
     return bad
@@ -803,15 +815,15 @@ def routing_tree(routing, brk=None):
     return tree
 
 
-SELFTESTING = False
+FIXTURES_RUNNING = False
 
 def selftest():
-    global SELFTESTING
-    SELFTESTING = True
+    global FIXTURES_RUNNING
+    FIXTURES_RUNNING = True
     try:
         return _selftest()
     finally:
-        SELFTESTING = False
+        FIXTURES_RUNNING = False
 
 def _selftest():
     fails = []
@@ -958,7 +970,7 @@ def main(argv):
         print('%s: not found under %s; is this the repository root?' % (MARKET, root))
         return 1
     failed = False
-    if cmd == 'all' and not SELFTESTING:
+    if cmd == 'all' and not FIXTURES_RUNNING:
         failed |= report('fixtures', run.selftest() + selftest())
     if cmd in ('all', 'content'):
         bad, notes = content_problems(tree)
