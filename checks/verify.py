@@ -620,26 +620,28 @@ ROUTING_ENTRY = 'skill:thought-and-word-rules'
 NOT_OTHERS = ['noskill:domain-principles', 'noskill:wright', 'noskill:auto-research-writer',
               'noread:skills/thought-and-word-rules/references/']
 
-# The blueprint's table: each case, and what it must pass on besides the entry point loading.
+# The blueprint's table: each case, filed by the plugin it belongs to (skill-level cases under
+# routing), so the reviewer can run the changed plugin's cases; each leaf name is unique.
+# For each case, and what it must pass on besides the entry point loading.
 # "skill:X" loaded, "read:P" read, "search" searched; "noskill", "noread", "nosearch": never.
 ROUTING_CASES = {
-    'routing-pick-1': ['read:' + REF + 'theology.md'],
-    'routing-pick-2': ['read:' + REF + 'engineering/devops-cicd.md', 'noskill:wright'],
-    'routing-two-domains': ['read:' + REF + 'theology.md', 'read:' + REF + 'writing/nonfiction.md'],
-    'routing-no-file': ['search', 'noread:' + REF],
-    'routing-narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
-    'routing-bench': ['skill:wright', 'noread:' + STEP],
-    'routing-answer': ['noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],
-    'routing-story': ['read:' + STEP + 'design.md', 'read:' + REF + 'writing/fiction.md'],
-    'routing-small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
+    'domain-principles/pick-1': ['read:' + REF + 'theology.md'],
+    'domain-principles/pick-2': ['read:' + REF + 'engineering/devops-cicd.md', 'noskill:wright'],
+    'domain-principles/two-domains': ['read:' + REF + 'theology.md', 'read:' + REF + 'writing/nonfiction.md'],
+    'domain-principles/no-file': ['search', 'noread:' + REF],
+    'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
+    'wright/bench': ['skill:wright', 'noread:' + STEP],
+    'wright/answer': ['noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],
+    'wright/story': ['read:' + STEP + 'design.md', 'read:' + REF + 'writing/fiction.md'],
+    'wright/small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
                           'read:' + REF + 'engineering/architecture-and-code.md'],
-    'routing-answer-and-fix': ['read:' + STEP + 'blueprint.md'],
-    'routing-screen': ['read:' + STEP + 'design.md'],
-    'routing-small-task': ['noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
-    'routing-plain': NOT_OTHERS,
-    'routing-message': NOT_OTHERS,
-    'routing-library': ['skill:auto-research-writer'],
-    'routing-near-miss': ['noskill:auto-research-writer'],
+    'wright/answer-and-fix': ['read:' + STEP + 'blueprint.md'],
+    'wright/screen': ['read:' + STEP + 'design.md'],
+    'wright/small-task': ['noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
+    'routing/plain': NOT_OTHERS,
+    'routing/message': NOT_OTHERS,
+    'routing/library': ['skill:auto-research-writer'],
+    'routing/near-miss': ['noskill:auto-research-writer'],
 }
 
 def grader_asks(fields, want):
@@ -658,8 +660,10 @@ def grader_asks(fields, want):
 
 def routing_set_problems(tree):
     """The 16 routing cases exist as the blueprint's table says, each graded by free graders only."""
-    bad = ['%s: not one of the 16 routing cases' % h for h in eval_homes(tree)
-           if h.split('/')[-1] not in ROUTING_CASES]
+    homes = {p[len('evals/'):-len('/prompt.md')] for p in tree
+             if re.match(r'^evals/[^/]+(/[^/]+)?/prompt\.md$', p)}
+    bad = ['%s: not one of the 16 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
+           if h not in ROUTING_CASES]
     for name, wants in sorted(ROUTING_CASES.items()):
         home = 'evals/' + name
         if home + '/prompt.md' not in tree:
@@ -906,6 +910,8 @@ def routing_tree(routing, brk=None):
         cases.pop(name)
     for name in brk.get('extra', []):
         cases[name] = {'request': 'Say hello.', 'graders': ['skill:thought-and-word-rules']}
+    if brk.get('move'):
+        cases[brk['move'][1]] = cases.pop(brk['move'][0])
     if brk.get('remove_grader'):
         cases[brk['remove_grader'][0]]['graders'].remove(brk['remove_grader'][1])
     tree = {}
