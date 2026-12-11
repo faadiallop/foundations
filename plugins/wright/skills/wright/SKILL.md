@@ -5,7 +5,7 @@ description: "The owner's workbench: takes a task from design, through a bluepri
 
 # Wright
 
-Wright is the one place the owner brings a task, and the one place he answers what waits on him. It sets the order of the work. What good work looks like stays in the `domain-principles` skill, which governs every step here.
+Wright is the one place the owner brings a task, and the one place he answers what waits on him. It sets the order of the work. What good work looks like stays in the `domain-principles` skill, which governs every step here. Before the first step that shapes a change (its design questions or its blueprint), a small change included, load that skill and read the reference file of the domain the change touches, never the summary at its foot. A step that changes nothing, such as the bench, needs no domain file.
 
 ## Find the step
 
