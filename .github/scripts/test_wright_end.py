@@ -1,9 +1,12 @@
 """Tests for wright_end.py. Run: python3 -I -B -m unittest discover -s .github/scripts -p test_wright_end.py"""
 
 import json
+import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wright_end as E  # noqa: E402
@@ -173,6 +176,63 @@ class C12Dispatch(unittest.TestCase):
         seen, call = self.calls(fail_post=True)
         with self.assertRaises(Exception):
             E.dispatch("faadiallop/other", None, call)
+
+
+class FakeGitHub:
+    """Stands in for `gh api` under the whole end step: serves this repo's issues and the other
+    repo's blueprint, and records each dispatch."""
+
+    def __init__(self, tickets, blueprint):
+        self.tickets, self.blueprint = tickets, blueprint  # blueprint: an issue's fields, or None when unreadable
+        self.posts = []
+
+    def __call__(self, *args, token=None):
+        path = [a for a in args if a.startswith("repos/")][0]
+        if "-X" in args:
+            self.posts.append(path)
+            return ""
+        if path.startswith("repos/%s/issues?" % REPO):
+            return json.dumps([self.tickets])
+        if path.startswith("repos/%s/pulls?" % REPO):
+            return json.dumps([[]])
+        if path == "repos/faadiallop/bootcamp/issues/5":
+            if self.blueprint is None:
+                raise subprocess.CalledProcessError(1, "gh")
+            return json.dumps(self.blueprint)
+        if path == "repos/" + REPO:
+            return json.dumps({"default_branch": "main"})
+        raise AssertionError("unexpected call " + path)
+
+
+def waiting_ticket():
+    return {"number": 11, "state": "open", "labels": [{"name": "wright-ticket"}],
+            "body": "Blueprint: faadiallop/bootcamp#5\n\n## What to build\nx\n\n## Blocked by\n\nnone\n"}
+
+
+class C12WorkInAnotherRepo(unittest.TestCase):
+    """C12: the work still ready may be a ticket here whose blueprint is in another repo."""
+
+    def end(self, blueprint):
+        fake = FakeGitHub([waiting_ticket()], blueprint)
+        env = {"REPO": REPO, "OWNER": OWNER, "SINCE": "", "WRIGHT_START_TOKEN": "token"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(E, "gh", fake), \
+                mock.patch.object(E.G, "gh", fake):
+            self.assertEqual(E.main(), 0)
+        return fake
+
+    START = "repos/%s/actions/workflows/wright.yml/dispatches" % REPO
+
+    def test_c12_a_ticket_whose_blueprint_is_open_in_another_repo_starts_the_workflow_again_here(self):
+        self.assertEqual(self.end({"state": "open", "labels": []}).posts, [self.START])
+
+    def test_c12_a_ticket_whose_blueprint_is_closed_in_another_repo_starts_nothing(self):
+        self.assertEqual(self.end({"state": "closed", "labels": []}).posts, [])
+
+    def test_c12_a_ticket_whose_blueprint_is_on_the_bench_in_another_repo_starts_nothing(self):
+        self.assertEqual(self.end({"state": "open", "labels": [{"name": "wright-bench"}]}).posts, [])
+
+    def test_c12_a_ticket_whose_blueprint_cannot_be_read_starts_nothing(self):
+        self.assertEqual(self.end(None).posts, [])
 
 
 class C12Reading(unittest.TestCase):
