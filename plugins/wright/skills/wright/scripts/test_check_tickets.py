@@ -125,6 +125,19 @@ class Check(unittest.TestCase):
         self.assertFault(faults(T1=T1.replace("- none", "- nothing much"), T2=T2), "T1: \"Blocked by\" names no ticket")
         self.assertFault(faults(T1=T1, T2=T2.replace("- T1", "- none, or T1")), 'T2: "Blocked by" says both')
 
+    def test_c9_a_blocker_in_another_repo_is_named_as_owner_repo_number(self):
+        self.assertEqual(faults(T1=T1.replace("- none", "- faadiallop/other-repo#7"), T2=T2), [])
+
+    def test_c9_a_ticket_may_wait_on_a_draft_and_an_issue_in_another_repo(self):
+        self.assertEqual(faults(T1=T1, T2=T2.replace("- T1", "- T1\n- faadiallop/other-repo#7")), [])
+
+    def test_c9_another_repo_does_not_stand_for_none(self):
+        self.assertFault(faults(T1=T1.replace("- none", "- none, or faadiallop/other-repo#7"), T2=T2),
+                         'T1: "Blocked by" says both')
+
+    def test_c9_a_bare_number_is_not_an_issue_in_another_repo(self):
+        self.assertFault(faults(T1=T1.replace("- none", "- other-repo#7"), T2=T2), "T1: \"Blocked by\" names no ticket")
+
     def test_a_blocker_that_is_no_draft_is_a_fault(self):
         self.assertFault(faults(T1=T1, T2=T2.replace("- T1", "- T7")), "T2: blocked by T7, which is not among the drafts")
 
