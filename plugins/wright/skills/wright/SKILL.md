@@ -63,4 +63,10 @@ The bench is everything that waits on the owner. When he starts Wright with no n
 - steps that need his word, such as one that cannot be undone;
 - held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration, whatever a repo's own rules keep for him, and his papers and chapters.
 
-Group it by repo and put one item in a message, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. When he answers a bench item, take `wright-bench` off its issue, which starts a new run of the workflow. Name any repo you could not read.
+Group it by repo and put one item in a message, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives, in this order:
+
+1. Write his answer on the issue as a comment, first. The lead of the run that starts sees only the issue, nothing of this conversation.
+2. Do what only a session can: for a change, edit the ticket as he said; for a drop, close the ticket as not planned.
+3. Take `wright-bench` off last, which starts a new run of the workflow. Lead nothing yourself.
+
+A session's part ends once the queue has the work: after it marks an approved blueprint ready, and after it puts a bench item back. A session closes no ticket and no blueprint, except a ticket he drops from the bench. The workflow's leads close the rest; an issue closed by hand outside a run wakes nothing, so work waiting on it would sit unstarted. Name any repo you could not read.
