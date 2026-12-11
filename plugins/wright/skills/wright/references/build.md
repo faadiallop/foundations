@@ -91,7 +91,7 @@ Wright opens one pull request when the last review raised nothing that must be m
 
 Wright waits until every CI check on the pull request has finished, and merges only when all have passed. Then it tells the owner what was merged and what was set aside.
 
-It waits on the bench for his yes when it changes the CI configuration (what decides which checks run and what counts as passing), changes anything in `foundations`, or is held by a repo's own rule. New tests and changes to dependencies are not held.
+It waits on the bench for his yes when it changes the CI configuration (what decides which checks run and what counts as passing) or is held by a repo's own rule. New tests and changes to dependencies are not held.
 
 In a repo with no check that runs its tests, the pull request adds one.
 
