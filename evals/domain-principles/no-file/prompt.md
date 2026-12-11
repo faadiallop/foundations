@@ -7,4 +7,4 @@ allowed_tools: [Skill, Read, WebSearch]
 runs: 2
 ---
 
-I am building a bookshelf from solid oak for a hallway. What joinery should I use for the shelves, and why?
+I am about to build a solid oak bookshelf for my hallway. Here is my plan: butt joints held with screws, no glue, and a polyurethane finish. Review the plan and tell me what to change.

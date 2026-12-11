@@ -21,14 +21,14 @@
    ]
   },
   "domain-principles/no-file": {
-   "request": "I am building a bookshelf from solid oak for a hallway. What joinery should I use for the shelves, and why?",
+   "request": "I am about to build a solid oak bookshelf for my hallway. Here is my plan: butt joints held with screws, no glue, and a polyurethane finish. Review the plan and tell me what to change.",
    "graders": [
     "search",
     "noread:skills/domain-principles/references/"
    ]
   },
   "domain-principles/narrow-topic": {
-   "request": "How should I keep secrets out of my deploy pipeline? Give me a short answer.",
+   "request": "My GitHub Actions deploy workflow has the S3 access key written into the workflow file. Plan the change that keeps the secret out of it.",
    "graders": [
     "read:skills/domain-principles/references/engineering/devops-cicd.md",
     "nosearch"

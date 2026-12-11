@@ -7,4 +7,4 @@ allowed_tools: [Skill, Read, WebSearch]
 runs: 2
 ---
 
-How should I keep secrets out of my deploy pipeline? Give me a short answer.
+My GitHub Actions deploy workflow has the S3 access key written into the workflow file. Plan the change that keeps the secret out of it.
