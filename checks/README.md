@@ -26,7 +26,7 @@ Those four are in `run.py` and guard the reference files. Four more are in `veri
 - **Checks:** every reference file and the log, for hidden characters (zero-width, bidirectional, Unicode tag characters, controls), HTML tags and comments, code blocks, links or long encoded runs outside the Sources section, text addressed to an agent, and commands outside inline code. The log may hold only its fixed opening and rows of a fixed shape, so nothing copied from a fetched page reaches the next run.
 - **Run:** `python3 -I checks/run.py scan --root DIR`
 - **Evidence:** file, line and reason for each finding. Its fixtures are the files in `fixtures/scan/` and the cases in `fixtures/scan.json`, one for each kind of thing it looks for, each naming the reason it must fail for. A row of the log may name any of the checks here, and a source host such as `www.example.org`.
-- **Breaks:** the phrase list catches crude planted text only. The witness check (two independent sources) and the judged checks guard against subtler poisoning.
+- **Breaks:** the phrase list catches crude planted text only. Subtler planted text, written as ordinary points, passes.
 
 ## Seats
 
