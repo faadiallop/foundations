@@ -701,17 +701,25 @@ def prose_test_problems(tree):
 
 TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_tickets\.py$')
 
+GATE_DIR = '.github/scripts'
+GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_stop.py', 'test_wright_end.py')
+
 def script_problems(root, tree):
-    """Runs the tests of check_tickets.py; their output is the evidence when one fails."""
+    """Runs the tests of check_tickets.py and of the scripts of Wright's build workflow;
+    their output is the evidence when one fails. A missing test fails too."""
     tests = sorted(p for p in tree if TICKET_TEST.match(p))
-    if not tests:
-        return ['no test_check_tickets.py under plugins/<name>/skills/<skill>/scripts/'], 0
-    bad = []
-    for p in tests:
-        here = os.path.dirname(os.path.join(root, *p.split('/')))
+    bad = [] if tests else ['no test_check_tickets.py under plugins/<name>/skills/<skill>/scripts/']
+    runs = [(os.path.dirname(os.path.join(root, *p.split('/'))), os.path.basename(p), p) for p in tests]
+    for name in GATE_TESTS:
+        path = GATE_DIR + '/' + name
+        if path in tree:
+            tests.append(path)
+            runs.append((os.path.join(root, *GATE_DIR.split('/')), name, path))
+        else:
+            bad.append('no %s under %s/' % (name, GATE_DIR))
+    for here, pattern, p in runs:
         run_ = subprocess.run([sys.executable, '-I', '-B', '-m', 'unittest', 'discover', '-s', here,
-                               '-p', 'test_check_tickets.py'], cwd=root, capture_output=True, text=True,
-                              timeout=300)
+                               '-p', pattern], cwd=root, capture_output=True, text=True, timeout=300)
         if run_.returncode:
             bad.append('%s: its tests fail\n%s' % (p, (run_.stdout + run_.stderr).rstrip()))
     return bad, len(tests)
