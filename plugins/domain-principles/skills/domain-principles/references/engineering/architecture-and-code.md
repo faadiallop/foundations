@@ -106,7 +106,7 @@ Scope: the structure of a system, the code in it, its tests, and the way changes
 ## Rulings
 - Fowler says pay old debt gradually; Google says clean new complexity before merge. Both stand, one for old code, one for the change. Ground: they cover different code, so the earlier steps leave no conflict.
 - Lauren Tan accepts planned, scoped and reversible breakage between the declared phases of a rewrite; Fowler keeps behaviour the same at each refactoring step and mends a broken build at once. Keep the mainline working: confine such breakage to a branch, between phases declared beforehand, and verify in full at the end. Ground: the course that is easier to undo.
-- Google and Fowler keep a comment that explains why; Lauren Tan deletes it, unless it is one of her five kinds. The file follows Lauren Tan. Ground: the owner's word, 2026-12-11
+- Google and Fowler keep a comment that explains why; Lauren Tan deletes it, unless it is one of her five kinds. The file follows Lauren Tan. Ground: the owner's word, 2026-12-11.
 
 
 ## Changed since last refresh
