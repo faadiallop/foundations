@@ -1454,5 +1454,15 @@
    "plugins/sample/skills/sample/scripts/test_sample.py": "import pathlib\nS = pathlib.Path('fixtures/blueprint.md').read_text()\n"
   },
   "expect": null
+ },
+ {
+  "name": "a judged grader on an eval case (C6)",
+  "replace": {
+   "evals/routing-note/graders/entry-point.md": [
+    "type: tool_used\n",
+    "type: llm\n"
+   ]
+  },
+  "expect": "a judged grader"
  }
 ]

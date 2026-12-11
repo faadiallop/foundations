@@ -31,7 +31,7 @@ The rest (purpose, citation form, research order, directions) is for you to foll
 The framework is what the default branch holds: the starting papers and the approved papers. Nothing else is framework.
 
 - **Its claims.** Each starting paper's thesis and main points, and each approved paper's, listed under `## Claims` in its notes file. For the thesis, the owner's summary in the `thought-and-word-rules` skill (`references/owner/genealogy-of-the-cosmos.md`) gives its claims with their passages; check any claim you use against the thesis itself, which keeps its printed page numbers as `<!-- page 17 -->` markers.
-- **Its references.** Run `python3 <skill folder>/scripts/library.py references` from the checkout's root. It lists every work cited in the starting papers' notes and in the approved papers' `## Sources`. A starting paper that cites its sources in the text is listed as such: read its citations there.
+- **Its references.** Run `library.py references` from the checkout's root. It lists every work cited in the starting papers' notes and in the approved papers' `## Sources`. A starting paper that cites its sources in the text is listed as such: read its citations there.
 - **The owner's rulings.** A merged correction paper means the claim it tests fails. A closed one means it stands. The status JSON's `declined` lists the closed papers and what he said.
 
 ## Paper files
@@ -60,7 +60,7 @@ Then the paper:
 - End with a `## Notes` heading whose first line is "Scripture quotations are from the King James Version.", then the footnote definitions.
 - Follow `PLAN.md` where it says otherwise.
 
-Run `python3 <skill folder>/scripts/library.py check-paper papers/<file> --plan PLAN.md` from the repository's root before you push. It checks the front matter, the title, the `## Notes` section, that every note is both cited and defined, that no placeholder is left, the length against `PLAN.md`, and that the notes file exists with its sections. The same check runs on every pull request.
+Run `git fetch -q origin main && git show origin/main:tools/library.py | python3 - check-paper papers/<file> --plan PLAN.md` from the repository's root before you push. It checks the front matter, the title, the `## Notes` section, that every note is both cited and defined, that no placeholder is left, the length against `PLAN.md`, and that the notes file exists with its sections. The same check runs on every pull request.
 
 ## Notes files
 

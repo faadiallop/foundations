@@ -1,6 +1,6 @@
 ---
 name: "domain-principles"
-description: "Applies the best principles of the domain at hand, held by three named seats per domain and weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, a bug fix or a few lines of code given in chat included: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Use also for a piece of writing worked out in dialogue (an essay, paper, thesis, sermon or story), for a question of theology or doctrine, and when the user asks about or changes the seats (teachers) of a domain."
+description: "Applies the best principles of the domain at hand, held by three named seats per domain and weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, a bug fix or a few lines of code given in chat included, in any field of work, one with no file here too: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Use also for a piece of writing worked out in dialogue (an essay, paper, thesis, sermon or story), for a question of theology or doctrine, and when the user asks about or changes the seats (teachers) of a domain."
 ---
 
 # The Domain Principles Rule
@@ -80,7 +80,7 @@ Each file holds the principles of one domain, with its seats and sources. The pa
 
 **If you cannot read the files** (for example, only this page was loaded), fetch them from `https://github.com/faadiallop/foundations/tree/main/plugins/domain-principles/skills/domain-principles/references`, or fall back to the summary below.
 
-**A domain with no file.** Apply the same rule: find that field's recognised principles from authoritative sources, weighed under Scripture, and work to them.
+**A domain with no file.** Apply the same rule: before you answer, search the web for that field's recognised principles from authoritative sources, weigh what you find under Scripture, and work to them. Never answer such a plan or change from memory.
 
 ## Fallback summary
 
