@@ -29,7 +29,7 @@ class C8StopBenchesBuilding(unittest.TestCase):
         self.assertIn("ended", comment)
         self.assertIn("@" + OWNER, comment)
 
-    def test_c8_comment_claims_neither_a_failure_nor_a_time_limit(self):
+    def test_c8_comment_says_only_what_holds_after_a_green_run_too_neither_failure_nor_time_limit(self):
         comment = S.stopped([ticket(11, ["wright-building"])], OWNER)[0]["comment"].lower()
         for word in ("fail", "time limit", "timed out", "two hours"):
             self.assertNotIn(word, comment)

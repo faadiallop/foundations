@@ -873,6 +873,14 @@ def _selftest():
                            (os.path.join('node_modules', 'inner.md'), b'inner\n')):
             with open(os.path.join(tmp, name), 'wb') as f:
                 f.write(data)
+        os.mkdir(os.path.join(tmp, 'other'))
+        with open(os.path.join(tmp, 'other', '.git'), 'w') as f:
+            f.write('gitdir: elsewhere\n')
+        with open(os.path.join(tmp, 'other', 'foreign.md'), 'w') as f:
+            f.write('foreign\n')
+        os.mkdir(os.path.join(tmp, '.git'))
+        with open(os.path.join(tmp, '.git', 'config'), 'wb') as f:
+            f.write(b'\xff\xfe\x00')
         want = ['blob.md: not UTF-8 text']
         try:
             os.symlink(os.path.join(tmp, 'plain.md'), os.path.join(tmp, 'link.md'))

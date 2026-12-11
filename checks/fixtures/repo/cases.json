@@ -1145,6 +1145,17 @@
   "group": "machinery"
  },
  {
+  "name": "an expression in env beside a run key is not in the script",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "      - run: echo done",
+    "      - run: echo done\n        env:\n          SHA: ${{ github.sha }}"
+   ]
+  },
+  "expect": null,
+  "group": "machinery"
+ },
+ {
   "name": "an expression under a block sign with a comment",
   "replace": {
    ".github/workflows/validate.yml": [
