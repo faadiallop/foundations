@@ -10,10 +10,13 @@ the repository through `gh api`, and does two things:
 
   - starts the workflow again in this repository when more work is ready;
   - for each issue closed since SINCE that carries a comment "Waited on by: owner/repo#N",
-    sends the repository named a start signal (a repository_dispatch of wright-start whose
-    payload names the issue that closed).
+    starts the repository named: a workflow dispatch of its wright.yml on its default branch,
+    with the issue that closed (owner/repo#N) as the input "closed".
 
-Both starts are sent with the start token, so that the gate sees the owner's hand. Without
+Both starts are workflow dispatches (the same-repo restart carries no input), sent with the
+start token, which holds one permission, Actions: read and write, so that the gate sees the
+owner's hand. The default branch of the target is read from the API; a failure to read it is
+a refused start. Without
 the token no start is sent: each issue with a waiting repo says so, and the blueprint with
 more work says its next build was not started, naming the owner. A start GitHub refuses
 is tried three times; if it still fails, the step says so on the blueprint's issue and
@@ -40,11 +43,11 @@ def waiters(comments):
     return ["%s#%s" % m for text in comments for m in WAITED.findall(text or "")]
 
 
-def start(target, payload, send, sleep):
+def start(target, closed, send, sleep):
     """Sends a start, trying up to three times. True when GitHub accepted it."""
     for attempt in range(ATTEMPTS):
         try:
-            send(target, payload)
+            send(target, closed)
             return True
         except Exception:  # GitHub refused it: try again
             if attempt + 1 < ATTEMPTS:
@@ -54,8 +57,8 @@ def start(target, payload, send, sleep):
 
 def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.sleep):
     """Ends a run. closed is [{number, blueprint, waiters}] for the issues the run closed;
-    ready is the number of a blueprint with more work, or None. send(target, payload)
-    starts a repo and raises when GitHub refuses; comment(number, body) writes on an issue."""
+    ready is the number of a blueprint with more work, or None. send(target, closed)
+    starts a repo (closed is owner/repo#N for a start signal, None for a restart) and raises when GitHub refuses; comment(number, body) writes on an issue."""
     notify = "@%s: " % owner
     for issue in closed:
         if not issue["waiters"]:
@@ -67,14 +70,14 @@ def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.slee
             continue
         for ref in issue["waiters"]:
             target = ref.split("#")[0]
-            if not start(target, {"closed": "%s#%d" % (repo, issue["number"])}, send, sleep):
+            if not start(target, "%s#%d" % (repo, issue["number"]), send, sleep):
                 comment(issue["blueprint"], notify + "the next build in %s was not started: GitHub refused the start "
                         "signal for #%d three times. Start it by hand." % (target, issue["number"]))
     if ready is not None:
         if not has_token:
             comment(ready, notify + "more work is ready, but the next build was not started, since this repository has "
                     "no Actions secret `WRIGHT_START_TOKEN`. Add the secret, then start the workflow by hand.")
-        elif not start(repo, {}, send, sleep):
+        elif not start(repo, None, send, sleep):
             comment(ready, notify + "the next build was not started: GitHub refused the start three times. "
                     "Start the workflow by hand.")
     return 0
@@ -83,6 +86,17 @@ def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.slee
 def gh(*args, token=None):
     env = dict(os.environ, GH_TOKEN=token) if token else None
     return subprocess.run(["gh", "api", *args], check=True, capture_output=True, text=True, env=env).stdout
+
+
+def dispatch(target, closed, call):
+    """Starts wright.yml in target, on the default branch read from the API. closed, when
+    given, is the input of the dispatch. call(*args) runs `gh api` with the start token and
+    raises when it fails, so a branch that cannot be read is a refused start."""
+    branch = json.loads(call("repos/%s" % target))["default_branch"]
+    args = ["-X", "POST", "repos/%s/actions/workflows/wright.yml/dispatches" % target, "-f", "ref=" + branch]
+    if closed:
+        args += ["-f", "inputs[closed]=" + closed]
+    call(*args)
 
 
 def main():
@@ -101,11 +115,8 @@ def main():
     remote = {k.lower(): v for k, v in G.read_other_repos(issues).items()}
     ready = G.lowest_blueprint_with_work(issues, pulls, lambda ref: remote.get(ref) == "closed")
 
-    def send(target, payload):
-        args = ["-X", "POST", "repos/%s/dispatches" % target, "-f", "event_type=wright-start"]
-        for key, value in payload.items():
-            args += ["-f", "client_payload[%s]=%s" % (key, value)]
-        gh(*args, token=token)
+    def send(target, closed):
+        dispatch(target, closed, lambda *args: gh(*args, token=token))
 
     def comment(number, body):
         gh("-X", "POST", "repos/%s/issues/%d/comments" % (repo, number), "-f", "body=" + body)

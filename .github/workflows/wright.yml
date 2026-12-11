@@ -5,8 +5,11 @@ on:
   issues:
     types: [labeled, unlabeled]
   workflow_dispatch:
-  repository_dispatch:
-    types: [wright-start]
+    inputs:
+      closed:
+        description: The issue in another repo that closed (owner/repo#N), when a start signal sets it.
+        required: false
+        type: string
 
 permissions:
   contents: write

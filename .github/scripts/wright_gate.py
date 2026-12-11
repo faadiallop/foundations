@@ -11,8 +11,8 @@ GITHUB_OUTPUT. Reads the repository's issues and pull requests through `gh api`.
 A build starts only at the owner's own hand and only when there is work:
   - a ticket is ready when it is open, has no Wright label but wright-ticket,
     and every issue under its "## Blocked by" is closed (one in another repo, written
-    owner/repo#N, counts as closed when it reads closed or when the start signal's
-    payload names it as "closed");
+    owner/repo#N, counts as closed when it reads closed or when the start signal names
+    it: a workflow dispatch whose input "closed" holds it);
   - a blueprint waits when it is open, not on the bench, has tickets, every one
     closed, and no pull request from its branch wright/b<N>.
 When work is ready and the token is missing, the blueprint goes on the bench
@@ -37,10 +37,10 @@ def names(item):
 
 
 def owner_started(event_name, event, owner):
-    """True when the event is one of the four that start a build, sent by the owner."""
+    """True when the event is one of the three that start a build, sent by the owner."""
     if (event.get("sender") or {}).get("login") != owner:
         return False
-    if event_name in ("workflow_dispatch", "repository_dispatch"):
+    if event_name == "workflow_dispatch":
         return True
     if event_name != "issues":
         return False
@@ -102,7 +102,7 @@ def decide(event_name, event, owner, issues, pulls, has_token, remote=None):
     none = {"start": False, "blueprint": None, "bench": None, "comment": None}
     if not owner_started(event_name, event, owner):
         return none
-    signal = ((event.get("client_payload") or {}).get("closed") or "").lower()
+    signal = ((event.get("inputs") or {}).get("closed") or "").lower()
     read = {ref.lower(): state for ref, state in (remote or {}).items()}
     bp = lowest_blueprint_with_work(issues, pulls, lambda ref: ref == signal or read.get(ref) == "closed")
     if bp is None:
