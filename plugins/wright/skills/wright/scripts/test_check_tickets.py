@@ -177,18 +177,30 @@ class Check(unittest.TestCase):
         self.assertEqual(faults(T1=T1.replace("at the page", "at   the page"), T2=T2), [])
 
     def test_C6_a_pick_line_in_no_ticket_is_a_fault(self):
-        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://example.com/mockup-b\n\n## Criteria")
+        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://github.com/o/r/tree/wright/prototypes-7/b\n\n## Criteria")
         self.assertFault(faults(picked), "no ticket carries the blueprint's Pick line")
 
     def test_C6_a_pick_line_in_a_ticket_passes(self):
-        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://example.com/mockup-b\n\n## Criteria")
-        t1 = T1.replace("## Criteria", "Pick: https://example.com/mockup-b\n\n## Criteria")
+        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://github.com/o/r/tree/wright/prototypes-7/b\n\n## Criteria")
+        t1 = T1.replace("## Criteria", "Pick: https://github.com/o/r/tree/wright/prototypes-7/b\n\n## Criteria")
         self.assertEqual(faults(picked, T1=t1, T2=T2), [])
 
     def test_C6_a_different_pick_line_is_a_fault(self):
-        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://example.com/mockup-b\n\n## Criteria")
-        t1 = T1.replace("## Criteria", "Pick: https://example.com/mockup-a\n\n## Criteria")
+        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://github.com/o/r/tree/wright/prototypes-7/b\n\n## Criteria")
+        t1 = T1.replace("## Criteria", "Pick: https://github.com/o/r/tree/wright/prototypes-7/a\n\n## Criteria")
         self.assertFault(faults(picked, T1=t1, T2=T2), "no ticket carries the blueprint's Pick line")
+
+    def test_C6_a_pick_that_is_not_a_link_into_a_prototypes_branch_is_a_fault(self):
+        for bad in ("https://example.com/mockup-b", "https://github.com/o/r/tree/main/b", "https://github.com/o/r/tree/wright/prototypes-x/b", "some words"):
+            picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: %s\n\n## Criteria" % bad)
+            t1 = T1.replace("## Criteria", "Pick: %s\n\n## Criteria" % bad)
+            self.assertFault(faults(picked, T1=t1, T2=T2), "not a link into a wright/prototypes-<N> branch")
+
+    def test_C6_a_link_into_a_prototypes_branch_passes(self):
+        for good in ("https://github.com/o/r/tree/wright/prototypes-12", "https://github.com/o/r/blob/wright/prototypes-12/a/b.html"):
+            picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: %s\n\n## Criteria" % good)
+            t1 = T1.replace("## Criteria", "Pick: %s\n\n## Criteria" % good)
+            self.assertEqual(faults(picked, T1=t1, T2=T2), [])
 
     def test_C6_no_pick_line_in_the_blueprint_asks_nothing_of_tickets(self):
         self.assertEqual(faults(), [])

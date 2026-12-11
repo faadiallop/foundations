@@ -27,7 +27,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 5. **When it is accepted,** merge the ticket's branch into the work's branch, push, close the ticket with a comment naming the commit, and take off `wright-building`.
 6. **Mending.** Wright sends anything to be mended to the builder of that ticket, with its context intact: in Claude Code, a message to the agent it started, not a new agent. Wright starts a new builder on a ticket only when the first can no longer be reached because its session has ended; the new builder's brief carries what went wrong before.
 
-**A run cleans up the scratch things it made for itself,** such as a throwaway branch or a temporary file, without asking, and reports what it removed. Nobody misses them, so the rule on steps that cannot be undone does not hold them. It does not reach what the owner or the repo made: a branch the work needs, a file the repo tracks.
+**A run cleans up the scratch things it made for itself,** such as a throwaway branch or a temporary file, without asking, and reports what it removed. Nobody misses them, so the rule on steps that cannot be undone does not hold them. It does not reach what the owner or the repo made: a branch the work needs, a file the repo tracks, or a `wright/prototypes-<N>` branch, which is never removed.
 
 **No criterion is reworded or dropped by Wright or a builder.** A criterion judged to need a change goes on the bench with the answer Wright recommends, while the rest of the work carries on.
 
@@ -48,6 +48,8 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 > You have three different attempts to make a failing test pass. After the third, stop and report.
 >
 > A criterion about an agent's conduct (what it loads, reads, asks or does) is proved by an eval case the ticket names, changed or written as the ticket says, never by a test that reads a skill's prose for sentences. The builder runs no eval: the reviewer does.
+>
+> Where the ticket carries a `Pick:` link, match what the pick does, and write fresh code, test first; never copy the prototype's code. Leave its `wright/prototypes-<N>` branch alone.
 >
 > Clean up after yourself: remove the scratch things you made for yourself, such as a throwaway branch or a temporary file, without asking, and report what you removed.
 >
@@ -82,7 +84,7 @@ When every ticket is closed, start one reviewer: a fresh agent on the reviewer m
 > 1. For each criterion, find its test, run it, and say whether the criterion is met.
 > 2. Put two questions to each new or changed test. If the behaviour broke, would this test fail? If only the internals changed, would it still pass? A test must earn a yes to both.
 > 3. Look for what no criterion asked for, and for a criterion that seems met and is wrong.
-> 4. Where the blueprint names a mock-up, open the built screen and compare the two; where it names a prototype, compare the built architecture with it.
+> 4. Where the blueprint has a `Pick:` prototype, open it on its `wright/prototypes-<N>` branch and compare the built work with it: the built screen or architecture should match what the pick does.
 > 5. Run every free check first. Run the paid checks the blueprint names only when the free ones raised nothing that must be mended, under the spending cap the blueprint states, and say what each cost. Paid checks are eval cases and whole runs, and they run in the owner's private test repo, not here: start them through GitHub's REST API as the repo's `CLAUDE.md` says (`eval-branch.yml` with the branch, the cases and the cap; `whole-run.yml` with the branch, the runs and the cap), and read each result from the run's jobs and its artifact. Run the skill-level cases (`evals/routing/`), the cases of the plugin the change touches (`evals/<plugin>/`) and any new case the blueprint names. Run the whole suite or a whole run only when the blueprint names it. Report each case with its cost, and leave a case that fails as written: it is a finding.
 >
 > Must be mended: a criterion not met, a test that would not fail if the behaviour broke, a broken rule of the repo, something built that no criterion asked for. Mark every other finding as one to set aside.
