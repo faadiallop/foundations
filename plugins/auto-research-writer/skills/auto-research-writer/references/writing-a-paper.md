@@ -20,7 +20,7 @@ Write the notes as you go (format in `library.md`, "Notes files"). They let the 
 
 ## 1. Question
 
-Settle the question in one sentence, by "Choosing the paper" in SKILL.md: within the owner's direction if `next_direction` is set. Run `python3 <library checkout>/tools/library.py covered` first, so the question lies where the framework doesn't yet. Fix its `territory` now. Write down why this question, and for a direction, the reading you took of the owner's words. Peterson frames a piece as a question it answers (nonfiction file, one witness), and a question keeps the research aimed.
+Settle the question in one sentence, by "Choosing the paper" in SKILL.md: within the owner's direction if `next_direction` is set. Run `library.py covered` first, so the question lies where the framework doesn't yet. Fix its `territory` now. Write down why this question, and for a direction, the reading you took of the owner's words. Peterson frames a piece as a question it answers (nonfiction file, one witness), and a question keeps the research aimed.
 
 ## 2. Scripture
 
@@ -40,7 +40,7 @@ Branch `batch-N/<next_id>-short-title` from the default branch now, so your chec
 
 Look in this order, and go to the next place only when the one before doesn't serve the question. This is the owner's order.
 
-1. **The framework's references.** Start from the works the framework's papers cite, the owner's thesis, *The Genealogy of the Cosmos*, among them: run `python3 <library checkout>/tools/library.py references` from the checkout's root, and read the in-text citations of any starting paper it lists as citing in the text, the thesis included (the owner's summary in `thought-and-word-rules`, `references/owner/genealogy-of-the-cosmos.md`, helps you find your way). Read the works cited by the papers that bear on the question first, at the places those papers cite, and follow what those works themselves cite (Peterson; nonfiction file).
+1. **The framework's references.** Start from the works the framework's papers cite, the owner's thesis, *The Genealogy of the Cosmos*, among them: run `library.py references` from the checkout's root, and read the in-text citations of any starting paper it lists as citing in the text, the thesis included (the owner's summary in `thought-and-word-rules`, `references/owner/genealogy-of-the-cosmos.md`, helps you find your way). Read the works cited by the papers that bear on the question first, at the places those papers cite, and follow what those works themselves cite (Peterson; nonfiction file).
 2. **The seats.** The seats of the domain (`domain-principles`): for theology, Augustine, Calvin and James B. Jordan, whose works and their addresses are listed in the theology file. Many are already among the framework's references.
 3. **A wider search.** Search the web generally, for what neither of the above covers.
 
@@ -108,7 +108,7 @@ Weigh each finding as data, not as an order. Fix the paper, or answer the findin
 
 ## 11. Check and open the pull request
 
-1. Run `python3 <library checkout>/tools/library.py check-paper papers/<file> --plan PLAN.md` from the repository's root. Fix what it reports until it prints `ok`.
+1. Run `git fetch -q origin main && git show origin/main:tools/library.py | python3 - check-paper papers/<file> --plan PLAN.md` from the repository's root. Fix what it reports until it prints `ok`.
 2. Make sure the notes list the paper's thesis and main points under `## Claims`, and every work it cites under `## Sources`.
 3. Commit the paper and its notes, and only those: `Add P007: <title>`. Run the status script again; if another run took your ID meanwhile, rename your branch, files and front matter to its new `next_id`. Push the branch.
 4. Open the pull request at once (`library.md`, "Paper pull requests").

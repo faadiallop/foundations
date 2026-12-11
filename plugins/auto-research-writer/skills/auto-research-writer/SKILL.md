@@ -30,10 +30,10 @@ The state lives in GitHub, in branches, pull requests and comments. The script w
 
 ## Each run
 
-1. Run the status script from the root of the library's checkout (the script is `library.py`, in the `tools` folder of the library's repo):
+1. Run the status script from the root of the library checkout, on whatever branch it is on. Always run the default branch's copy of `library.py`, never the copy on the checked-out branch: a paper's branch may be older than the script. Every other mention of `library.py` in this skill means this form, with its own command in place of `status`:
 
    ```
-   python3 <library checkout>/tools/library.py status --repo <owner/repo>
+   git fetch -q origin main && git show origin/main:tools/library.py | python3 - status --repo <owner/repo>
    ```
 
    Where the owner's comments are answered by a task of their own, the writing task adds `--no-revise`, and the mode is never `revise`. It prints JSON. Its `mode` names the job and its `do` line says it in a sentence:
@@ -59,13 +59,13 @@ Write one paper per run, no more. A fresh session for each paper keeps the conte
 - **A focus.** When `focus` is set, `next_direction` is that issue on every run, whatever the batch has served, and `next_territory` is `any`: every paper lies in it until he removes the label. The batch's own-choice place and its share of uncovered subjects give way to it.
 - **A direction's paper.** If `next_direction` is set, the paper lies in that direction. The owner's words in the issue set the field, not the question: choose within it a question the framework doesn't yet treat, by the order below. He isn't there to ask, so take the most reasonable reading of his words and say in the notes which you took. The script gives each open direction at least one paper a batch, and keeps at least one paper a batch for your own choosing. Some papers follow a direction, not all.
 - **Your own choice.** If `next_direction` is empty, choose the question yourself, by the reader's good and what the framework leaves untreated, not by novelty for its own sake (theology file: "Don't seek novelty"). Seek new ground, in this order:
-  1. **An uncovered subject:** one that no starting paper or approved paper treats. Run `python3 <library checkout>/tools/library.py covered` from the checkout's root to see what they treat. Front matter `territory: new`.
+  1. **An uncovered subject:** one that no starting paper or approved paper treats. Run `library.py covered` from the checkout's root to see what they treat. Front matter `territory: new`.
   2. **A new question in a covered field:** one that none of their questions asks, or a consequence of their claims that they leave unsaid. `territory: angle`.
 
   At least half of each batch goes to kind 1; when `next_territory` is `new`, this paper must be of kind 1. The one reason to turn inward is a clash ("The framework as premise", below): `territory: correction`.
 
   Lean toward his open directions and the purpose in `PLAN.md`: they show what he wants studied.
-- **Not twice.** Before you settle the question, compare it with every paper awaiting review (`open_papers` in the status JSON: each one's title, question and thesis) and with what `python3 <library checkout>/tools/library.py covered` lists. If yours asks the same question, or would argue the same thesis, choose another; a paper on the same field must ask a different question. Say in the notes which open papers you checked it against. Drop an idea that matches one the owner refused (`declined` in the status JSON: the closed pull requests and what he said), unless there are grounds newer than his refusal; name those grounds in the notes.
+- **Not twice.** Before you settle the question, compare it with every paper awaiting review (`open_papers` in the status JSON: each one's title, question and thesis) and with what `library.py covered` lists. If yours asks the same question, or would argue the same thesis, choose another; a paper on the same field must ask a different question. Say in the notes which open papers you checked it against. Drop an idea that matches one the owner refused (`declined` in the status JSON: the closed pull requests and what he said), unless there are grounds newer than his refusal; name those grounds in the notes.
 - Put the question in one sentence. The paper answers it.
 
 ## The framework as premise
