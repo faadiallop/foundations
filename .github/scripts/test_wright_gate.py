@@ -55,15 +55,19 @@ class C2Sender(unittest.TestCase):
         event = {"sender": {"login": OWNER}}
         self.assertTrue(run("workflow_dispatch", event)["start"])
 
-    def test_c2_owner_start_signal_from_another_repo(self):
+    def test_c2_owner_start_signal_from_another_repo_is_a_start_by_hand_with_an_input(self):
+        event = {"sender": {"login": OWNER}, "inputs": {"closed": "faadiallop/other#7"}}
+        self.assertTrue(run("workflow_dispatch", event)["start"])
+
+    def test_c2_a_repository_dispatch_starts_none(self):
         event = {"action": "wright-start", "sender": {"login": OWNER}}
-        self.assertTrue(run("repository_dispatch", event)["start"])
+        self.assertFalse(run("repository_dispatch", event)["start"])
 
     def test_c2_other_sender_starts_none_on_any_event(self):
         cases = [("issues", labeled("stranger", "wright-ready")),
                  ("issues", labeled("stranger", "wright-bench", action="unlabeled")),
                  ("workflow_dispatch", {"sender": {"login": "stranger"}}),
-                 ("repository_dispatch", {"action": "wright-start", "sender": {"login": "stranger"}})]
+                 ("workflow_dispatch", {"sender": {"login": "stranger"}, "inputs": {"closed": "faadiallop/other#7"}})]
         for name, event in cases:
             with self.subTest(name=name, event=event):
                 self.assertFalse(run(name, event)["start"])
@@ -188,7 +192,7 @@ class C11OtherRepo(unittest.TestCase):
     ISSUES = [blueprint(10), elsewhere_ticket(11, 10, ["faadiallop/other#7"])]
 
     def signal(self, closed):
-        return {"action": "wright-start", "sender": {"login": OWNER}, "client_payload": {"closed": closed}}
+        return {"sender": {"login": OWNER}, "inputs": {"closed": closed}}
 
     def go(self, event, event_name, remote=None):
         return G.decide(event_name, event, OWNER, self.ISSUES, [], True, remote or {})
@@ -203,20 +207,23 @@ class C11OtherRepo(unittest.TestCase):
         self.assertFalse(self.go(self.HAND, "workflow_dispatch", {})["start"])
 
     def test_c11_a_signal_that_names_the_blocker_closes_it(self):
-        decision = self.go(self.signal("faadiallop/other#7"), "repository_dispatch", {"faadiallop/other#7": "open"})
+        decision = self.go(self.signal("faadiallop/other#7"), "workflow_dispatch", {"faadiallop/other#7": "open"})
         self.assertTrue(decision["start"])
         self.assertEqual(decision["blueprint"], 10)
 
     def test_c11_a_signal_names_the_blocker_whatever_the_letter_case(self):
-        self.assertTrue(self.go(self.signal("FaadiaLLop/Other#7"), "repository_dispatch")["start"])
+        self.assertTrue(self.go(self.signal("FaadiaLLop/Other#7"), "workflow_dispatch")["start"])
+
+    def test_c11_a_hand_start_with_an_empty_input_closes_nothing(self):
+        self.assertFalse(self.go(self.signal(""), "workflow_dispatch")["start"])
 
     def test_c11_a_signal_that_names_another_issue_closes_nothing(self):
-        self.assertFalse(self.go(self.signal("faadiallop/other#8"), "repository_dispatch")["start"])
+        self.assertFalse(self.go(self.signal("faadiallop/other#8"), "workflow_dispatch")["start"])
 
     def test_c11_a_signal_does_not_close_an_issue_of_this_repo_with_the_same_number(self):
         issues = [blueprint(10), ticket(7, 10, labels=["wright-building"]), ticket(11, 10, blockers=[7])]
         event = self.signal("faadiallop/other#7")
-        self.assertFalse(G.decide("repository_dispatch", event, OWNER, issues, [], True, {})["start"])
+        self.assertFalse(G.decide("workflow_dispatch", event, OWNER, issues, [], True, {})["start"])
 
     def test_c11_every_blocker_must_be_closed_here_and_there(self):
         issues = [blueprint(10), ticket(5, 10, labels=["wright-bench"]),

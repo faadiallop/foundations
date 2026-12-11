@@ -1,5 +1,6 @@
 """Tests for wright_end.py. Run: python3 -I -B -m unittest discover -s .github/scripts -p test_wright_end.py"""
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -18,8 +19,8 @@ class Fakes:
         self.refuse = refuse  # how many starts GitHub refuses before it accepts
         self.sent, self.comments, self.waits = [], [], []
 
-    def send(self, target, payload):
-        self.sent.append((target, payload))
+    def send(self, target, closed):
+        self.sent.append((target, closed))
         if self.refuse:
             self.refuse -= 1
             raise RuntimeError("refused")
@@ -44,7 +45,7 @@ class C12Start(unittest.TestCase):
     def test_c12_more_work_ready_starts_the_workflow_again_in_the_same_repo(self):
         f = Fakes()
         f.finish(ready=30)
-        self.assertEqual([t for t, _ in f.sent], [REPO])
+        self.assertEqual(f.sent, [(REPO, None)])
         self.assertEqual(f.comments, [])
 
     def test_c12_no_work_ready_starts_nothing(self):
@@ -56,9 +57,9 @@ class C12Start(unittest.TestCase):
     def test_c12_each_waiting_repo_gets_a_signal_naming_the_issue_that_closed(self):
         f = Fakes()
         f.finish(closed=[closed(11, ["faadiallop/other#7", "faadiallop/third#2"]), closed(12, ["faadiallop/other#9"])])
-        self.assertEqual(f.sent, [("faadiallop/other", {"closed": REPO + "#11"}),
-                                  ("faadiallop/third", {"closed": REPO + "#11"}),
-                                  ("faadiallop/other", {"closed": REPO + "#12"})])
+        self.assertEqual(f.sent, [("faadiallop/other", REPO + "#11"),
+                                  ("faadiallop/third", REPO + "#11"),
+                                  ("faadiallop/other", REPO + "#12")])
 
     def test_c12_a_closed_issue_nobody_waits_on_sends_no_signal(self):
         f = Fakes()
@@ -121,6 +122,57 @@ class C12Start(unittest.TestCase):
         self.assertEqual(f.sent, [])
         self.assertEqual([n for n, _ in f.comments], [30])
         self.assertIn("@" + OWNER, f.comments[0][1])
+
+
+class C12Dispatch(unittest.TestCase):
+    """C12: each start is a workflow dispatch of wright.yml on the target's default branch."""
+
+    def calls(self, branch="next", closed=None, fail_read=False, fail_post=False):
+        seen = []
+
+        def call(*args):
+            seen.append(args)
+            if args[0] == "repos/faadiallop/other":
+                if fail_read:
+                    raise RuntimeError("cannot read")
+                return json.dumps({"default_branch": branch})
+            if fail_post:
+                raise RuntimeError("refused")
+            return ""
+        return seen, call
+
+    def test_c12_the_default_branch_is_read_from_the_target_and_not_assumed(self):
+        seen, call = self.calls(branch="next")
+        E.dispatch("faadiallop/other", None, call)
+        post = seen[-1]
+        self.assertIn("repos/faadiallop/other/actions/workflows/wright.yml/dispatches", post)
+        self.assertIn("ref=next", post)
+
+    def test_c12_a_start_signal_carries_the_closed_issue_as_an_input(self):
+        seen, call = self.calls()
+        E.dispatch("faadiallop/other", "faadiallop/foundations#11", call)
+        self.assertIn("inputs[closed]=faadiallop/foundations#11", seen[-1])
+
+    def test_c12_the_restart_in_the_same_repo_carries_no_input(self):
+        seen, call = self.calls()
+        E.dispatch("faadiallop/other", None, call)
+        self.assertFalse([a for a in seen[-1] if "inputs" in a])
+
+    def test_c12_a_start_is_a_workflow_dispatch_never_a_repository_dispatch(self):
+        seen, call = self.calls()
+        E.dispatch("faadiallop/other", "faadiallop/foundations#11", call)
+        self.assertFalse([a for call_ in seen for a in call_ if a.endswith("/dispatches") and "/actions/" not in a])
+
+    def test_c12_a_default_branch_that_cannot_be_read_is_a_refused_start(self):
+        seen, call = self.calls(fail_read=True)
+        with self.assertRaises(Exception):
+            E.dispatch("faadiallop/other", None, call)
+        self.assertEqual(len(seen), 1)  # nothing was posted
+
+    def test_c12_a_dispatch_github_refuses_is_a_refused_start(self):
+        seen, call = self.calls(fail_post=True)
+        with self.assertRaises(Exception):
+            E.dispatch("faadiallop/other", None, call)
 
 
 class C12Reading(unittest.TestCase):
