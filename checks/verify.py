@@ -821,7 +821,17 @@ def kept_changes(repo, base, head):
 
 # --- selftest ----------------------------------------------------------------
 
+SELFTESTING = False  # the bare command run inside selftest must not run the fixtures again
+
 def selftest():
+    global SELFTESTING
+    SELFTESTING = True
+    try:
+        return _selftest()
+    finally:
+        SELFTESTING = False
+
+def _selftest():
     fails = []
     fx = os.path.join(HERE, 'fixtures')
     # The miniature repository is kept as one JSON file, each file a list of its lines, and
@@ -922,6 +932,24 @@ def selftest():
             if status != c['status'] or c['says'] not in out.getvalue():
                 fails.append('scripts %r: expected status %d saying %r, got %d: %s'
                              % (c['name'], c['status'], c['says'], status, out.getvalue()[-300:]))
+    # C1: the bare command, the one run before every pull request, runs those tests too. A good
+    # repository with a passing ticket test passes it; with a failing one it fails and names the test.
+    with open(os.path.join(fx, 'scripts.json'), encoding='utf-8') as f:
+        script_cases = {c['name']: c for c in json.load(f)}
+    for name, status, says in (('a script test that passes', 0, 'scripts ok'),
+                               ('a script test that fails', 1, 'test_c1_fails')):
+        with tempfile.TemporaryDirectory() as tmp:
+            for path, text in dict(good, **{k: v for k, v in script_cases[name]['files'].items() if k != MARKET}).items():
+                full = os.path.join(tmp, *path.split('/'))
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                with open(full, 'w', encoding='utf-8', newline='\n') as g:
+                    g.write(text)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                got = main(['--root', tmp])
+        if got != status or says not in out.getvalue():
+            fails.append('bare command, %s: expected status %d saying %r, got %d: %s'
+                         % (name, status, says, got, out.getvalue()[-300:]))
     return fails
 
 # --- main --------------------------------------------------------------------
@@ -953,7 +981,7 @@ def main(argv):
         print('%s: not found under %s; is this the repository root?' % (MARKET, root))
         return 1
     failed = False
-    if cmd == 'all':
+    if cmd == 'all' and not SELFTESTING:
         failed |= report('fixtures', run.selftest() + selftest())
     if cmd in ('all', 'content'):
         bad, notes = content_problems(tree)
