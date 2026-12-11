@@ -12,7 +12,7 @@ OTHER_REPO = re.compile(r"(?<![\w./-])[\w.-]+/[\w.-]+#[1-9]\d*\b")
 TESTED = re.compile(r"^\s*[-*]\s+(C[1-9]\d*):\s+(tested through\s+\S.*?)\s*$")
 PICK = re.compile(r"^\s*(Pick:\s+\S.*?)\s*$")
 NONE = re.compile(r"\bnone\b", re.I)
-UNREADABLE_LINE_CHARS = 60
+SHOWN = 60
 
 
 def section(text, title):
@@ -39,7 +39,7 @@ def criteria(text, where):
         match = CRITERION.match(line)
         if not match:
             faults.append('%s: write each criterion on one line as "- **C1.** text"; cannot read: %s'
-                          % (where, line.strip()[:UNREADABLE_LINE_CHARS]))
+                          % (where, line.strip()[:SHOWN]))
             continue
         name, wording = match.group(1), " ".join(match.group(2).split())
         if name in found:
