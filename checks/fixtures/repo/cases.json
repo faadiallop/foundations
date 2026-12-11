@@ -1334,7 +1334,7 @@
     "allowed_tools: [Skill, \"Read(plugins/**)\", WebSearch]"
    ]
   },
-  "expect": "is matched against the agent's scratch folder"
+  "expect": "is refused as a rule"
  },
  {
   "name": "an eval case that may read the whole repository",
@@ -1344,7 +1344,7 @@
     "allowed_tools: [Skill, \"Read(**)\"]"
    ]
   },
-  "expect": "is matched against the agent's scratch folder"
+  "expect": "is refused as a rule"
  },
  {
   "name": "an eval case whose read leaves plugins/ by a parent path",
@@ -1354,7 +1354,7 @@
     "allowed_tools: [Skill, \"Read(plugins/../checks/**)\"]"
    ]
   },
-  "expect": "is matched against the agent's scratch folder"
+  "expect": "is refused as a rule"
  },
  {
   "name": "an eval case that may fetch a page",
@@ -1412,7 +1412,7 @@
     "allowed_tools: [Skill, \"Read(plugins/..)\"]"
    ]
   },
-  "expect": "is matched against the agent's scratch folder"
+  "expect": "is refused as a rule"
  },
  {
   "name": "an eval case whose unquoted read ends in a parent path below a folder",
@@ -1422,7 +1422,7 @@
     "allowed_tools: [Skill, Read(plugins/x/..)]"
    ]
   },
-  "expect": "is matched against the agent's scratch folder"
+  "expect": "is refused as a rule"
  },
  {
   "name": "an eval case whose read holds a parent path in the middle, unquoted",
@@ -1432,7 +1432,7 @@
     "allowed_tools: [Skill, Read(plugins/../x)]"
    ]
   },
-  "expect": "is matched against the agent's scratch folder"
+  "expect": "is refused as a rule"
  },
  {
   "name": "a test that reads CLAUDE.md",

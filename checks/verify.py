@@ -517,7 +517,7 @@ EVAL_RESULTS = 'evals/results/'
 # The agent under test holds the owner's token. It may load skills, search the web, and read.
 # A bare Read is confined by the eval tool itself to the plugins the case names, and this check
 # lets a case load plugins from inside plugins/ only. A Read(pattern) is refused: the agent works
-# in a scratch folder of its own, so the pattern is matched against that folder.
+# in a scratch folder of its own, so a pattern read nothing in a real run; every pattern is refused.
 EVAL_TOOLS = {'Skill', 'WebSearch', 'Read'}
 
 def eval_groups(tree):
@@ -568,9 +568,9 @@ def eval_problems(tree):
             tools = [x.strip().strip('"\'') for x in fields.get('allowed_tools', '').strip('[]').split(',')]
             for tool in tools:
                 if tool.startswith('Read('):
-                    bad.append('%s/prompt.md: allowed_tools %s is refused because it is matched against the agent\'s '
-                               'scratch folder and so reads nothing or the wrong thing; write a bare Read, which the '
-                               'eval tool confines to the plugins the case names' % (home, tool))
+                    bad.append('%s/prompt.md: allowed_tools %s is refused as a rule: in a real run Read(plugins/**) read '
+                               'nothing, because a case\'s agent works in a scratch folder; write a bare Read, '
+                               'which the eval tool confined to the plugins the case names' % (home, tool))
             if not fields.get('allowed_tools') or any(x not in EVAL_TOOLS and not x.startswith('Read(') for x in tools):
                 bad.append('%s/prompt.md: allowed_tools may be Skill, Read and WebSearch only; '
                            'the agent under test holds the owner token' % home)
