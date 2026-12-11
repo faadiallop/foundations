@@ -630,7 +630,7 @@ ROUTING_CASES = {
     'domain-principles/pick-1': ['read:' + REF + 'theology.md'],
     'domain-principles/pick-2': ['read:' + REF + 'engineering/devops-cicd.md', 'noskill:wright'],
     'domain-principles/two-domains': ['read:' + REF + 'theology.md', 'read:' + REF + 'writing/nonfiction.md'],
-    'domain-principles/no-file': ['search', 'noread:' + REF],
+    'domain-principles/no-file': ['skill:domain-principles', 'search', 'noread:' + REF],
     'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
     'wright/bench': ['skill:wright', 'noread:' + STEP],
     'wright/answer': ['skill:wright', 'noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],

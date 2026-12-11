@@ -23,6 +23,7 @@
   "domain-principles/no-file": {
    "request": "I am about to build a solid oak bookshelf for my hallway. Here is my plan: butt joints held with screws, no glue, and a polyurethane finish. Review the plan and tell me what to change.",
    "graders": [
+    "skill:domain-principles",
     "search",
     "noread:skills/domain-principles/references/"
    ]
