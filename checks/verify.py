@@ -702,7 +702,7 @@ def prose_test_problems(tree):
 TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_tickets\.py$')
 
 GATE_DIR = '.github/scripts'
-GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_stop.py')
+GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_stop.py', 'test_wright_end.py')
 
 def script_problems(root, tree):
     """Runs the tests of check_tickets.py and of the scripts of Wright's build workflow;

@@ -13,6 +13,8 @@ on:
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: false
+      WRIGHT_START_TOKEN:
+        required: false
 
 permissions: {}
 
@@ -63,7 +65,13 @@ jobs:
     concurrency:
       group: wright-build-${{ github.repository }}
       cancel-in-progress: false
+    outputs:
+      since: ${{ steps.since.outputs.at }}
     steps:
+      - name: Note when the run began
+        id: since
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       - name: Get the repository's default branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -84,10 +92,9 @@ jobs:
           prompt: |
             You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of the lowest-numbered Wright blueprint that has work ready, following the wright skill and its build reference. The gate found blueprint #${{ needs.gate.outputs.blueprint }} ready; if a lower-numbered one has work ready, lead that one instead. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
 
-      # The agent's step failed or reached its two hours. A plain script, from foundations'
-      # main, puts each ticket the run left building on the bench and names the owner.
-      - name: Get the stop script from foundations' main
-        if: failure()
+      # The scripts below are plain scripts, with no agent, from foundations' main.
+      - name: Get the stop and end scripts from foundations' main
+        if: always()
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: faadiallop/foundations
@@ -95,6 +102,8 @@ jobs:
           path: wright-foundations
           persist-credentials: false
 
+      # The agent's step failed or reached its two hours: each ticket the run left building
+      # goes on the bench, and the owner is named.
       - name: Put the tickets the run left building on the bench
         if: failure()
         env:
@@ -102,3 +111,16 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.repository }}
         run: python3 -I wright-foundations/.github/scripts/wright_stop.py
+
+      # The run is over, however it ended. Start the workflow again here if more work is
+      # ready, and signal each repo that waits on an issue this run closed. A start needs
+      # the owner's token, WRIGHT_START_TOKEN; without it the step says so and passes.
+      - name: Start the next build and the repos that wait
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WRIGHT_START_TOKEN: ${{ secrets.WRIGHT_START_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.repository }}
+          SINCE: ${{ steps.since.outputs.at }}
+        run: python3 -I wright-foundations/.github/scripts/wright_end.py

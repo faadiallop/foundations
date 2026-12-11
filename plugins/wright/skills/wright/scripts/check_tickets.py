@@ -22,7 +22,7 @@ What it holds the drafts to:
   - where the blueprint's "## Decisions" section has a line "Pick: <link>",
     some ticket has that same line;
   - a ticket says what to build and what blocks it, names only tickets that
-    are among the drafts, and waits on itself neither directly nor in a ring.
+    are among the drafts (or an issue in another repo, as owner/repo#N), and waits on itself neither directly nor in a ring.
 """
 
 import re
@@ -33,6 +33,7 @@ HEADING = re.compile(r"^##\s+(.+?)\s*$")
 CRITERION = re.compile(r"^\s*[-*]\s+\*\*(C[1-9]\d*)\.\*\*\s+(\S.*?)\s*$")
 TICKET_NAME = re.compile(r"^T[1-9]\d*$")
 TICKET_REF = re.compile(r"\bT[1-9]\d*\b")
+OTHER_REPO = re.compile(r"(?<![\w./-])[\w.-]+/[\w.-]+#[1-9]\d*\b")  # owner/repo#N, an issue in another repo
 TESTED = re.compile(r"^\s*[-*]\s+(C[1-9]\d*):\s+(tested through\s+\S.*?)\s*$")
 PICK = re.compile(r"^\s*(Pick:\s+\S.*?)\s*$")
 NONE = re.compile(r"\bnone\b", re.I)
@@ -104,10 +105,11 @@ def blockers(text, where):
     body = " ".join(lines or []).strip()
     if not body:
         return set(), ['%s: no "## Blocked by" section; write the tickets it waits on, or "none"' % where]
-    named = set(TICKET_REF.findall(body))
-    if named and NONE.search(body):
-        return named, ['%s: "Blocked by" says both "none" and %s' % (where, ", ".join(sorted(named)))]
-    if not named and not NONE.search(body):
+    elsewhere = OTHER_REPO.findall(body)
+    named = set(TICKET_REF.findall(OTHER_REPO.sub(" ", body)))
+    if (named or elsewhere) and NONE.search(body):
+        return named, ['%s: "Blocked by" says both "none" and %s' % (where, ", ".join(sorted(named) + elsewhere))]
+    if not named and not elsewhere and not NONE.search(body):
         return named, ['%s: "Blocked by" names no ticket and does not say "none"' % where]
     return named, []
 
