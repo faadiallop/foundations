@@ -1403,5 +1403,35 @@
    "plugins/sample/skills/sample/scripts/test_tool.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertEqual(1, 1)\n"
   },
   "expect": null
+ },
+ {
+  "name": "an eval case whose quoted read ends in a parent path",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, \"Read(plugins/..)\"]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "an eval case whose unquoted read ends in a parent path below a folder",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, Read(plugins/x/..)]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "an eval case whose read holds a parent path in the middle, unquoted",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, Read(plugins/../x)]"
+   ]
+  },
+  "expect": "allowed_tools may be"
  }
 ]

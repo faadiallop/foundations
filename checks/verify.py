@@ -520,7 +520,7 @@ EVAL_TOOLS = {'Skill', 'WebSearch'}
 EVAL_READ = re.compile(r'^Read\((?:\./)?plugins/[\w*./-]*\)$')
 
 def eval_tool_ok(tool):
-    return tool in EVAL_TOOLS or (bool(EVAL_READ.match(tool)) and '..' not in tool.split('/'))
+    return tool in EVAL_TOOLS or (bool(EVAL_READ.match(tool)) and '..' not in tool[5:-1].split('/'))
 
 def eval_groups(tree):
     """The folders under evals/ that hold cases: routing, and each plugin's own."""
