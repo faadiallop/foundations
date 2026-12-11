@@ -18,39 +18,56 @@ def waiters(comments):
     return ["%s#%s" % m for text in comments for m in WAITED.findall(text or "")]
 
 
-def start(target, closed, send, sleep):
+def log(line):
+    print(line, file=sys.stderr)
+
+
+def start(target, closed, send, sleep, say=log):
+    what = "the closed issue %s" % closed if closed else "no closed issue"
+    reason = ""
     for attempt in range(ATTEMPTS):
         try:
             send(target, closed)
+            say("end: sent a start to %s, carrying %s" % (target, what))
             return True
-        except Exception:
+        except Exception as e:
+            reason = " ".join((getattr(e, "stderr", None) or str(e)).split())
             if attempt + 1 < ATTEMPTS:
                 sleep(PAUSE_SECONDS)
+    say("end: GitHub refused the start to %s, carrying %s: %s" % (target, what, reason))
     return False
 
 
-def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.sleep):
+def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.sleep, say=log):
+    attempted = False
     notify = "@%s: " % owner
     for issue in closed:
         if not issue["waiters"]:
             continue
         if not has_token:
             repos = ", ".join(sorted({ref.split("#")[0] for ref in issue["waiters"]}))
+            attempted = True
+            say("end: sent nothing for #%d: no WRIGHT_START_TOKEN, so %s was not started" % (issue["number"], repos))
             comment(issue["number"], notify + "this issue closed, but %s was not started, since this repository has no "
                     "Actions secret `WRIGHT_START_TOKEN`. Add the secret, then start it by hand." % repos)
             continue
         for ref in issue["waiters"]:
             target = ref.split("#")[0]
-            if not start(target, "%s#%d" % (repo, issue["number"]), send, sleep):
+            attempted = True
+            if not start(target, "%s#%d" % (repo, issue["number"]), send, sleep, say):
                 comment(issue["blueprint"], notify + "the next build in %s was not started: GitHub refused the start "
                         "signal for #%d three times. Start it by hand." % (target, issue["number"]))
     if ready is not None:
+        attempted = True
         if not has_token:
+            say("end: sent nothing for the next build in %s: no WRIGHT_START_TOKEN" % repo)
             comment(ready, notify + "more work is ready, but the next build was not started, since this repository has "
                     "no Actions secret `WRIGHT_START_TOKEN`. Add the secret, then start the workflow by hand.")
-        elif not start(repo, None, send, sleep):
+        elif not start(repo, None, send, sleep, say):
             comment(ready, notify + "the next build was not started: GitHub refused the start three times. "
                     "Start the workflow by hand.")
+    if not attempted:
+        say("end: sent nothing: no issue closed in this run has a waiting repo, and no more work is ready")
     return 0
 
 
@@ -90,7 +107,10 @@ def main():
     def comment(number, body):
         gh("-X", "POST", "repos/%s/issues/%d/comments" % (repo, number), "-f", "body=" + body)
 
-    return finish(repo, owner, closed, ready, bool(token), send, comment)
+    def say(line):
+        log(line.replace(token, "***") if token else line)
+
+    return finish(repo, owner, closed, ready, bool(token), send, comment, say=say)
 
 
 if __name__ == "__main__":

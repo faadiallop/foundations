@@ -21,7 +21,7 @@ A task that ends in an answer gets its answer. A change goes down this line:
 7. **Review.** A fresh reviewer, who built none of it, checks the whole branch against every criterion. A finding that must be mended is a comment on its ticket, which goes back to its builder; the review then runs again. After three reviews that still raise one, the work goes on the bench.
 8. **Pull request.** One for each blueprint, opened when the last review raised nothing that must be mended. Wright merges only when every CI check has passed, and tells the owner what was merged and what was set aside. A change to CI configuration, or one a repo's own rule holds, waits on the bench for his yes.
 
-Wright gives a voice mode notice; see the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo, whenever he starts Wright with no new task (or a line says it is clear). Answering an item takes `wright-bench` off, which starts a new run.
+Wright gives a voice mode notice; see the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo, whenever he starts Wright with no new task (or a line says it is clear). Answering an item writes his answer on the issue, edits or closes the ticket if he said so (a drop closes it as not planned), then takes `wright-bench` off last, which starts a new run.
 
 A change that needs none of the owner's decisions skips the questions and gets a blueprint whose Decisions section says "none". Every change has a blueprint; no ticket is put to him on its own.
 

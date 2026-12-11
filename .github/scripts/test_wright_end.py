@@ -237,5 +237,75 @@ class C12Reading(unittest.TestCase):
         self.assertEqual(E.waiters(["He said Waited on by: nobody", "Waited on by: #7"]), [])
 
 
+class C2SaysWhatItSent(unittest.TestCase):
+    def run_finish(self, f, **kw):
+        lines = []
+        E.finish(REPO, OWNER, list(kw.get("closed", ())), kw.get("ready"), kw.get("token", True),
+                 f.send, f.comment, f.sleep, say=lines.append)
+        return lines
+
+    def test_c2_a_start_sent_names_the_repo_and_the_closed_issue(self):
+        lines = self.run_finish(Fakes(), closed=[closed(11, ["faadiallop/other#7"])])
+        self.assertEqual(len(lines), 1)
+        self.assertIn("faadiallop/other", lines[0])
+        self.assertIn("%s#11" % REPO, lines[0])
+
+    def test_c2_the_restart_names_the_repo_and_no_issue(self):
+        lines = self.run_finish(Fakes(), ready=30)
+        self.assertEqual(len(lines), 1)
+        self.assertIn(REPO, lines[0])
+        self.assertIn("no closed issue", lines[0])
+
+    def test_c2_a_refused_start_says_githubs_message_once_the_start_is_given_up(self):
+        f = Fakes(refuse=99)
+        f.send = lambda target, closed: (_ for _ in ()).throw(RuntimeError("Workflow does not have 'workflow_dispatch' trigger"))
+        lines = self.run_finish(f, ready=30)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("refused", lines[0])
+        self.assertIn("Workflow does not have 'workflow_dispatch' trigger", lines[0])
+
+    def test_c2_a_start_that_goes_through_on_a_retry_is_said_sent(self):
+        lines = self.run_finish(Fakes(refuse=1), ready=30)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("sent", lines[0])
+
+    def test_c2_nothing_to_send_says_why(self):
+        lines = self.run_finish(Fakes(), closed=[closed(11)])
+        self.assertEqual(len(lines), 1)
+        self.assertIn("sent nothing", lines[0])
+
+    def test_c2_no_token_says_why_for_each_start_it_could_not_send(self):
+        lines = self.run_finish(Fakes(), closed=[closed(11, ["faadiallop/other#7"])], ready=30, token=False)
+        self.assertEqual(len(lines), 2)
+        for line in lines:
+            self.assertIn("sent nothing", line)
+            self.assertIn("WRIGHT_START_TOKEN", line)
+
+    def test_c3_no_line_holds_the_token_though_githubs_message_does(self):
+        secret = "ghp_SECRETVALUE123"
+        err = subprocess.CalledProcessError(1, ["gh", "api"], stderr="Bad credentials for %s" % secret)
+
+        def refuse(*args, token=None):
+            raise err
+        import io
+        from contextlib import redirect_stderr, redirect_stdout
+        buf = io.StringIO()
+        env = {"REPO": REPO, "OWNER": OWNER, "SINCE": "", "WRIGHT_START_TOKEN": secret}
+        fake = FakeGitHub([waiting_ticket()], {"state": "open", "labels": []})
+        real = fake.__call__
+
+        def gh(*args, token=None):
+            if "-X" in args and "dispatches" in " ".join(args):
+                refuse()
+            return real(*args, token=token)
+        with mock.patch.dict(os.environ, env), mock.patch.object(E, "gh", gh), \
+                mock.patch.object(E.G, "gh", gh), mock.patch.object(E.time, "sleep"), \
+                redirect_stderr(buf), redirect_stdout(buf):
+            E.main()
+        self.assertIn("refused", buf.getvalue())
+        self.assertIn("Bad credentials", buf.getvalue())
+        self.assertNotIn(secret, buf.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

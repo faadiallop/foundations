@@ -163,6 +163,25 @@ def read_blueprints(issues, fetch=None, say=print):
     return out
 
 
+def describe(event_name, event, owner, decision):
+    action = event.get("action")
+    what = "%s/%s" % (event_name, action) if action else event_name
+    label = (event.get("label") or {}).get("name")
+    if label:
+        what += " " + label
+    sent = "yes" if (event.get("sender") or {}).get("login") == owner else "no"
+    if decision["start"]:
+        said = "starts blueprint %s" % ("#%d" % decision["blueprint"] if isinstance(decision["blueprint"], int)
+                                        else decision["blueprint"])
+    elif decision["bench"]:
+        said = "benches #%d (no token)" % decision["bench"]
+    elif sent == "no" or not owner_started(event_name, event, owner):
+        said = "starts nothing (not an event that starts a build)"
+    else:
+        said = "nothing is ready"
+    return "gate: event=%s owner=%s decided: %s" % (what, sent, said)
+
+
 def main():
     repo, owner = os.environ["REPO"], os.environ["OWNER"]
     with open(os.environ["GITHUB_EVENT_PATH"]) as f:
@@ -184,6 +203,7 @@ def main():
     with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as out:
         out.write(lines)
     print(lines, end="")
+    print(describe(event_name, event, owner, decision), file=sys.stderr)
     return 0
 
 
