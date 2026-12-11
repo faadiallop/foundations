@@ -1,13 +1,14 @@
 # Build
 
-Wright leads. It starts the builders, accepts and merges their work, has the whole reviewed, and opens one pull request. The lead writes none of the change itself. Wright runs no test itself: a ticket is accepted on its builder's report, as step 4 says.
+In a workflow run, a lead agent leads, and asks nothing of the owner: where a step needs his word, it puts the work on the bench and stops. Every bench comment it writes names him by his GitHub login, so that he is notified. In a repo that lacks the caller file, a Wright session leads instead (the blueprint step says when). The lead starts the builders, accepts and merges their work, has the whole reviewed, and opens one pull request. The lead writes none of the change itself. Wright runs no test itself: a ticket is accepted on its builder's report, as step 4 says.
 
 Each ticket has one builder, who mends its own work.
 
+Lead model: sonnet
 Builder model: `sonnet`
 Reviewer model: `sonnet`
 
-Neither is tried again on a stronger model. To change one, the owner tells Wright, and Wright opens a pull request on `foundations` that changes that one line, for him to merge.
+None of the three is tried again on a stronger model. To change one, the owner tells Wright, and Wright opens a pull request on `foundations` that changes that one line, for him to merge.
 
 ## Before the first builder
 

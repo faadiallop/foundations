@@ -46,4 +46,10 @@ After his yes, ask nothing more:
 2. **Check.** Run `python3 -I <skill folder>/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`, and mend the drafts until it prints "ok". It fails a criterion that is in no ticket or has been reworded, a blueprint criterion with no "tested through" line, a ticket that lacks that line word for word for any of its criteria, a blueprint `Pick:` line that no ticket carries, a ticket with no criterion, and tickets that wait on each other in a ring.
 3. **File the blueprint** as an issue labelled `wright-blueprint`.
 4. **File the tickets** as issues labelled `wright-ticket`, blockers first, so that each names its blockers by issue number. Start each body with the line `Blueprint: #N`.
-5. **Link them.** Comment on the blueprint's issue with the list of its tickets. Then read `references/build.md`.
+5. **Link them.** Comment on the blueprint's issue with the list of its tickets.
+6. **Hand the build to the workflow.** The session leads no build.
+   - Add the label `wright-ready` to the blueprint's issue. That starts the build workflow, `.github/workflows/wright.yml`, in the repo.
+   - Check that a run has begun, or is waiting its turn behind another build: `gh api "repos/OWNER/REPO/actions/runs?event=issues&per_page=5"`.
+   - If none began, try one start by hand: `gh api -X POST repos/OWNER/REPO/actions/workflows/wright.yml/dispatches -f ref=BRANCH`, with the repo's default branch. If that fails too, tell him no run started and why.
+   - Otherwise tell him the workflow has the build, and stop.
+   - **A repo without the caller file** (`.github/workflows/wright.yml`): say so, then read `references/build.md` and lead the build in the session. The pull request adds the caller file (the short file in the README of `foundations`, which calls `faadiallop/foundations/.github/workflows/wright-build.yml@main`) and names the secret he must save in the repo: `CLAUDE_CODE_OAUTH_TOKEN`.
