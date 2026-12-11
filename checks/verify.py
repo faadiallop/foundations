@@ -3,10 +3,11 @@
 Usage (run with python3 -I, so nothing is imported from the files being checked):
   verify.py [--root DIR]                            everything below that needs no base: the
                                                     fixtures of both scripts, then content,
-                                                    machinery, scan and seats on the tree.
+                                                    machinery, scan, seats and the script tests.
                                                     Run it before opening a pull request.
   verify.py content --root DIR                      what agents load and the owner reads
   verify.py machinery --root DIR                    the checks and the workflows themselves
+  verify.py scripts --root DIR                      runs the tests of check_tickets.py
   verify.py kept --repo DIR --base SHA --head SHA   no published name or Seats line is gone
   verify.py selftest                                every fixture gives its expected result
 
@@ -513,7 +514,27 @@ def frontmatter_form_problems(path, text):
 
 # The eval command writes its results here when it is run by hand without --output-dir.
 EVAL_RESULTS = 'evals/results/'
-EVAL_TOOLS = {'Skill'}
+# The agent under test holds the owner's token. It may load skills, search the web, and read
+# inside plugins/ and nowhere else.
+EVAL_TOOLS = {'Skill', 'WebSearch'}
+EVAL_READ = re.compile(r'^Read\((?:\./)?plugins/[\w*./-]*\)$')
+
+def eval_tool_ok(tool):
+    return tool in EVAL_TOOLS or (bool(EVAL_READ.match(tool)) and '..' not in tool[5:-1].split('/'))
+
+def eval_groups(tree):
+    """The folders under evals/ that hold cases: routing, and each plugin's own."""
+    return {'routing'} | set(plugin_folders(tree))
+
+def eval_homes(tree):
+    """The folder of each eval case: evals/<case>/, or evals/routing/<case>/ or evals/<plugin>/<case>/."""
+    groups, homes = eval_groups(tree), set()
+    for p in tree:
+        parts = p.split('/')
+        if parts[0] != 'evals' or len(parts) < 3 or p.startswith(EVAL_RESULTS):
+            continue
+        homes.add('/'.join(parts[:3]) if parts[1] in groups and len(parts) >= 4 else '/'.join(parts[:2]))
+    return sorted(homes)
 
 # A skill line holding !`command` asks Claude Code to run that command when the skill
 # loads; in the eval job it would run beside the owner's token.
@@ -529,29 +550,28 @@ def eval_problems(tree):
     And each loads only this repository's plugins: the eval job runs the cases with the owner's
     token, after this check has passed on the files of the pull request."""
     # The eval command finds a case wherever it lies and runs it, at the owner's cost.
-    bad = ['%s: an eval case must lie at evals/<name>/; the eval command would find this one and run it too' % p
+    bad = ['%s: an eval case must lie at evals/<name>/, evals/routing/<name>/ or evals/<plugin>/<name>/; the eval command would find this one and run it too' % p
            for p in sorted(tree)
            if p.rsplit('/', 1)[-1] == 'prompt.md' and not re.match(r'^evals/[^/]+/[^/]+$', p)
-           and any(q.startswith(p[:-len('prompt.md')] + 'graders/') for q in tree)]
+           and any(q.startswith(p[:-len('prompt.md')] + 'graders/') for q in tree)
+           and p[:-len('/prompt.md')] not in eval_homes(tree)]
     # case.yaml can name plugins and set-up scripts this check does not read; the cases here use prompt.md.
     bad += ['%s: write an eval case as prompt.md and graders/*.md; this check does not read case.yaml' % p
             for p in sorted(tree) if p.rsplit('/', 1)[-1] == 'case.yaml']
     known = {skill for _, skill in skill_files(tree).values()}
-    for case in sorted({p.split('/')[1] for p in tree
-                        if p.startswith('evals/') and p.count('/') >= 2 and not p.startswith(EVAL_RESULTS)}):
-        home = 'evals/' + case
+    for home in eval_homes(tree):
         fields = front(tree.get(home + '/prompt.md', ''))
         if fields is None:
             bad.append(home + '/prompt.md: missing, or its frontmatter does not start on line 1')
         else:
             bad += frontmatter_form_problems(home + '/prompt.md', tree[home + '/prompt.md'])
             # The agent under test has the owner's token in its environment and follows the
-            # pull request's skills, so it may load skills and nothing more: a tool that
-            # reads files could read the token out of the process environment.
-            tools = re.findall(r'[\w*()-]+', fields.get('allowed_tools', ''))
-            if not fields.get('allowed_tools') or set(tools) - EVAL_TOOLS:
-                bad.append('%s/prompt.md: allowed_tools must be [Skill]; the agent under test holds the owner token'
-                           % home)
+            # pull request's skills, so it may not read files outside plugins/: a tool that
+            # reads anywhere could read the token out of the process environment.
+            tools = [x.strip().strip('"\'') for x in fields.get('allowed_tools', '').strip('[]').split(',')]
+            if not fields.get('allowed_tools') or not all(eval_tool_ok(x) for x in tools):
+                bad.append('%s/prompt.md: allowed_tools may be Skill, WebSearch and Read(plugins/...) only; '
+                           'the agent under test holds the owner token' % home)
             loaded = set()
             for rel in re.findall(r'"([^"]+)"', fields.get('plugins', '')):
                 plugin = posixpath.normpath(posixpath.join(home, rel))
@@ -580,6 +600,37 @@ def eval_problems(tree):
                 elif m.group(1) not in known:
                     bad.append('%s: names the skill %r, which is not in plugins/' % (g, m.group(1)))
     return bad
+
+# --- content: tests that read a skill's prose --------------------------------
+
+TEST_FILE = re.compile(r'(^|/)test_[^/]*\.py$')
+READS_PROSE = re.compile(r'SKILL\.md|CLAUDE\.md|README\.md|["\'/]references["\'/]|r?glob\(\s*["\'][^"\']*\.md')
+
+def prose_test_problems(tree):
+    """A test that reads a skill's prose cannot say what the prose means, and breaks when the
+    wording changes. The reviewer reads the prose; a test checks a script."""
+    return ["%s:%d: a test that reads a skill's prose or the repo's instructions (SKILL.md, references, CLAUDE.md, README.md); test the script and leave the prose to the reviewer"
+            % (p, i) for p in sorted(tree) if TEST_FILE.search(p)
+            for i, line in enumerate(tree[p].split('\n'), 1) if READS_PROSE.search(line)]
+
+# --- scripts: the tests of check_tickets.py ------------------------------------
+
+TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_tickets\.py$')
+
+def script_problems(root, tree):
+    """Runs the tests of check_tickets.py; their output is the evidence when one fails."""
+    tests = sorted(p for p in tree if TICKET_TEST.match(p))
+    if not tests:
+        return ['no test_check_tickets.py under plugins/<name>/skills/<skill>/scripts/'], 0
+    bad = []
+    for p in tests:
+        here = os.path.dirname(os.path.join(root, *p.split('/')))
+        run_ = subprocess.run([sys.executable, '-I', '-B', '-m', 'unittest', 'discover', '-s', here,
+                               '-p', 'test_check_tickets.py'], cwd=root, capture_output=True, text=True,
+                              timeout=300)
+        if run_.returncode:
+            bad.append('%s: its tests fail\n%s' % (p, (run_.stdout + run_.stderr).rstrip()))
+    return bad, len(tests)
 
 # --- content: the shape of a domain principles reference file ----------------
 
@@ -696,7 +747,7 @@ def content_problems(tree):
     bad = (path_problems(tree) + json_problems(tree) + manifest_problems(tree) + skill_problems(tree)
            + forbidden_problems(tree) + component_problems(tree) + hook_problems(tree)
            + readme_problems(tree) + routing_problems(tree) + rule_problems(tree) + unnamed
-           + pointer_problems(tree) + eval_problems(tree) + skill_shell_problems(tree) + shape_problems(tree)
+           + pointer_problems(tree) + eval_problems(tree) + prose_test_problems(tree) + skill_shell_problems(tree) + shape_problems(tree)
            + hidden_problems(tree, machinery=False))
     return bad, notes
 
@@ -770,7 +821,17 @@ def kept_changes(repo, base, head):
 
 # --- selftest ----------------------------------------------------------------
 
+SELFTESTING = False  # the bare command run inside selftest must not run the fixtures again
+
 def selftest():
+    global SELFTESTING
+    SELFTESTING = True
+    try:
+        return _selftest()
+    finally:
+        SELFTESTING = False
+
+def _selftest():
     fails = []
     fx = os.path.join(HERE, 'fixtures')
     # The miniature repository is kept as one JSON file, each file a list of its lines, and
@@ -856,11 +917,44 @@ def selftest():
         want = [status for _, status in trials] + [1, 1]
         if got != want:
             fails.append('main: expected exit statuses %s, got %s' % (want, got))
+    # The tests of check_tickets.py run with the checks: a failing one fails the command.
+    with open(os.path.join(fx, 'scripts.json'), encoding='utf-8') as f:
+        for c in json.load(f):
+            with tempfile.TemporaryDirectory() as tmp:
+                for path, text in c['files'].items():
+                    full = os.path.join(tmp, *path.split('/'))
+                    os.makedirs(os.path.dirname(full), exist_ok=True)
+                    with open(full, 'w', encoding='utf-8', newline='\n') as g:
+                        g.write(text)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    status = main(['scripts', '--root', tmp])
+            if status != c['status'] or c['says'] not in out.getvalue():
+                fails.append('scripts %r: expected status %d saying %r, got %d: %s'
+                             % (c['name'], c['status'], c['says'], status, out.getvalue()[-300:]))
+    # C1: the bare command, the one run before every pull request, runs those tests too. A good
+    # repository with a passing ticket test passes it; with a failing one it fails and names the test.
+    with open(os.path.join(fx, 'scripts.json'), encoding='utf-8') as f:
+        script_cases = {c['name']: c for c in json.load(f)}
+    for name, status, says in (('a script test that passes', 0, 'scripts ok'),
+                               ('a script test that fails', 1, 'test_c1_fails')):
+        with tempfile.TemporaryDirectory() as tmp:
+            for path, text in dict(good, **{k: v for k, v in script_cases[name]['files'].items() if k != MARKET}).items():
+                full = os.path.join(tmp, *path.split('/'))
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                with open(full, 'w', encoding='utf-8', newline='\n') as g:
+                    g.write(text)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                got = main(['--root', tmp])
+        if got != status or says not in out.getvalue():
+            fails.append('bare command, %s: expected status %d saying %r, got %d: %s'
+                         % (name, status, says, got, out.getvalue()[-300:]))
     return fails
 
 # --- main --------------------------------------------------------------------
 
-FLAGS = {'all': {'--root'}, 'content': {'--root'}, 'machinery': {'--root'},
+FLAGS = {'all': {'--root'}, 'content': {'--root'}, 'machinery': {'--root'}, 'scripts': {'--root'},
          'kept': {'--repo', '--base', '--head'}, 'selftest': set()}
 
 def report(name, bad, ok=None):
@@ -887,7 +981,7 @@ def main(argv):
         print('%s: not found under %s; is this the repository root?' % (MARKET, root))
         return 1
     failed = False
-    if cmd == 'all':
+    if cmd == 'all' and not SELFTESTING:
         failed |= report('fixtures', run.selftest() + selftest())
     if cmd in ('all', 'content'):
         bad, notes = content_problems(tree)
@@ -896,6 +990,9 @@ def main(argv):
             print('\n'.join(notes))
     if cmd in ('all', 'machinery'):
         failed |= report('machinery', (unread if cmd == 'machinery' else []) + machinery_problems(tree))
+    if cmd in ('all', 'scripts'):
+        bad, n = script_problems(root, tree)
+        failed |= report('scripts', bad, 'scripts ok: %d test files run' % n)
     if cmd == 'all':
         files, bad = run.scan_root(root)
         failed |= report('scan', bad if files else ['no reference files found under ' + run.REFS],

@@ -1229,7 +1229,7 @@
     "allowed_tools: [Skill, Read]"
    ]
   },
-  "expect": "allowed_tools must be [Skill]"
+  "expect": "allowed_tools may be"
  },
  {
   "name": "an eval case that names no tools, so the agent gets the defaults",
@@ -1239,7 +1239,7 @@
     ""
    ]
   },
-  "expect": "allowed_tools must be [Skill]"
+  "expect": "allowed_tools may be"
  },
  {
   "name": "a skill line that would run a shell command when it loads",
@@ -1270,5 +1270,189 @@
    "plugins/thought-and-word/skills/thought-and-word-rules/references/loose-rule.md": "# A rule\n\n1. **One.** x\n"
   },
   "expect": "has a full text and no working form"
+ },
+ {
+  "name": "an eval case filed under routing",
+  "set": {
+   "evals/routing-note/prompt.md": null,
+   "evals/routing-note/graders/entry-point.md": null,
+   "evals/routing-note/graders/not-sample-skill.md": null,
+   "evals/routing/note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the sample skill\"\nplugins: [\"../../../plugins/thought-and-word\", \"../../../plugins/sample\", \"../../../plugins/domain-principles\"]\nmax_turns: 5\nallowed_tools: [Skill]\n---\n\nSay hello.\n",
+   "evals/routing/note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n",
+   "evals/routing/note/graders/not-sample-skill.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?sample\"'\nmin: 0\nmax: 0\n---\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "an eval case filed under its plugin",
+  "set": {
+   "evals/routing-note/prompt.md": null,
+   "evals/routing-note/graders/entry-point.md": null,
+   "evals/routing-note/graders/not-sample-skill.md": null,
+   "evals/sample/note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the sample skill\"\nplugins: [\"../../../plugins/thought-and-word\", \"../../../plugins/sample\", \"../../../plugins/domain-principles\"]\nmax_turns: 5\nallowed_tools: [Skill]\n---\n\nSay hello.\n",
+   "evals/sample/note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n",
+   "evals/sample/note/graders/not-sample-skill.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?sample\"'\nmin: 0\nmax: 0\n---\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "an eval case two folders down, under no plugin and not under routing",
+  "set": {
+   "evals/routing-note/prompt.md": null,
+   "evals/routing-note/graders/entry-point.md": null,
+   "evals/routing-note/graders/not-sample-skill.md": null,
+   "evals/other/note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the sample skill\"\nplugins: [\"../../../plugins/thought-and-word\", \"../../../plugins/sample\", \"../../../plugins/domain-principles\"]\nmax_turns: 5\nallowed_tools: [Skill]\n---\n\nSay hello.\n",
+   "evals/other/note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n",
+   "evals/other/note/graders/not-sample-skill.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?sample\"'\nmin: 0\nmax: 0\n---\n"
+  },
+  "expect": "an eval case must lie at evals/"
+ },
+ {
+  "name": "an eval case under routing that loads a plugin from outside plugins/",
+  "set": {
+   "evals/routing-note/prompt.md": null,
+   "evals/routing-note/graders/entry-point.md": null,
+   "evals/routing-note/graders/not-sample-skill.md": null,
+   "evals/routing/note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the sample skill\"\nplugins: [\"../../../plugins/thought-and-word\", \"../../../plugins/sample\", \"../../../plugins/domain-principles\"]\nmax_turns: 5\nallowed_tools: [Skill]\n---\n\nSay hello.\n",
+   "evals/routing/note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n",
+   "evals/routing/note/graders/not-sample-skill.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?sample\"'\nmin: 0\nmax: 0\n---\n",
+   "evals/routing/note/extra/.claude-plugin/plugin.json": "{ \"name\": \"extra\", \"description\": \"x\" }\n"
+  },
+  "replace": {
+   "evals/routing/note/prompt.md": [
+    "\"../../../plugins/domain-principles\"]",
+    "\"../../../plugins/domain-principles\", \"./extra\"]"
+   ]
+  },
+  "expect": "the plugin path './extra' leads outside plugins/"
+ },
+ {
+  "name": "an eval case that may read plugins/ and search the web",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, \"Read(plugins/**)\", WebSearch]"
+   ]
+  },
+  "expect": null
+ },
+ {
+  "name": "an eval case that may read the whole repository",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, \"Read(**)\"]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "an eval case whose read leaves plugins/ by a parent path",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, \"Read(plugins/../checks/**)\"]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "an eval case that may fetch a page",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, WebFetch]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "an eval case that may run a command",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, Bash]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "a test that reads a skill's SKILL.md",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_prose.py": "import pathlib\nS = pathlib.Path('plugins/sample/skills/sample/SKILL.md').read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a skill's reference files by a glob",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_refs.py": "import pathlib\nfor p in pathlib.Path('x').rglob('*.md'):\n    p.read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a skill's references folder",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_refs2.py": "import pathlib\nR = pathlib.Path('x') / 'references' / 'a.txt'\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test of a script that reads no skill prose",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_tool.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertEqual(1, 1)\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "an eval case whose quoted read ends in a parent path",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, \"Read(plugins/..)\"]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "an eval case whose unquoted read ends in a parent path below a folder",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, Read(plugins/x/..)]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "an eval case whose read holds a parent path in the middle, unquoted",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, Read(plugins/../x)]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "a test that reads CLAUDE.md",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_claude.py": "import pathlib\nS = pathlib.Path('CLAUDE.md').read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a README.md",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_readme.py": "import pathlib\nS = (pathlib.Path('x') / 'README.md').read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a blueprint.md from a fixtures folder as sample input",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_sample.py": "import pathlib\nS = pathlib.Path('fixtures/blueprint.md').read_text()\n"
+  },
+  "expect": null
  }
 ]
