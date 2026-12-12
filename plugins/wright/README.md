@@ -12,18 +12,18 @@ To turn it on, enable `wright` among the account's plugins (Customize > Plugins)
 
 A task that ends in an answer gets its answer. A change goes down this line:
 
-1. **Design.** Wright questions the owner, one question at a time, until every decision is settled. Whatever he asks to work out, a plan, decision, idea or change, goes this way, and ends by listing the settled decisions and asking whether everything is settled. If they call for no change, Wright files nothing.
+1. **Design.** Wright questions the owner, one question at a time, until every decision is settled. Whatever he asks to work out, a plan, decision, idea or change, goes this way, and ends with his last answer, with no "is everything settled?". Wright then shows the competing versions or the blueprint in full. If the decisions call for no change, Wright lists them, ends and files nothing.
 2. **Prototypes.** Only after the decisions are settled, Wright shows three competing prototypes in one round, by step 9 of the domain principles: for an architecture decision with no precedent, and for a screen change that gains an interaction or layout with no precedent. The three are kept on a branch `wright/prototypes-<N>`, and the owner picks one. Where there is neither, this step is left out.
-3. **Blueprint.** What and why, the decisions, the numbered criteria, where each is tested, and the slices. The owner approves it once.
-4. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. A script checks that every criterion is in a ticket, in the words the owner approved, with its "tested through" line, and that a picked prototype's `Pick:` line is a link into a `wright/prototypes-<N>` branch and reaches a ticket.
-5. **Hand-off.** Wright marks the blueprint's issue `wright-ready`, checks that a run began or waits its turn, tells the owner the workflow has the build, and stops. A repo without the caller file `.github/workflows/wright.yml` is the one exception: Wright says so and leads the build in the session, and its pull request adds the caller and names the secret to save.
+3. **Blueprint.** What and why, then the slices: each slice holds its decisions, with their criteria beneath and a "tested through" line under each, and a change that needs none of his decisions puts its criteria under "No decision". The owner approves it once.
+4. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. Each ticket carries its slice whole. A script checks that every slice is in its ticket in the words the owner approved, with every criterion's "tested through" line, and that a picked prototype's `Pick:` line is a link into a `wright/prototypes-<N>` branch and reaches a ticket.
+5. **Hand-off.** Wright marks the blueprint's issue `wright-ready`, checks that a run began or waits its turn, tells the owner the workflow has the build, and stops. A repo without the caller file `.github/workflows/wright.yml` is the one exception: Wright says so and leads the build in the session, and its pull request adds the caller and names the secret to save. In Claude Duet, Wright instead files the blueprint with `wright-bench` on and builds it in a background task, with no paid run; `skills/wright/references/duet.md` holds all that differs there.
 6. **Build.** In the workflow, a lead agent leads. One builder builds each ticket, test first, and mends its own work, with three attempts at a failing test. The lead accepts the work on the builder's report, runs no test itself, and merges it into the blueprint's branch.
 7. **Review.** A fresh reviewer, who built none of it, checks the whole branch against every criterion. A finding that must be mended is a comment on its ticket, which goes back to its builder; the review then runs again. After three reviews that still raise one, the work goes on the bench.
-8. **Pull request.** One for each blueprint, opened when the last review raised nothing that must be mended. Wright merges only when every CI check has passed, and tells the owner what was merged and what was set aside. A change to CI configuration, or one a repo's own rule holds, waits on the bench for his yes.
+8. **Pull request.** One for each blueprint, opened when the last review raised nothing that must be mended. Wright merges only when every CI check has passed, and tells the owner what was merged and what was set aside. Meaning, under the merge rule in the `domain-principles` skill (a change to CI configuration among it), waits on the bench for his yes.
 
-Wright gives a voice mode notice; see the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo, whenever he starts Wright with no new task (or a line says it is clear). Answering an item takes `wright-bench` off, which starts a new run.
+Wright gives a voice mode notice; see the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo, whenever he starts Wright with no new task (or a line says it is clear). Answering an item writes his answer on the issue, edits or closes the ticket if he said so (a drop closes it as not planned), then takes `wright-bench` off last, which starts a new run.
 
-A change that needs none of the owner's decisions skips the questions and gets a blueprint whose Decisions section says "none". Every change has a blueprint; no ticket is put to him on its own.
+A change that needs none of the owner's decisions skips the questions and gets a blueprint whose criteria sit in a slice under "No decision". Every change has a blueprint; no ticket is put to him on its own.
 
 The tickets carry the state. If a session ends midway, type `/wright` in a new one: it reads the tickets and carries on from what was pushed.
 
@@ -35,6 +35,7 @@ The tickets carry the state. If a session ends midway, type `/wright` in a new o
 | `skills/wright/references/design.md` | the design step |
 | `skills/wright/references/blueprint.md` | the blueprint, its approval, and the cutting of tickets |
 | `skills/wright/references/build.md` | the build, the review and the pull request, with the three models named at its top (lead, builder, reviewer) |
+| `skills/wright/references/duet.md` | everything that differs in Claude Duet, where Wright files an approved blueprint with `wright-bench` on and builds it in a background task, with no paid workflow run |
 | `skills/wright/scripts/check_tickets.py` | the check that every criterion is in a ticket |
 
 The script's tests lie beside it. `python3 -I checks/verify.py` runs them from the repo root.
@@ -43,7 +44,7 @@ The script's tests lie beside it. `python3 -I checks/verify.py` runs them from t
 
 - **Builders side by side.** They run one after another.
 - **An identity for the builders.** They push as the owner's own account, so no branch rule can yet tell a builder from him. A GitHub App of their own is the remedy, and comes after the first run.
-- **A bench that sees other conversations.** A blueprint or ticket shown for the owner's word waits in the conversation that showed it. The bench reads GitHub: issues labelled `wright-bench`, and open pull requests.
+- **A bench that sees other conversations.** A blueprint or ticket shown for the owner's word waits in the conversation that showed it. The bench reads GitHub: issues and pull requests labelled `wright-bench`, and open pull requests.
 - **A lock on who starts it.** Its description tells agents to leave it to the owner, and nothing enforces that. The field that would enforce it is one the repo's checks do not read yet.
 - **A spending cap,** and with it a glossary, decision records, playbooks and retros, until a run shows the need.
 

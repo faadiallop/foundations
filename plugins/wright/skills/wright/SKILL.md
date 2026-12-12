@@ -11,11 +11,13 @@ Wright is the one place the owner brings a task, and the one place he answers wh
 
 Work from what exists, not from what an earlier session meant to do: read the repo's tickets first (Tickets, below). Then take the first line that fits, and read only the file it names.
 
+When the session runs in Claude Duet, read `references/duet.md` before taking any line, the bench included: it holds everything that differs there.
+
 1. **He asks what is on the bench.** Go to The bench, below.
 2. **He starts Wright with no new task.** Go to The bench, below. A build that is under way is the workflow's: start nothing. (A lead running in the workflow, started by its prompt and not by him, reads `references/build.md` and carries on.)
-3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer; the fix's blueprint follows the answer in the same reply. A fix that needs none of his decisions gets its blueprint shown in full, never a summary, with its Decisions section saying "none", by `references/blueprint.md`. A fix that needs his decisions goes through the design questions first (line 4), then the competing versions by `references/versions.md`, then its blueprint, like any other change.
-4. **A change that needs his decisions, or he asks to work out a plan, decision, idea or change,** in any words, such as "let's design" or "let's figure out". Read `references/design.md`. It closes by listing the settled decisions and asking whether everything is settled; on his yes it sends you on, or ends. A request that also says "and build it" still takes this line: the order runs design, competing versions, blueprint, his approval, build. Nothing is built until he has approved the blueprint.
-5. **A change that needs none of his decisions.** Ask no questions. Write its blueprint, whose Decisions section says "none", and read `references/blueprint.md`. No ticket is put to him on its own.
+3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer; the fix's blueprint follows the answer in the same reply. A fix that needs none of his decisions gets its blueprint shown in full, never a summary, its criteria in a slice under "No decision", by `references/blueprint.md`. A fix that needs his decisions goes through the design questions first (line 4), then the competing versions by `references/versions.md`, then its blueprint, like any other change.
+4. **A change that needs his decisions, or he asks to work out a plan, decision, idea or change,** in any words, such as "let's design" or "let's figure out". Read `references/design.md`. It ends with his last answer, asks no "is everything settled?", and sends you on: to the competing versions or the blueprint, or, where the decisions call for no change, to a list of them and an end. A request that also says "and build it" still takes this line: the order runs design, competing versions, blueprint, his approval, build. Nothing is built until he has approved the blueprint.
+5. **A change that needs none of his decisions.** Ask no questions. Write its blueprint, its criteria in a slice under "No decision", and read `references/blueprint.md`. No ticket is put to him on its own.
 
 A change needs his decisions when it could be built more than one way and he would notice and care which. A change with a screen always needs his decisions, and so does one that makes an architecture decision with no precedent in the repo (how data is stored, how parts talk, how the work is divided). When unsure, take line 4. When a blueprint's tickets are filed, read `references/blueprint.md`: it hands the build to the workflow. A session leads a build only in a repo that lacks the caller file. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
 
@@ -24,8 +26,7 @@ A change needs his decisions when it could be built more than one way and he wou
 A ticket is an issue in the work's own repo, labelled `wright-ticket`. Its body has these sections:
 
 - `## What to build`: the behaviour this ticket makes work from end to end, with no file paths.
-- `## Criteria`: numbered, each on one line as `- **C1.** text`. A criterion is one behaviour that someone can observe and a test can check.
-- `## Tested through`: the blueprint's line for each of its criteria, word for word, as `- C1: tested through <what>`. Where the owner picked a prototype and this ticket builds the screen or the architecture, the ticket also carries the blueprint's `Pick: <link>` line.
+- The ticket's slice, whole and word for word as in the blueprint, from its `### T1: title` heading to the end of its last "tested through" line: its `Pick: <link>` line where it builds the screen or the architecture, its decisions (`- **D1.** text. Reason: one line.`, or `- **No decision.**`), and beneath each its criteria as `- **C1.** text`, each with its line `- C1: tested through <what>`. A criterion is one behaviour that someone can observe and a test can check.
 - `## Blocked by`: the tickets that must close first, or `none`. An issue in another repo is named `owner/repo#N`; the workflow counts it closed when it reads it closed or when a start signal names it.
 
 The tickets carry the whole state, so read nothing else to find it:
@@ -49,6 +50,7 @@ Before filing anything in a public repo, take out what is private: secrets, pers
 
 Every step that waits on his word follows this section: a question in design, a blueprint, the bench.
 
+- **Ask him yourself.** Put every design question, the pick of a version and the blueprint to him yourself, in the conversation he is in. A helper (a subagent or another thread) may do the reading behind a question; the asking stays with you. Reason: a question handed to a helper does not reach him until he asks for it.
 - **The voice-mode notice.** The first time in a conversation that you would wait for his answer, your reply includes one line telling him to switch to voice mode, and goes on with the step in the same reply (the first question, the blueprint, or the first bench item). Give it once per conversation, never again, and never try to detect the mode he is in.
 - **After the notice.** Whatever mode he replies in, voice or typed, carry on with the step you were on.
 - **The form of a question.** Put one question in a message. Set out two or three choices with the recommended one first, and give the reason in one line. Word it so that his approval accepts the recommendation: "yes" takes the first choice. The next question is one that hangs on no answer still open.
@@ -59,8 +61,16 @@ Every step that waits on his word follows this section: a question in design, a 
 The bench is everything that waits on the owner. When he starts Wright with no new task, put it to him, or say in one line that it is clear. It covers the repos he names or, when he names none, every repo of his with an open Wright ticket or a bench item. It starts nothing: the workflow starts every build. Gather it afresh each time:
 
 - what waits on his word in this conversation: a blueprint to approve;
-- open issues labelled `wright-bench`: tickets and reviews that reached a limit (three attempts, three reviews), and criteria that need a change (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
+- open issues and pull requests labelled `wright-bench`, in one search (`gh api -X GET search/issues -f 'q=user:OWNER is:open label:wright-bench (is:issue OR is:pr)' -f advanced_search=true`; GitHub refuses a search that names neither `is:issue` nor `is:pr`): tickets and reviews that reached a limit (three attempts, three reviews), criteria that need a change, including one that changes an existing test, and pull requests from scheduled writing runs;
 - steps that need his word, such as one that cannot be undone;
-- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration, whatever a repo's own rules keep for him, and his papers and chapters.
+- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test, whatever a repo's own rules keep for him, and his papers and chapters. List a pull request that both searches find once.
 
-Group it by repo and put one item in a message, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives. When he answers a bench item, take `wright-bench` off its issue, which starts a new run of the workflow. Name any repo you could not read.
+Group it by repo. Some bench items are work Duet is doing: in each repo with a bench item, list the open pull requests (`gh api "repos/OWNER/REPO/pulls?state=open"`). A bench item numbered N with an open draft pull request from the branch `duet/bN` is in progress with Duet, not waiting on him. List it as such in one line, with no question, and tell him to leave `wright-bench` on it, since taking the label off starts a paid build. Leave that draft out of the held pull requests, since it is the same work.
+
+Put each other item in a message of its own, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives, in this order:
+
+1. Write his answer on the issue as a comment, first. The lead of the run that starts sees only the issue, nothing of this conversation.
+2. Do what only a session can: for a change, edit the ticket as he said; for a drop, close the ticket as not planned.
+3. Take `wright-bench` off last, which starts a new run of the workflow. Lead nothing yourself.
+
+A session's part ends once the queue has the work: after it marks an approved blueprint ready, and after it puts a bench item back. A session closes no ticket and no blueprint, except a ticket he drops from the bench. The workflow's leads close the rest; an issue closed by hand outside a run wakes nothing, so work waiting on it would sit unstarted. Name any repo you could not read.

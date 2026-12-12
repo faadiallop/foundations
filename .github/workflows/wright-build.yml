@@ -119,8 +119,11 @@ jobs:
         # Claude Code starts a subagent in the background unless told otherwise, and a headless
         # run ends when the lead's turn does, builder and all. With this set, the lead waits for
         # every subagent it starts (platform: code.claude.com, sub-agents and env-vars pages).
+        # WRIGHT_START_TOKEN, the owner's token, lets the reviewer start the paid checks in
+        # faadiallop/wright-test. It stays out of GH_TOKEN, so every other call is still the app's.
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+          WRIGHT_START_TOKEN: ${{ secrets.WRIGHT_START_TOKEN }}
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

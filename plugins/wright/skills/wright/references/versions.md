@@ -1,6 +1,6 @@
 # Competing versions
 
-Step 9 of `domain-principles` applies here. Show the owner three competing prototypes in one round, after he has confirmed the decisions. Where the work has no screen change that owes them and no architecture decision with no precedent, this step is left out and you go on to the blueprint.
+Step 9 of `domain-principles` applies here. Show the owner three competing prototypes in one round, after his last design answer. Where the work has no screen change that owes them and no architecture decision with no precedent, this step is left out and you go on to the blueprint.
 
 1. **What a prototype is.** Code that runs and tries one way of doing the thing: small, run by you so that you show what it did. A written description, a README, a list of bullets or a drawing of a screen is not one. It exercises the real thing its way depends on (the real browser, database, service or file system), never a stand-in written to behave as expected, and it reports only what the run showed.
 2. **What owes them.** An architecture decision with no precedent in the repo always does. A screen change owes them only when it gains an interaction or layout with no precedent; otherwise say that you show none, and why.

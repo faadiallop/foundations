@@ -256,5 +256,81 @@
    },
    "expect": "fail"
   }
+ ],
+ "repos": [
+  {
+   "name": "the base gained a plugin after the branch left it",
+   "commits": [
+    {
+     "on": "base",
+     "files": {
+      ".claude-plugin/marketplace.json": "{}\n",
+      "plugins/sample/.claude-plugin/plugin.json": "{}\n",
+      "plugins/sample/skills/sample/SKILL.md": "sample\n"
+     }
+    },
+    {
+     "on": "head",
+     "files": {
+      "README.md": "head\n"
+     }
+    },
+    {
+     "on": "base",
+     "files": {
+      "plugins/reading/.claude-plugin/plugin.json": "{}\n"
+     }
+    }
+   ],
+   "expect": "pass"
+  },
+  {
+   "name": "a plugin renamed in the renames map, beside a file on disk named like the revision",
+   "commits": [
+    {
+     "on": "base",
+     "files": {
+      ".claude-plugin/marketplace.json": "{}\n",
+      "plugins/sample/.claude-plugin/plugin.json": "{}\n",
+      "plugins/sample/skills/sample/SKILL.md": "sample\n"
+     }
+    },
+    {
+     "on": "head",
+     "files": {
+      ".claude-plugin/marketplace.json": "{\"renames\": {\"sample\": \"prose\"}}\n",
+      "plugins/sample/.claude-plugin/plugin.json": null,
+      "plugins/sample/skills/sample/SKILL.md": null,
+      "plugins/prose/.claude-plugin/plugin.json": "{}\n",
+      "plugins/prose/skills/sample/SKILL.md": "sample\n"
+     }
+    }
+   ],
+   "disk": {
+    "head:.claude-plugin/marketplace.json": "{}\n"
+   },
+   "expect": "pass"
+  },
+  {
+   "name": "a seated file whose name has an odd character loses its Seats line",
+   "commits": [
+    {
+     "on": "base",
+     "files": {
+      ".claude-plugin/marketplace.json": "{}\n",
+      "plugins/sample/.claude-plugin/plugin.json": "{}\n",
+      "plugins/sample/skills/sample/SKILL.md": "sample\n",
+      "plugins/domain-principles/skills/domain-principles/references/engineering/café.md": "Last refreshed: 2026-12-12\n\nSeats: A; B; C\n\n# Sample\n"
+     }
+    },
+    {
+     "on": "head",
+     "files": {
+      "plugins/domain-principles/skills/domain-principles/references/engineering/café.md": "Last refreshed: 2026-12-12\n\n# Sample\n"
+     }
+    }
+   ],
+   "expect": "fail"
+  }
  ]
 }

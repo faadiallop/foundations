@@ -1,5 +1,3 @@
-"""Tests for wright_lead_model.py. Run: python3 -I -B -m unittest discover -s .github/scripts -p test_wright_lead_model.py"""
-
 import os
 import sys
 import tempfile
@@ -14,7 +12,6 @@ WITHOUT_LINE = "Builder model: `sonnet`\nReviewer model: `sonnet`\n\nNeither is 
 
 
 class LeadModel(unittest.TestCase):
-    """The workflow takes the lead's model from the "Lead model:" line of Wright's build step."""
 
     def test_lead_model_is_read_from_its_line(self):
         self.assertEqual(M.lead_model(WITH_LINE), "opus")

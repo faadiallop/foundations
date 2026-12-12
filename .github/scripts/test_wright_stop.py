@@ -1,5 +1,3 @@
-"""Tests for wright_stop.py. Run: python3 -I -B -m unittest discover -s .github/scripts -p test_wright_stop.py"""
-
 import sys
 import unittest
 from pathlib import Path
@@ -19,7 +17,6 @@ def ticket(number, labels=(), state="open"):
 
 
 class C8StopBenchesBuilding(unittest.TestCase):
-    """C8: a stopped run puts each ticket still building on the bench, naming the owner."""
 
     def test_c8_building_ticket_goes_on_the_bench(self):
         moves = S.stopped([ticket(11, ["wright-building"])], OWNER)
@@ -32,8 +29,7 @@ class C8StopBenchesBuilding(unittest.TestCase):
         self.assertIn("ended", comment)
         self.assertIn("@" + OWNER, comment)
 
-    def test_c8_comment_claims_neither_a_failure_nor_a_time_limit(self):
-        # The step now runs after a green run too, so the comment may say only what is always true.
+    def test_c8_comment_says_only_what_holds_after_a_green_run_too_neither_failure_nor_time_limit(self):
         comment = S.stopped([ticket(11, ["wright-building"])], OWNER)[0]["comment"].lower()
         for word in ("fail", "time limit", "timed out", "two hours"):
             self.assertNotIn(word, comment)
