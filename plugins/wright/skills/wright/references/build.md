@@ -43,7 +43,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 > 2. Run it and watch it fail because the behaviour is missing. If it passes, or fails for another reason, mend the test before going on.
 > 3. Write the least code that makes it pass, then run the whole suite.
 >
-> Write the test each criterion's "tested through" line names, and no eval the ticket does not name. If a criterion cannot be tested that way, stop and report. Leave the existing tests as they are, unless a criterion changes the behaviour they test.
+> Write the test each criterion's "tested through" line names, and no eval the ticket does not name. If a criterion cannot be tested that way, stop and report. Never change an existing test. If a criterion changes a behaviour an existing test guards, stop and report it, naming that test and the change it would need.
 >
 > You have three different attempts to make a failing test pass. After the third, stop and report.
 >
@@ -59,7 +59,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 
 ## When a builder stops
 
-When a builder stops after its third attempt, or reports that a criterion cannot be tested as its line names, put the ticket on the bench: add `wright-bench`, take off `wright-building`, and comment what happened, with the command that shows it and the answer you recommend: retry, change the ticket, or drop it. Leave its branch as it stands. Hold every ticket it blocks, and carry on with the tickets it does not block. Then, when all that can be built is built, stop: the review and the pull request wait until the bench is clear.
+When a builder stops after its third attempt, reports that a criterion cannot be tested as its line names, or reports that a criterion changes a behaviour an existing test guards, put the ticket on the bench: add `wright-bench`, take off `wright-building`, and comment what happened, with the command that shows it and the answer you recommend: retry, change the ticket, or drop it. For an existing test, set out the changed test as it would read, for his yes. Leave its branch as it stands. Hold every ticket it blocks, and carry on with the tickets it does not block. Then, when all that can be built is built, stop: the review and the pull request wait until the bench is clear.
 
 When he answers, in a conversation, a Wright session puts the item back as the bench section of `SKILL.md` says: his answer on the issue as a comment, the ticket edited or closed as not planned if that is the answer, and `wright-bench` taken off last. The next run's lead then carries it out.
 
@@ -104,7 +104,7 @@ Wright opens one pull request when the last review raised nothing that must be m
 
 Wright waits until every CI check on the pull request has finished, and merges only when all have passed. Then it tells the owner what was merged and what was set aside.
 
-It waits on the bench for his yes when it changes the CI configuration (what decides which checks run and what counts as passing) or is held by a repo's own rule. New tests and changes to dependencies are not held.
+It waits on the bench for his yes when it changes the CI configuration (what decides which checks run and what counts as passing), changes an existing test, or is held by a repo's own rule. New tests and changes to dependencies are not held.
 
 In a repo with no check that runs its tests, the pull request adds one.
 

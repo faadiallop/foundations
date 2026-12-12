@@ -58,9 +58,9 @@ Every step that waits on his word follows this section: a question in design, a 
 The bench is everything that waits on the owner. When he starts Wright with no new task, put it to him, or say in one line that it is clear. It covers the repos he names or, when he names none, every repo of his with an open Wright ticket or a bench item. It starts nothing: the workflow starts every build. Gather it afresh each time:
 
 - what waits on his word in this conversation: a blueprint to approve;
-- open issues labelled `wright-bench`: tickets and reviews that reached a limit (three attempts, three reviews), and criteria that need a change (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
+- open issues labelled `wright-bench`: tickets and reviews that reached a limit (three attempts, three reviews), and criteria that need a change, including one that changes an existing test (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
 - steps that need his word, such as one that cannot be undone;
-- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration, whatever a repo's own rules keep for him, and his papers and chapters.
+- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test, whatever a repo's own rules keep for him, and his papers and chapters.
 
 Group it by repo and put one item in a message, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives, in this order:
 
