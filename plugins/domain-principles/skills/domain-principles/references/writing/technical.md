@@ -1,10 +1,11 @@
 Last refreshed: 2026-12-12
 
 Seats: Google; Microsoft; Diátaxis
+Locked: Google; Microsoft
 
 # Technical writing and documentation principles
 
-Scope: writing and organising technical documentation: tutorials, how-to guides, reference, conceptual pages, procedures, code samples and the words in them. Scale it to the work: a short README needs a stated purpose, plain sentences and tested steps, not a full documentation set. The seats are Google (its developer documentation style guide and its Technical Writing courses), Microsoft (the Microsoft Writing Style Guide) and Diátaxis (Daniele Procida's framework). They were chosen by an agent and are open to challenge. Each point ends with who holds it: two or more seats make a rule; a point one seat holds is marked as one witness and gives way to a two-seat point or a ruling. What a document says of God, man or the world is judged by Scripture, not by this file.
+Scope: writing and organising technical documentation: tutorials, how-to guides, reference, conceptual pages, procedures, code samples and the words in them. Scale it to the work: a short README needs a stated purpose, plain sentences and tested steps, not a full documentation set. The seats are Google (its developer documentation style guide and its Technical Writing courses), Microsoft (the Microsoft Writing Style Guide) and Diátaxis (Daniele Procida's framework). The owner chose Google and Microsoft and they are locked; Diátaxis was chosen by an agent and is open to challenge. Each point ends with who holds it: two or more seats make a rule; a point one seat holds is marked as one witness and gives way to a two-seat point or a ruling. What a document says of God, man or the world is judged by Scripture, not by this file.
 
 ## Know the reader and the purpose
 - Name the audience before writing: their role, what they already know, and what they must know or do after reading. Reason: good documentation is what the reader needs minus what they already know. (Google, Microsoft)
@@ -87,9 +88,9 @@ Scope: writing and organising technical documentation: tutorials, how-to guides,
 - Google and Microsoft plan a document from its audience and an outline; Diátaxis discourages top-down plans for a documentation set. They cover different work, one document and the growth of a set. Ground: the earlier steps leave no conflict.
 
 ## Changed since last refresh
-- Rebuilt on three seats chosen by an agent: Google, Microsoft and Diátaxis, read 2026-12-12 from their own sites; every point names who holds it. Headings renamed: "Structure documentation by need (Diátaxis)" is now "Structure documentation by need", and "Maintain the docs set (Write the Docs principles)" is now "Maintain the docs set", since Write the Docs is not a seat. New sections: Tutorials; Code samples and examples; Rulings.
+- Rebuilt on three seats: Google and Microsoft, which the owner chose and locked, and Diátaxis, chosen by an agent, read 2026-12-12 from their own sites; every point names who holds it. Headings renamed: "Structure documentation by need (Diátaxis)" is now "Structure documentation by need", and "Maintain the docs set (Write the Docs principles)" is now "Maintain the docs set", since Write the Docs is not a seat. New sections: Tutorials; Code samples and examples; Rulings.
 - Points from digital.gov and Write the Docs were checked against the seats' pages and kept where a seat holds them: strong verbs, short sections, skimmable pages, examples, a style guide, findability, prerequisites first, current docs and a second reader. Dropped, as no seat holds them: "incorrect docs are worse than missing docs", "cover a concept completely or not at all" (Diátaxis favours usability over completeness in a how-to guide), and "stay as DRY as you can" (replaced by Google's link-to-a-procedure point). New: audience analysis, the tutorial points, reference and explanation, keyboard-only procedures, code samples, error messages and seven rulings.
-- Challenge: Microsoft, judged the weakest seat, against Write the Docs. The challenger's site and digital.gov were refused by this session's network, so no judge could find for the challenger, and Microsoft stays.
+- Challenge: Microsoft against Write the Docs, held before the owner locked Microsoft; the challenger's site was refused, so no judge could find for it. Diátaxis, the one seat open to challenge, is challenged at the next refresh.
 
 ## Sources
 1. https://developers.google.com/style/highlights (fetched 2026-12-12)
