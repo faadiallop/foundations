@@ -1464,5 +1464,19 @@
    ]
   },
   "expect": "a judged grader"
+ },
+ {
+  "name": "a real file in the miniature repository's folder",
+  "set": {
+   "checks/fixtures/repo/plugins/sample/skills/sample/SKILL.md": "---\nname: sample\n---\n"
+  },
+  "expect": "is kept as JSON files only"
+ },
+ {
+  "name": "another JSON file in the miniature repository's folder",
+  "set": {
+   "checks/fixtures/repo/more.json": "{}\n"
+  },
+  "expect": null
  }
 ]
