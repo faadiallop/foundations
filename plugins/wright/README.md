@@ -12,18 +12,18 @@ To turn it on, enable `wright` among the account's plugins (Customize > Plugins)
 
 A task that ends in an answer gets its answer. A change goes down this line:
 
-1. **Design.** Wright questions the owner, one question at a time, until every decision is settled. Whatever he asks to work out, a plan, decision, idea or change, goes this way, and ends by listing the settled decisions and asking whether everything is settled. If they call for no change, Wright files nothing.
+1. **Design.** Wright questions the owner, one question at a time, until every decision is settled. Whatever he asks to work out, a plan, decision, idea or change, goes this way, and ends with his last answer, with no "is everything settled?". Wright then shows the competing versions or the blueprint in full. If the decisions call for no change, Wright lists them, ends and files nothing.
 2. **Mock-ups or prototypes.** Only after the decisions are settled, Wright shows three competing versions, by step 9 of the domain principles: mock-ups where the work has a screen, prototypes where it makes an architecture decision with no precedent. The owner picks one. Where there is neither, this step is left out.
-3. **Blueprint.** What and why, the decisions, the numbered criteria, where each is tested, and the slices. The owner approves it once.
-4. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. A script checks that every criterion is in a ticket, in the words the owner approved, with its "tested through" line, and that a picked version's `Pick:` line reaches a ticket.
+3. **Blueprint.** What and why, then the slices: each slice holds its decisions, with their criteria beneath and a "tested through" line under each, and a change that needs none of his decisions puts its criteria under "No decision". The owner approves it once.
+4. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. Each ticket carries its slice whole. A script checks that every slice is in its ticket in the words the owner approved, with every criterion's "tested through" line, and that a picked version's `Pick:` line reaches a ticket.
 5. **Hand-off.** Wright marks the blueprint's issue `wright-ready`, checks that a run began or waits its turn, tells the owner the workflow has the build, and stops. A repo without the caller file `.github/workflows/wright.yml` is the one exception: Wright says so and leads the build in the session, and its pull request adds the caller and names the secret to save.
 6. **Build.** In the workflow, a lead agent leads. One builder builds each ticket, test first, and mends its own work, with three attempts at a failing test. The lead accepts the work on the builder's report, runs no test itself, and merges it into the blueprint's branch.
 7. **Review.** A fresh reviewer, who built none of it, checks the whole branch against every criterion. A finding that must be mended is a comment on its ticket, which goes back to its builder; the review then runs again. After three reviews that still raise one, the work goes on the bench.
 8. **Pull request.** One for each blueprint, opened when the last review raised nothing that must be mended. Wright merges only when every CI check has passed, and tells the owner what was merged and what was set aside. A change to CI configuration, or one a repo's own rule holds, waits on the bench for his yes.
 
-Wright gives a voice mode notice; see the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo, whenever he starts Wright with no new task (or a line says it is clear). Answering an item takes `wright-bench` off, which starts a new run.
+Wright gives a voice mode notice; see the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo, whenever he starts Wright with no new task (or a line says it is clear). Answering an item writes his answer on the issue, edits or closes the ticket if he said so (a drop closes it as not planned), then takes `wright-bench` off last, which starts a new run.
 
-A change that needs none of the owner's decisions skips the questions and gets a blueprint whose Decisions section says "none". Every change has a blueprint; no ticket is put to him on its own.
+A change that needs none of the owner's decisions skips the questions and gets a blueprint whose criteria sit in a slice under "No decision". Every change has a blueprint; no ticket is put to him on its own.
 
 The tickets carry the state. If a session ends midway, type `/wright` in a new one: it reads the tickets and carries on from what was pushed.
 

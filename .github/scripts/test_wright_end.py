@@ -1,5 +1,3 @@
-"""Tests for wright_end.py. Run: python3 -I -B -m unittest discover -s .github/scripts -p test_wright_end.py"""
-
 import json
 import os
 import subprocess
@@ -16,10 +14,9 @@ REPO = "faadiallop/foundations"
 
 
 class Fakes:
-    """Stands in for GitHub: records each start sent and each comment made."""
 
     def __init__(self, refuse=0):
-        self.refuse = refuse  # how many starts GitHub refuses before it accepts
+        self.refuse = refuse
         self.sent, self.comments, self.waits = [], [], []
 
     def send(self, target, closed):
@@ -43,7 +40,6 @@ def closed(number, waiters=(), blueprint=None):
 
 
 class C12Start(unittest.TestCase):
-    """C12: when a run ends, a step with no agent starts the workflow again and signals waiting repos."""
 
     def test_c12_more_work_ready_starts_the_workflow_again_in_the_same_repo(self):
         f = Fakes()
@@ -128,7 +124,6 @@ class C12Start(unittest.TestCase):
 
 
 class C12Dispatch(unittest.TestCase):
-    """C12: each start is a workflow dispatch of wright.yml on the target's default branch."""
 
     def calls(self, branch="next", closed=None, fail_read=False, fail_post=False):
         seen = []
@@ -170,7 +165,7 @@ class C12Dispatch(unittest.TestCase):
         seen, call = self.calls(fail_read=True)
         with self.assertRaises(Exception):
             E.dispatch("faadiallop/other", None, call)
-        self.assertEqual(len(seen), 1)  # nothing was posted
+        self.assertEqual(len(seen), 1)
 
     def test_c12_a_dispatch_github_refuses_is_a_refused_start(self):
         seen, call = self.calls(fail_post=True)
@@ -179,11 +174,9 @@ class C12Dispatch(unittest.TestCase):
 
 
 class FakeGitHub:
-    """Stands in for `gh api` under the whole end step: serves this repo's issues and the other
-    repo's blueprint, and records each dispatch."""
 
     def __init__(self, tickets, blueprint):
-        self.tickets, self.blueprint = tickets, blueprint  # blueprint: an issue's fields, or None when unreadable
+        self.tickets, self.blueprint = tickets, blueprint
         self.posts = []
 
     def __call__(self, *args, token=None):
@@ -210,7 +203,6 @@ def waiting_ticket():
 
 
 class C12WorkInAnotherRepo(unittest.TestCase):
-    """C12: the work still ready may be a ticket here whose blueprint is in another repo."""
 
     def end(self, blueprint):
         fake = FakeGitHub([waiting_ticket()], blueprint)
@@ -236,7 +228,6 @@ class C12WorkInAnotherRepo(unittest.TestCase):
 
 
 class C12Reading(unittest.TestCase):
-    """C12: the signal goes to each repo named in a "Waited on by" comment."""
 
     def test_c12_waited_on_by_lines_name_the_waiting_issues(self):
         comments = ["Waited on by: faadiallop/other#7", "unrelated", "Waited on by: faadiallop/third#2\n"]
@@ -244,6 +235,76 @@ class C12Reading(unittest.TestCase):
 
     def test_c12_a_line_that_only_mentions_the_words_names_nobody(self):
         self.assertEqual(E.waiters(["He said Waited on by: nobody", "Waited on by: #7"]), [])
+
+
+class C2SaysWhatItSent(unittest.TestCase):
+    def run_finish(self, f, **kw):
+        lines = []
+        E.finish(REPO, OWNER, list(kw.get("closed", ())), kw.get("ready"), kw.get("token", True),
+                 f.send, f.comment, f.sleep, say=lines.append)
+        return lines
+
+    def test_c2_a_start_sent_names_the_repo_and_the_closed_issue(self):
+        lines = self.run_finish(Fakes(), closed=[closed(11, ["faadiallop/other#7"])])
+        self.assertEqual(len(lines), 1)
+        self.assertIn("faadiallop/other", lines[0])
+        self.assertIn("%s#11" % REPO, lines[0])
+
+    def test_c2_the_restart_names_the_repo_and_no_issue(self):
+        lines = self.run_finish(Fakes(), ready=30)
+        self.assertEqual(len(lines), 1)
+        self.assertIn(REPO, lines[0])
+        self.assertIn("no closed issue", lines[0])
+
+    def test_c2_a_refused_start_says_githubs_message_once_the_start_is_given_up(self):
+        f = Fakes(refuse=99)
+        f.send = lambda target, closed: (_ for _ in ()).throw(RuntimeError("Workflow does not have 'workflow_dispatch' trigger"))
+        lines = self.run_finish(f, ready=30)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("refused", lines[0])
+        self.assertIn("Workflow does not have 'workflow_dispatch' trigger", lines[0])
+
+    def test_c2_a_start_that_goes_through_on_a_retry_is_said_sent(self):
+        lines = self.run_finish(Fakes(refuse=1), ready=30)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("sent", lines[0])
+
+    def test_c2_nothing_to_send_says_why(self):
+        lines = self.run_finish(Fakes(), closed=[closed(11)])
+        self.assertEqual(len(lines), 1)
+        self.assertIn("sent nothing", lines[0])
+
+    def test_c2_no_token_says_why_for_each_start_it_could_not_send(self):
+        lines = self.run_finish(Fakes(), closed=[closed(11, ["faadiallop/other#7"])], ready=30, token=False)
+        self.assertEqual(len(lines), 2)
+        for line in lines:
+            self.assertIn("sent nothing", line)
+            self.assertIn("WRIGHT_START_TOKEN", line)
+
+    def test_c3_no_line_holds_the_token_though_githubs_message_does(self):
+        secret = "ghp_SECRETVALUE123"
+        err = subprocess.CalledProcessError(1, ["gh", "api"], stderr="Bad credentials for %s" % secret)
+
+        def refuse(*args, token=None):
+            raise err
+        import io
+        from contextlib import redirect_stderr, redirect_stdout
+        buf = io.StringIO()
+        env = {"REPO": REPO, "OWNER": OWNER, "SINCE": "", "WRIGHT_START_TOKEN": secret}
+        fake = FakeGitHub([waiting_ticket()], {"state": "open", "labels": []})
+        real = fake.__call__
+
+        def gh(*args, token=None):
+            if "-X" in args and "dispatches" in " ".join(args):
+                refuse()
+            return real(*args, token=token)
+        with mock.patch.dict(os.environ, env), mock.patch.object(E, "gh", gh), \
+                mock.patch.object(E.G, "gh", gh), mock.patch.object(E.time, "sleep"), \
+                redirect_stderr(buf), redirect_stdout(buf):
+            E.main()
+        self.assertIn("refused", buf.getvalue())
+        self.assertIn("Bad credentials", buf.getvalue())
+        self.assertNotIn(secret, buf.getvalue())
 
 
 if __name__ == "__main__":

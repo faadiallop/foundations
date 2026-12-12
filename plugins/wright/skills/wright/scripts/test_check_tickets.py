@@ -1,5 +1,3 @@
-"""Tests for check_tickets.py. Run: python3 -B -m unittest discover -s <this folder>"""
-
 import sys
 import tempfile
 import unittest
@@ -10,59 +8,43 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_tickets as C  # noqa: E402
 
-BLUEPRINT = """# Dark mode
+SLICE1 = """### T1: Follow the system setting
+Blocked by: none
+
+- **D1.** Read the system setting through the media query. Reason: it costs the reader nothing.
+  - **C1.** The page follows the reader's system setting on first visit.
+    - C1: tested through the browser, at the page.
+"""
+
+SLICE2 = """### T2: The switch
+Blocked by: T1
+
+- **D2.** Keep the choice in local storage. Reason: it needs no server.
+  - **C2.** A switch in the header changes the theme at once.
+    - C2: tested through the browser, at the page.
+- **No decision.**
+  - **C3.** The chosen theme is kept on the next visit.
+    - C3: tested through the browser, with a second visit.
+"""
+
+HEAD = """# Dark mode
 
 ## What and why
 Readers asked for a dark page.
 
-## Criteria
-- **C1.** The page follows the reader's system setting on first visit.
-- **C2.** A switch in the header changes the theme at once.
-- **C3.** The chosen theme is kept on the next visit.
-
-## Where each criterion is tested
-- C1: tested through the browser, at the page.
-- C2: tested through the browser, at the page.
-- C3: tested through the browser, with a second visit.
-
 ## Slices
-- T1: follow the system setting (C1). Blocked by: none
-- T2: the switch, kept between visits (C2, C3). Blocked by: T1
+
 """
 
-T1 = """# T1: Follow the system setting
+BLUEPRINT = HEAD + SLICE1 + "\n" + SLICE2
 
-## What to build
-The page opens dark for a reader whose system is dark.
 
-## Criteria
-- **C1.** The page follows the reader's system setting on first visit.
+def ticket(slice_text, blocked, title="Ticket"):
+    return "# %s\n\n## What to build\nWhat the slice says.\n\n%s\n## Blocked by\n- %s\n" % (title, slice_text, blocked)
 
-## Tested through
 
-- C1: tested through the browser, at the page.
-
-## Blocked by
-- none
-"""
-
-T2 = """# T2: The switch
-
-## What to build
-A switch in the header, remembered between visits.
-
-## Criteria
-- **C2.** A switch in the header changes the theme at once.
-- **C3.** The chosen theme is kept on the next visit.
-
-## Tested through
-
-- C2: tested through the browser, at the page.
-- C3: tested through the browser, with a second visit.
-
-## Blocked by
-- T1
-"""
+T1 = ticket(SLICE1, "none")
+T2 = ticket(SLICE2, "T1")
 
 
 def faults(blueprint=BLUEPRINT, **tickets):
@@ -73,54 +55,102 @@ class Check(unittest.TestCase):
     def assertFault(self, found, wanted):
         self.assertTrue(any(wanted in line for line in found), "%r not in %r" % (wanted, found))
 
-    def test_good_drafts_have_no_faults(self):
+    def test_C1_good_drafts_in_the_slice_form_have_no_faults(self):
         self.assertEqual(faults(), [])
 
-    def test_a_criterion_in_no_ticket_is_a_fault(self):
-        self.assertEqual(faults(T1=T1, T2=T2.replace("- **C3.** The chosen theme is kept on the next visit.\n", "")),
-                         ["C3 is in no ticket"])
+    def test_C2_a_separate_decisions_section_is_a_fault_that_names_the_slice_form(self):
+        found = faults(BLUEPRINT.replace("## Slices", "## Decisions\n- **D1.** One. Reason: two.\n\n## Slices"))
+        self.assertFault(found, 'blueprint: the "## Decisions" section is gone')
+        self.assertFault(found, "slice form")
 
-    def test_a_criterion_may_be_in_two_tickets(self):
-        both = T2.replace("## Criteria\n", "## Criteria\n- **C1.** The page follows the reader's system setting on first visit.\n")
-        both = both.replace("## Tested through\n\n", "## Tested through\n\n- C1: tested through the browser, at the page.\n")
-        self.assertEqual(faults(T1=T1, T2=both), [])
+    def test_C2_a_separate_criteria_section_is_a_fault_that_names_the_slice_form(self):
+        found = faults(BLUEPRINT.replace("## Slices", "## Criteria\n- **C1.** One.\n\n## Slices"))
+        self.assertFault(found, 'blueprint: the "## Criteria" section is gone')
+        self.assertFault(found, "slice form")
 
-    def test_a_criterion_the_blueprint_lacks_is_a_fault(self):
-        extra = T1.replace("## Tested through", "- **C9.** The page also prints well.\n\n## Tested through")
-        self.assertFault(faults(T1=extra, T2=T2), "T1: C9 is not a criterion of the blueprint")
+    def test_C2_a_separate_tested_section_is_a_fault_that_names_the_slice_form(self):
+        found = faults(BLUEPRINT.replace("## Slices", "## Where each criterion is tested\n- C1: tested through x\n\n## Slices"))
+        self.assertFault(found, 'blueprint: the "## Where each criterion is tested" section is gone')
+        self.assertFault(found, "slice form")
 
-    def test_a_reworded_criterion_is_a_fault_and_does_not_count(self):
-        found = faults(T1=T1.replace("on first visit", "when it can"), T2=T2)
-        self.assertFault(found, "T1: C1 is not in the blueprint's words")
+    def test_C3_a_ticket_whose_slice_differs_by_one_word_is_a_fault(self):
+        found = faults(T1=ticket(SLICE1.replace("on first visit", "on a first visit"), "none"), T2=T2)
+        self.assertFault(found, "T1: its slice is not the blueprint's; copy it unchanged")
+
+    def test_C3_a_reworded_slice_does_not_cover_its_criterion(self):
+        found = faults(T1=ticket(SLICE1.replace("on first visit", "when it can"), "none"), T2=T2)
         self.assertFault(found, "C1 is in no ticket")
 
-    def test_spacing_inside_a_criterion_does_not_matter(self):
-        self.assertEqual(faults(T1=T1.replace("on first visit", "on  first   visit"), T2=T2), [])
+    def test_C3_a_ticket_without_its_slice_is_a_fault(self):
+        self.assertFault(faults(T1="# T1\n\n## What to build\nSomething.\n\n## Blocked by\n- none\n", T2=T2),
+                         "T1: no slice")
 
-    def test_a_skipped_number_is_a_fault(self):
-        self.assertFault(faults(BLUEPRINT.replace("**C2.**", "**C4.**")), "blueprint: the criteria skip C2")
+    def test_C3_spacing_inside_the_slice_does_not_matter(self):
+        self.assertEqual(faults(T1=ticket(SLICE1.replace("on first visit", "on  first   visit"), "none"), T2=T2), [])
 
-    def test_a_number_given_twice_is_a_fault(self):
-        self.assertFault(faults(BLUEPRINT.replace("**C2.**", "**C1.**")), "blueprint: C1 is given twice")
+    def test_C3_a_ticket_with_no_slice_of_that_name_in_the_blueprint_is_a_fault(self):
+        self.assertFault(faults(T1=T1, T2=T2, T3=ticket(SLICE1.replace("T1", "T3"), "T2")),
+                         "T3: the blueprint has no slice of that name")
 
-    def test_a_criterion_in_another_form_is_a_fault(self):
-        self.assertFault(faults(BLUEPRINT.replace("- **C2.** A switch", "- C2: A switch")), "blueprint: write each criterion")
-        wrapped = BLUEPRINT.replace("at once.", "at\n  once.")
-        self.assertFault(faults(wrapped), "blueprint: write each criterion")
+    def test_C4_a_decision_in_two_slices_in_different_words_is_a_fault(self):
+        both = BLUEPRINT.replace("- **No decision.**", "- **D1.** Read the setting by script. Reason: it is faster.\n  - **C4.** The page loads at once.\n    - C4: tested through the browser.\n- **No decision.**")
+        found = faults(both, T1=T1, T2=ticket("### T2" + both.split("### T2")[1], "T1"))
+        self.assertFault(found, "D1 is in T1 and T2 in different words")
 
-    def test_a_blueprint_without_criteria_is_a_fault(self):
-        self.assertFault(faults("# Nothing\n\n## Slices\n- T1"), 'blueprint: no "## Criteria" section')
-        self.assertFault(faults("# Nothing\n\n## Criteria\n\n## Slices\n"), "blueprint: no criteria")
+    def test_C4_a_decision_repeated_word_for_word_in_two_slices_passes(self):
+        both = BLUEPRINT.replace("- **No decision.**", "- **D1.** Read the system setting through the media query. Reason: it costs the reader nothing.\n  - **C4.** The page loads at once.\n    - C4: tested through the browser.\n- **No decision.**")
+        self.assertEqual(faults(both, T1=T1, T2=ticket("### T2" + both.split("### T2")[1], "T1")), [])
 
-    def test_a_ticket_without_criteria_is_a_fault(self):
-        bare = "# T3: Tidy up\n\n## What to build\nTidier code.\n\n## Criteria\n\n## Tested through\n\n## Blocked by\n- T2\n"
-        self.assertFault(faults(T1=T1, T2=T2, T3=bare), "T3: no criteria")
+    def test_C5_a_decision_with_no_criterion_is_a_fault(self):
+        lone = BLUEPRINT.replace("- **No decision.**", "- **D3.** A decision alone. Reason: none.\n- **No decision.**")
+        self.assertFault(faults(lone, T1=T1, T2=ticket("### T2" + lone.split("### T2")[1], "T1")), "T2: D3 has no criterion")
 
-    def test_a_ticket_must_say_what_to_build(self):
-        self.assertFault(faults(T1=T1.replace("The page opens dark for a reader whose system is dark.\n", ""), T2=T2),
-                         'T1: no "## What to build" section')
+    def test_C5_a_criterion_with_no_tested_through_line_is_a_fault(self):
+        bare = BLUEPRINT.replace("    - C2: tested through the browser, at the page.\n", "")
+        self.assertFault(faults(bare, T1=T1, T2=ticket("### T2" + bare.split("### T2")[1], "T1")),
+                         'T2: C2 has no "tested through" line')
 
-    def test_a_ticket_must_say_what_blocks_it(self):
+    def test_C6_a_criterion_under_no_decision_with_its_line_passes(self):
+        self.assertEqual(faults(), [])
+        self.assertIn("- **No decision.**", T2)
+
+    def test_C6_a_criterion_under_no_decision_without_its_line_is_a_fault(self):
+        bare = BLUEPRINT.replace("    - C3: tested through the browser, with a second visit.\n", "")
+        self.assertFault(faults(bare, T1=T1, T2=ticket("### T2" + bare.split("### T2")[1], "T1")),
+                         'T2: C3 has no "tested through" line')
+
+    def test_C12_a_criterion_in_more_than_one_slice_is_a_fault(self):
+        twice = BLUEPRINT.replace("- **No decision.**", "- **D3.** Another. Reason: why.\n  - **C1.** The page follows the reader's system setting on first visit.\n    - C1: tested through the browser, at the page.\n- **No decision.**")
+        found = faults(twice, T1=T1, T2=ticket("### T2" + twice.split("### T2")[1], "T1"))
+        self.assertFault(found, "C1 sits in more than one slice: T1, T2")
+
+    def test_C7_a_criterion_in_no_ticket_is_a_fault(self):
+        self.assertEqual(faults(T1=T1), ["C2 is in no ticket", "C3 is in no ticket"])
+
+    def test_C7_a_skipped_number_is_a_fault(self):
+        skip = BLUEPRINT.replace("**C2.**", "**C4.**").replace("- C2:", "- C4:")
+        self.assertFault(faults(skip, T1=T1, T2=ticket("### T2" + skip.split("### T2")[1], "T1")),
+                         "blueprint: the criteria skip C2")
+
+    def test_C7_a_number_given_twice_in_a_slice_is_a_fault(self):
+        dup = BLUEPRINT.replace("**C3.**", "**C2.**").replace("- C3:", "- C2:")
+        self.assertFault(faults(dup, T1=T1, T2=ticket("### T2" + dup.split("### T2")[1], "T1")), "T2: C2 is given twice")
+
+    def test_C7_a_slice_with_no_criterion_is_a_fault(self):
+        bare = "### T3: Tidy up\nBlocked by: T2\n\nTidier code.\n"
+        self.assertFault(faults(BLUEPRINT + "\n" + bare, T1=T1, T2=T2, T3=ticket(bare, "T2")), "T3: the slice has no criterion")
+
+    def test_C7_a_blueprint_without_slices_is_a_fault(self):
+        self.assertFault(faults("# Nothing\n\n## What and why\nNothing.\n"), "blueprint: no slices")
+
+    def test_C7_a_blueprint_without_what_and_why_is_a_fault(self):
+        self.assertFault(faults(BLUEPRINT.replace("## What and why\nReaders asked for a dark page.\n", "")),
+                         'blueprint: no "## What and why" section')
+
+    def test_C7_a_ticket_must_say_what_to_build(self):
+        self.assertFault(faults(T1=T1.replace("What the slice says.\n", ""), T2=T2), 'T1: no "## What to build" section')
+
+    def test_C7_a_ticket_must_say_what_blocks_it(self):
         self.assertFault(faults(T1=T1.split("## Blocked by")[0], T2=T2), 'T1: no "## Blocked by" section')
         self.assertFault(faults(T1=T1.replace("- none", "- nothing much"), T2=T2), "T1: \"Blocked by\" names no ticket")
         self.assertFault(faults(T1=T1, T2=T2.replace("- T1", "- none, or T1")), 'T2: "Blocked by" says both')
@@ -138,63 +168,35 @@ class Check(unittest.TestCase):
     def test_c9_a_bare_number_is_not_an_issue_in_another_repo(self):
         self.assertFault(faults(T1=T1.replace("- none", "- other-repo#7"), T2=T2), "T1: \"Blocked by\" names no ticket")
 
-    def test_a_blocker_that_is_no_draft_is_a_fault(self):
+    def test_C7_a_blocker_that_is_no_draft_is_a_fault(self):
         self.assertFault(faults(T1=T1, T2=T2.replace("- T1", "- T7")), "T2: blocked by T7, which is not among the drafts")
 
-    def test_a_ticket_that_waits_on_itself_is_a_fault(self):
+    def test_C7_a_ticket_that_waits_on_itself_is_a_fault(self):
         self.assertFault(faults(T1=T1.replace("- none", "- T1"), T2=T2), "ring: T1 -> T1")
 
-    def test_a_ring_of_tickets_is_a_fault(self):
+    def test_C7_a_ring_of_tickets_is_a_fault(self):
         self.assertFault(faults(T1=T1.replace("- none", "- T2"), T2=T2), "ring: T1 -> T2 -> T1")
 
-    def test_a_draft_with_another_name_is_a_fault(self):
+    def test_C7_a_draft_with_another_name_is_a_fault(self):
         self.assertFault(faults(T1=T1, T2=T2, notes=T1), "notes: name each ticket draft")
 
-
-    def test_C5_a_blueprint_criterion_with_no_tested_through_line_is_a_fault(self):
-        no_line = BLUEPRINT.replace("- C2: tested through the browser, at the page.\n", "")
-        self.assertFault(faults(no_line), 'blueprint: C2 has no "tested through" line')
-
-    def test_C5_a_line_in_the_old_shared_form_is_a_fault(self):
-        old = BLUEPRINT.split("- C1: tested")[0] + "- C1, C2, C3: in the browser.\n\n## Slices\n"
-        found = faults(old)
-        for cid in ("C1", "C2", "C3"):
-            self.assertFault(found, 'blueprint: %s has no "tested through" line' % cid)
-
-    def test_C5_a_ticket_without_the_line_for_a_criterion_is_a_fault(self):
-        lacking = T2.replace("- C3: tested through the browser, with a second visit.\n", "")
-        self.assertFault(faults(T1=T1, T2=lacking), 'T2: C3 lacks its "tested through" line')
-
-    def test_C5_a_ticket_with_no_tested_through_section_is_a_fault(self):
-        bare = T1.split("## Tested through")[0] + "## Blocked by\n- none\n"
-        self.assertFault(faults(T1=bare, T2=T2), 'T1: C1 lacks its "tested through" line')
-
-    def test_C5_a_reworded_line_is_a_fault(self):
-        reworded = T2.replace("with a second visit", "with two visits")
-        self.assertFault(faults(T1=T1, T2=reworded), "T2: C3's \"tested through\" line is not in the blueprint's words")
-
-    def test_C5_spacing_in_the_line_does_not_matter(self):
-        self.assertEqual(faults(T1=T1.replace("at the page", "at   the page"), T2=T2), [])
-
-    def test_C6_a_pick_line_in_no_ticket_is_a_fault(self):
-        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://example.com/mockup-b\n\n## Criteria")
+    def test_C7_a_pick_line_in_no_ticket_is_a_fault(self):
+        picked = BLUEPRINT.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-b\n")
         self.assertFault(faults(picked), "no ticket carries the blueprint's Pick line")
 
-    def test_C6_a_pick_line_in_a_ticket_passes(self):
-        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://example.com/mockup-b\n\n## Criteria")
-        t1 = T1.replace("## Criteria", "Pick: https://example.com/mockup-b\n\n## Criteria")
+    def test_C7_a_pick_line_in_a_ticket_passes(self):
+        picked = BLUEPRINT.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-b\n")
+        t1 = ticket(SLICE1.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-b\n"), "none")
         self.assertEqual(faults(picked, T1=t1, T2=T2), [])
 
-    def test_C6_a_different_pick_line_is_a_fault(self):
-        picked = BLUEPRINT.replace("## Criteria", "## Decisions\nPick: https://example.com/mockup-b\n\n## Criteria")
-        t1 = T1.replace("## Criteria", "Pick: https://example.com/mockup-a\n\n## Criteria")
+    def test_C7_a_different_pick_line_is_a_fault(self):
+        picked = BLUEPRINT.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-b\n")
+        t1 = ticket(SLICE1.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-a\n"), "none")
         self.assertFault(faults(picked, T1=t1, T2=T2), "no ticket carries the blueprint's Pick line")
 
-    def test_C6_no_pick_line_in_the_blueprint_asks_nothing_of_tickets(self):
-        self.assertEqual(faults(), [])
-
-    def test_C5_the_command_fails_a_draft_without_the_line(self):
-        code, out, _ = CommandLine().run_script(BLUEPRINT.replace("- C2: tested through the browser, at the page.\n", ""), {"T1": T1, "T2": T2})
+    def test_C5_the_command_fails_a_criterion_without_its_line(self):
+        bare = BLUEPRINT.replace("    - C2: tested through the browser, at the page.\n", "")
+        code, out, _ = CommandLine().run_script(bare, {"T1": T1, "T2": ticket("### T2" + bare.split("### T2")[1], "T1")})
         self.assertEqual(code, 1)
         self.assertIn('C2 has no "tested through" line', out)
 

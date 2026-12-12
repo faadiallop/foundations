@@ -16,6 +16,7 @@ Exit status is 1 when any check fails. See checks/README.md for the map.
 """
 import contextlib
 import datetime
+import importlib.util
 import io
 import json
 import os
@@ -27,31 +28,32 @@ import tempfile
 import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# -I leaves this folder off the import path. run.py, beside this file, is the one import;
-# it is the trusted copy of the checks, never a file from the tree being checked.
 sys.dont_write_bytecode = True
-sys.path.insert(0, HERE)
-import run  # noqa: E402
+
+
+def load_trusted_run():
+    spec = importlib.util.spec_from_file_location('run', os.path.join(HERE, 'run.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+run = load_trusted_run()
 
 MARKET = '.claude-plugin/marketplace.json'
 ENTRY = 'plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md'
 FIXTURES = 'checks/fixtures/'
 MACHINERY = ('checks/', '.github/')
 
-# --- reading the tree ------------------------------------------------------
+
+def is_git_dir_or_other_checkout(folder, name):
+    return name == '.git' or os.path.lexists(os.path.join(folder, name, '.git'))
+
 
 def load_tree(root):
-    """Every file under root as {path: text}, with the problems met while reading.
-
-    The owner approves a change by reading it, so a file that cannot be read as
-    text, or that stands in for another file, is a problem in itself."""
     tree, bad = {}, []
     for folder, dirs, files in os.walk(root):
-        # Git never tracks a path with a ".git" part, so a folder that holds one (another
-        # checkout, or a worktree) is no part of this repository. No other folder is skipped,
-        # whatever its name: a pull request's files are judged wherever they lie.
-        dirs[:] = sorted(d for d in dirs
-                         if d != '.git' and not os.path.lexists(os.path.join(folder, d, '.git')))
+        dirs[:] = sorted(d for d in dirs if not is_git_dir_or_other_checkout(folder, d))
         for name in sorted(dirs + files):
             full = os.path.join(folder, name)
             path = os.path.relpath(full, root).replace(os.sep, '/')
@@ -61,7 +63,6 @@ def load_tree(root):
                     dirs.remove(name)
             elif name in files:
                 try:
-                    # Read without translating line ends, so a lone carriage return stays to be seen.
                     with open(full, encoding='utf-8', newline='') as f:
                         tree[path] = f.read().replace('\r\n', '\n')
                 except UnicodeDecodeError:
@@ -88,15 +89,10 @@ ONE_LINE = re.compile(r'^[A-Za-z_][\w-]*:[ \t]+\S')
 QUOTED = re.compile(r'^"(?:[^"\\]|\\.)*"$')
 
 def front_block(text):
-    """The text between a file's opening "---" on line 1 and its closing "---", or None."""
     m = FRONT.match(text)
     return m.group(1) if m else None
 
 def front(text):
-    """A file's frontmatter as {field: value}, or None when it does not start on line 1.
-
-    Reads one-line fields only, which is all this repository uses. A value written
-    over several lines reads as empty or as its block sign, and the caller refuses it."""
     block = front_block(text)
     if block is None:
         return None
@@ -113,13 +109,11 @@ def plugin_folders(tree):
 SKILL_FILE = re.compile(r'^plugins/([^/]+)/skills/([^/]+)/SKILL\.md$')
 
 def skill_files(tree):
-    """{path of SKILL.md: (plugin, skill)}"""
     return {p: SKILL_FILE.match(p).groups() for p in sorted(tree) if SKILL_FILE.match(p)}
 
 def cells(line):
     return [c.strip() for c in line.strip().strip('|').split('|')]
 
-# --- content: manifests ----------------------------------------------------
 
 KEBAB = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 
@@ -134,7 +128,6 @@ def json_problems(tree):
     return bad
 
 def manifest_problems(tree):
-    """The marketplace lists every plugin folder, and each entry matches its plugin.json."""
     market = read_json(tree, MARKET)
     if not isinstance(market, dict) or not isinstance(market.get('plugins'), list):
         return [MARKET + ': missing, or without a "plugins" list']
@@ -169,12 +162,10 @@ def manifest_problems(tree):
             bad.append('plugins/%s: no entry in %s' % (folder, MARKET))
     return bad
 
-# --- content: skills -------------------------------------------------------
 
 SKILL_KEYS = {'name', 'description', 'when_to_use', 'license'}
 
 def skill_problems(tree):
-    """Each skill's frontmatter loads: it starts on line 1, names its folder, and fits the limits."""
     bad = []
     skills = skill_files(tree)
     for d in sorted(folders(tree)):
@@ -186,15 +177,12 @@ def skill_problems(tree):
         if fields is None:
             bad.append(path + ': frontmatter must start on line 1 and be closed by "---"')
             continue
-        # The two fields that matter are in double quotes, since an unquoted value may hold
-        # a sign that YAML reads as something else.
         bad += frontmatter_form_problems(path, text)
         keys = [l.split(':', 1)[0] for l in front_block(text).split('\n') if l.strip()]
         raw = dict(FIELD.findall(front_block(text)))
         if not QUOTED.match(raw.get('name', '')) or not QUOTED.match(raw.get('description', '')):
             bad.append(path + ': write name and description in double quotes, each on one line')
         for key in sorted(set(keys) - SKILL_KEYS):
-            # A skill's frontmatter can also grant tools or declare hooks; this check reads neither.
             bad.append('%s: the frontmatter field %r is not one this check reads' % (path, key))
         name = fields.get('name', '')
         if name != folder:
@@ -212,15 +200,21 @@ def skill_problems(tree):
     return bad
 
 def forbidden_problems(tree):
-    """Agents load a file of these names as instructions, wherever it lies."""
     return ['%s: a plugin may not hold a file of this name, in any letter case; agents load it as instructions'
             % p for p in sorted(tree)
             if p.startswith('plugins/') and p.rsplit('/', 1)[-1].lower() in ('agents.md', 'claude.md')]
 
+MINIATURE = FIXTURES + 'repo/'
+
+def miniature_problems(tree):
+    """The miniature repository the checks test themselves on stays JSON: a folder of real
+    files would be taken for the real thing by a tool that walks the repository."""
+    return ['%s: the miniature repository in %s is kept as JSON files only' % (p, MINIATURE)
+            for p in sorted(tree) if p.startswith(MINIATURE) and not p.endswith('.json')]
+
 SAYS_ONLY = re.compile(r"^echo '[^']*'$")
 
 def commands(node):
-    """Every "command" string anywhere inside a parsed hooks file."""
     if isinstance(node, dict):
         for key, value in node.items():
             if key == 'command' and isinstance(value, str):
@@ -232,7 +226,6 @@ def commands(node):
             yield from commands(item)
 
 def handlers(node):
-    """Every object with a "type" anywhere inside a parsed hooks object: the things a hook runs."""
     if isinstance(node, dict):
         if 'type' in node:
             yield node
@@ -243,9 +236,6 @@ def handlers(node):
             yield from handlers(item)
 
 def hook_problems(tree):
-    """A hook runs on every machine that loads the plugin, so a hook here may only say
-    a fixed sentence. And only the entry point's plugin hooks the start of a session:
-    each such hook is paid for in every session."""
     home = ENTRY.split('/')[1]
     bad = []
     for p in sorted(tree):
@@ -270,9 +260,6 @@ def hook_problems(tree):
                            % p)
     return bad
 
-# A plugin can run things by more ways than a hooks file: a manifest key that points at
-# other hooks, an MCP or LSP server, a folder of commands or agents. This check reads
-# none of those, so it refuses them. To add one, change this check first.
 PLUGIN_FILE = re.compile(r'^plugins/[^/]+/(\.claude-plugin/plugin\.json|hooks/hooks\.json|skills/[^/]+/.+'
                          r'|README\.md|LICENSE(\.md|\.txt)?)$')
 MANIFEST_KEYS = {'name', 'displayName', 'description', 'version', 'author', 'homepage', 'repository',
@@ -280,9 +267,6 @@ MANIFEST_KEYS = {'name', 'displayName', 'description', 'version', 'author', 'hom
 MARKET_KEYS = {'name', 'description', 'owner', 'plugins', 'renames'}
 
 def component_problems(tree):
-    """A plugin holds its manifest, its hooks file and its skills, and the manifests
-    hold only the keys this check knows, so nothing a plugin loads or runs goes unread.
-    No plugin's parts lie anywhere else, where a tool could load them and this check would not read them."""
     bad = ['%s: a plugin holds only .claude-plugin/plugin.json, hooks/hooks.json, skills/ and a README or LICENSE'
            % p for p in sorted(tree) if p.startswith('plugins/') and p.count('/') >= 2 and not PLUGIN_FILE.match(p)]
     bad += ['%s: a plugin manifest or hooks file outside plugins/<name>/, where this check does not read it' % p
@@ -306,9 +290,6 @@ def component_problems(tree):
 UNSAFE_NAME = re.compile(r'[<>:"|?*\\\x00-\x1f]|[. ]$|^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)', re.I)
 
 def path_problems(tree):
-    """Every path can be checked out on every system and read in a listing: no two differ
-    only in letter case (on Windows and macOS one would replace the other), none has a
-    name Windows refuses, and none holds a character that cannot be seen."""
     bad, seen = [], {}
     for p in sorted(set(tree) | folders(tree)):
         if p.casefold() in seen:
@@ -320,12 +301,10 @@ def path_problems(tree):
             bad.append(ascii(p) + ': a hidden or control character in the name')
     return bad
 
-# --- content: the tables that name the plugins and skills --------------------
 
 README_ROW = re.compile(r'^\[`([a-z0-9-]+)`\]\(plugins/([a-z0-9-]+)/?\)$')
 
 def readme_problems(tree):
-    """The README's table has a row for each plugin, and each row names the plugin's skills."""
     if 'README.md' not in tree:
         return ['README.md: missing']
     rows = {}
@@ -352,7 +331,6 @@ def readme_problems(tree):
     return bad
 
 def routing_problems(tree):
-    """The entry point's table sends each kind of work to a skill that exists, and misses none."""
     if ENTRY not in tree:
         return [ENTRY + ': the always-on entry point is missing']
     bad, routed = [], set()
@@ -377,9 +355,6 @@ def routing_problems(tree):
 NUMBERED = re.compile(r'^\d+\. \*\*')
 
 def rule_problems(tree):
-    """Each rule of the entry point has both its working form (a "#### name" heading) and
-    its full text, and the two number as many rules. Agents work from the short form,
-    so a rule on one side only is live at once. Whether the two agree in sense needs a reader."""
     if ENTRY not in tree:
         return []
     base = ENTRY.rsplit('/', 1)[0] + '/references/'
@@ -393,8 +368,6 @@ def rule_problems(tree):
             name = None
         elif name and NUMBERED.match(line):
             forms[name] += 1
-    # A rule's full text lies directly in references/; a folder there (the owner's works)
-    # holds other reading, not rules.
     texts = {p[len(base):-3] for p in tree
              if p.startswith(base) and p.endswith('.md') and '/' not in p[len(base):]}
     bad = ['%s:%d: the rule %r has a working form and no full text at references/%s.md' % (ENTRY, at[name], name, name)
@@ -411,11 +384,6 @@ def rule_problems(tree):
 REF_NAME = re.compile(r'^([a-z0-9-]+/)*[a-z0-9-]+\.md$')
 
 def unnamed_references(tree):
-    """Reference files their skill never names, as (problems, notes).
-
-    A file nothing points to is never read. Under the domain principles the scope
-    check makes a new file and its row arrive in two pull requests, so there it is
-    a note, not a failure."""
     bad, notes = [], []
     for path in skill_files(tree):
         home = path.rsplit('/', 1)[0]
@@ -434,7 +402,6 @@ def unnamed_references(tree):
                 bad.append('%s: its SKILL.md never names it (`%s`), so it is never read' % (p, rel))
     return bad, notes
 
-# --- content: pointers -----------------------------------------------------
 
 LINK = re.compile(r'\]\(([^)\s]+)\)')
 TICK = re.compile(r'`([^`\n]+)`')
@@ -442,13 +409,9 @@ PATHISH = re.compile(r'^[\w.@-]+(/[\w.@-]+)*/?$')
 POINTS_AT = ('.md', '.json', '.yml', '.yaml', '.py')
 
 def is_doc(path):
-    """Markdown that speaks for this repository. The domain principles reference files
-    speak of other projects, and fixtures and eval cases are test inputs."""
     return path.endswith('.md') and not run.ref_root(path) and not path.startswith((FIXTURES, 'evals/'))
 
 def own_urls(tree):
-    """A pattern for web links to this repository's own files on main, built from the
-    repository address in the plugin manifests; None when no manifest gives one."""
     homes = set()
     for p in tree:
         if re.match(r'^plugins/[^/]+/\.claude-plugin/plugin\.json$', p):
@@ -460,8 +423,6 @@ def own_urls(tree):
     return re.compile(r'(?:%s)/(?:blob|tree)/main/([\w.@/-]+)' % '|'.join(sorted(homes)))
 
 def pointer_problems(tree):
-    """A relative link, a path in backticks, or a web link to this repository's own
-    file on main, leads to something in the repository."""
     there = set(tree) | folders(tree)
     own = own_urls(tree)
     bad = []
@@ -471,7 +432,6 @@ def pointer_problems(tree):
         here = path.rsplit('/', 1)[0] if '/' in path else ''
         fenced = False
         for i, line in enumerate(tree[path].split('\n'), 1):
-            # Checked inside code blocks too: the README's block is pasted into other repositories.
             for target in (own.findall(line) if own else []):
                 if target.rstrip('/.') not in there:
                     bad.append('%s:%d: the web link to this repository\'s %s leads nowhere' % (path, i, target))
@@ -493,39 +453,27 @@ def pointer_problems(tree):
                         continue
                     goal = posixpath.normpath(word)
                     beside = posixpath.normpath(posixpath.join(here, word))
-                    # The fixtures hold a miniature of this repository, with the same names,
-                    # so a path there must not answer for a real one.
                     if beside in there or goal in there or any(
                             p.endswith('/' + goal) for p in there if not p.startswith(FIXTURES)):
                         continue
                     bad.append('%s:%d: the path `%s` leads to nothing in the repository' % (path, i, word))
     return bad
 
-# --- content: eval cases ---------------------------------------------------
 
 def frontmatter_form_problems(path, text):
-    """This reader takes one form of frontmatter only, so any other form fails and cannot pass unread:
-    each field once, on one line, as "key: value"."""
     lines = [l for l in front_block(text).split('\n') if l.strip()]
     keys = [l.split(':', 1)[0] for l in lines]
     if not all(ONE_LINE.match(l) for l in lines) or len(keys) != len(set(keys)):
         return [path + ': write each frontmatter field once, on one line, as "key: value"']
     return []
 
-# The eval command writes its results here when it is run by hand without --output-dir.
 EVAL_RESULTS = 'evals/results/'
-# The agent under test holds the owner's token. It may load skills, search the web, and read.
-# A bare Read is confined by the eval tool itself to the plugins the case names, and this check
-# lets a case load plugins from inside plugins/ only. A Read(pattern) is refused: the agent works
-# in a scratch folder of its own, so a pattern read nothing in a real run; every pattern is refused.
 EVAL_TOOLS = {'Skill', 'WebSearch', 'Read'}
 
 def eval_groups(tree):
-    """The folders under evals/ that hold cases: routing, and each plugin's own."""
     return {'routing'} | set(plugin_folders(tree))
 
 def eval_homes(tree):
-    """The folder of each eval case: evals/<case>/, or evals/routing/<case>/ or evals/<plugin>/<case>/."""
     groups, homes = eval_groups(tree), set()
     for p in tree:
         parts = p.split('/')
@@ -534,8 +482,6 @@ def eval_homes(tree):
         homes.add('/'.join(parts[:3]) if parts[1] in groups and len(parts) >= 4 else '/'.join(parts[:2]))
     return sorted(homes)
 
-# A skill line holding !`command` asks Claude Code to run that command when the skill
-# loads; in the eval job it would run beside the owner's token.
 SHELL_IN_SKILL = re.compile(r'!`')
 
 def skill_shell_problems(tree):
@@ -544,20 +490,14 @@ def skill_shell_problems(tree):
             for i, line in enumerate(tree[p].split('\n'), 1) if SHELL_IN_SKILL.search(line)]
 
 def routing_gate(tree):
-    # The set is the owner's own: it is asked for where Wright, the plugin that routes by it, is.
     return routing_set_problems(tree) if 'plugins/wright/.claude-plugin/plugin.json' in tree else []
 
 def eval_problems(tree):
-    """Each eval case can fail: it has a prompt, a grader, and graders that name real skills.
-    And each loads only this repository's plugins: the eval job runs the cases with the owner's
-    token, after this check has passed on the files of the pull request."""
-    # The eval command finds a case wherever it lies and runs it, at the owner's cost.
     bad = ['%s: an eval case must lie at evals/<name>/, evals/routing/<name>/ or evals/<plugin>/<name>/; the eval command would find this one and run it too' % p
            for p in sorted(tree)
            if p.rsplit('/', 1)[-1] == 'prompt.md' and not re.match(r'^evals/[^/]+/[^/]+$', p)
            and any(q.startswith(p[:-len('prompt.md')] + 'graders/') for q in tree)
            and p[:-len('/prompt.md')] not in eval_homes(tree)]
-    # case.yaml can name plugins and set-up scripts this check does not read; the cases here use prompt.md.
     bad += ['%s: write an eval case as prompt.md and graders/*.md; this check does not read case.yaml' % p
             for p in sorted(tree) if p.rsplit('/', 1)[-1] == 'case.yaml']
     known = {skill for _, skill in skill_files(tree).values()}
@@ -567,8 +507,6 @@ def eval_problems(tree):
             bad.append(home + '/prompt.md: missing, or its frontmatter does not start on line 1')
         else:
             bad += frontmatter_form_problems(home + '/prompt.md', tree[home + '/prompt.md'])
-            # The agent under test has the owner's token in its environment and follows the
-            # pull request's skills, so it gets the tools above and no other.
             tools = [x.strip().strip('"\'') for x in fields.get('allowed_tools', '').strip('[]').split(',')]
             for tool in tools:
                 if tool.startswith('Read('):
@@ -601,7 +539,6 @@ def eval_problems(tree):
             elif fields['type'] not in FREE_GRADERS:
                 bad.append('%s: a judged grader (type %s); eval cases are graded on the record of tool calls only' % (g, fields['type']))
             elif fields.get('tool') == 'Skill':
-                # A grader that expects a skill NOT to load passes for ever once the skill is renamed.
                 m = re.search(r'([a-z0-9][a-z0-9-]*)"$', fields.get('input_match', ''))
                 if not m:
                     bad.append(g + ': cannot tell which skill its input_match names; end the pattern with the name and a closing quote')
@@ -609,11 +546,7 @@ def eval_problems(tree):
                     bad.append('%s: names the skill %r, which is not in plugins/' % (g, m.group(1)))
     return bad
 
-# --- content: the routing set ---------------------------------------------------
 
-# A grader is judged when a model reads the reply (llm, baseline). The routing cases are graded
-# by the record of tool calls alone: which skills loaded, which files were read, and whether a
-# search was made.
 FREE_GRADERS = {'regex', 'tool_order', 'tool_used', 'file_exists'}
 
 REF = 'skills/domain-principles/references/'
@@ -622,10 +555,6 @@ ROUTING_ENTRY = 'skill:thought-and-word-rules'
 NOT_OTHERS = ['noskill:domain-principles', 'noskill:wright', 'noskill:auto-research-writer',
               'noread:skills/thought-and-word-rules/references/']
 
-# The blueprint's table: each case, filed by the plugin it belongs to (skill-level cases under
-# routing), so the reviewer can run the changed plugin's cases; each leaf name is unique.
-# For each case, and what it must pass on besides the entry point loading.
-# "skill:X" loaded, "read:P" read, "search" searched; "noskill", "noread", "nosearch": never.
 ROUTING_CASES = {
     'domain-principles/pick-1': ['read:' + REF + 'theology.md'],
     'domain-principles/pick-2': ['read:' + REF + 'engineering/devops-cicd.md', 'noskill:wright'],
@@ -647,7 +576,6 @@ ROUTING_CASES = {
 }
 
 def grader_asks(fields, want):
-    """Whether a tool_used grader asks what `want` (in the words of ROUTING_CASES) says."""
     if fields.get('type') != 'tool_used':
         return False
     kind, _, what = want.partition(':')
@@ -655,13 +583,11 @@ def grader_asks(fields, want):
     tool = {'skill': 'Skill', 'read': 'Read', 'search': 'WebSearch'}[kind[2:] if never else kind]
     if fields.get('tool') != tool:
         return False
-    # "never" is max 0; "loaded or read" has no max of 0 and no min of 0.
     if (fields.get('max') == '0') != never or (not never and fields.get('min') == '0'):
         return False
     return what in fields.get('input_match', '').replace('\\', '')
 
 def routing_set_problems(tree):
-    """The 16 routing cases exist as the blueprint's table says, each graded by free graders only."""
     homes = {p[len('evals/'):-len('/prompt.md')] for p in tree
              if re.match(r'^evals/[^/]+(/[^/]+)?/prompt\.md$', p)}
     bad = ['%s: not one of the 16 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
@@ -685,19 +611,15 @@ def routing_set_problems(tree):
         bad += ['%s: no grader for %s' % (name, w.replace(':', ' ')) for w in asked if w not in met]
     return bad
 
-# --- content: tests that read a skill's prose --------------------------------
 
 TEST_FILE = re.compile(r'(^|/)test_[^/]*\.py$')
 READS_PROSE = re.compile(r'SKILL\.md|CLAUDE\.md|README\.md|["\'/]references["\'/]|r?glob\(\s*["\'][^"\']*\.md')
 
 def prose_test_problems(tree):
-    """A test that reads a skill's prose cannot say what the prose means, and breaks when the
-    wording changes. The reviewer reads the prose; a test checks a script."""
     return ["%s:%d: a test that reads a skill's prose or the repo's instructions (SKILL.md, references, CLAUDE.md, README.md); test the script and leave the prose to the reviewer"
             % (p, i) for p in sorted(tree) if TEST_FILE.search(p)
             for i, line in enumerate(tree[p].split('\n'), 1) if READS_PROSE.search(line)]
 
-# --- scripts: the tests of check_tickets.py ------------------------------------
 
 TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_tickets\.py$')
 
@@ -705,8 +627,6 @@ GATE_DIR = '.github/scripts'
 GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_stop.py', 'test_wright_end.py')
 
 def script_problems(root, tree):
-    """Runs the tests of check_tickets.py and of the scripts of Wright's build workflow;
-    their output is the evidence when one fails. A missing test fails too."""
     tests = sorted(p for p in tree if TICKET_TEST.match(p))
     bad = [] if tests else ['no test_check_tickets.py under plugins/<name>/skills/<skill>/scripts/']
     runs = [(os.path.dirname(os.path.join(root, *p.split('/'))), os.path.basename(p), p) for p in tests]
@@ -724,22 +644,17 @@ def script_problems(root, tree):
             bad.append('%s: its tests fail\n%s' % (p, (run_.stdout + run_.stderr).rstrip()))
     return bad, len(tests)
 
-# --- content: the shape of a domain principles reference file ----------------
 
 DATE = re.compile(r'^Last refreshed: (\d{4})-(\d{2})-(\d{2})$')
 MAX_LINES = 150
 
 def shape_problems(tree):
-    """A reference file starts with its date, records what changed, ends with its
-    sources and stays short. An engineering file built on seats also has its cost
-    section; the files not yet rebuilt were written before that section was asked of them."""
     bad = []
     for p in sorted(tree):
         root = run.ref_root(p)
         if not root:
             continue
         if not REF_NAME.match(p[len(root) + 1:]):
-            # scan, seats and headings read "*.md" only, so no other file may lie where they look.
             bad.append(p + ': only Markdown files named in lowercase letters, digits and hyphens may lie here')
             continue
         lines = tree[p].split('\n')
@@ -751,28 +666,21 @@ def shape_problems(tree):
         heads = [l[3:].strip() for l in lines if l.startswith('## ')]
         if not any(h.startswith('Changed since last refresh') for h in heads):
             bad.append(p + ': no "Changed since last refresh" section')
-        # The scan stops reading for links at the first "Sources" heading, so there is one, and it is last.
         if not heads or not heads[-1].startswith('Sources') or sum(h.startswith('Sources') for h in heads) != 1:
             bad.append(p + ': must end with its "Sources" section, and have only one')
         if tree[p].count('\n') > MAX_LINES:
             bad.append('%s: %d lines, over %d' % (p, tree[p].count('\n'), MAX_LINES))
         seated = any(run.SEATS_LINE.match(l) for l in lines)
-        # Cost is a constraint on a change, so only the engineering files carry its section.
         engineering = p.startswith(run.REFS + '/engineering/')
         if seated and engineering and not any(h.startswith('Reducing cost without losing quality') for h in heads):
             bad.append(p + ': built on seats, and without its "Reducing cost without losing quality" section')
     return bad
 
-# --- hidden characters -----------------------------------------------------
 
 UNSEEN_KINDS = {'Cc', 'Cf', 'Co', 'Cs', 'Zl', 'Zp'}
 FILLERS = {0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180C, 0x180D, 0x180F, 0x3164, 0xFFA0}
 
 def unseen(ch):
-    """True for a character its reader cannot see: a control other than tab; a format or
-    private-use character (zero-width, direction marks); a line or paragraph separator;
-    a tag character or variation selector; or a filler that shows as nothing.
-    Unassigned characters are left out: which those are changes with the Python version."""
     if ' ' <= ch <= '~' or ch == '\t':
         return False
     cp = ord(ch)
@@ -780,8 +688,6 @@ def unseen(ch):
             or 0xE0000 <= cp <= 0xE007F or 0xE0100 <= cp <= 0xE01EF or cp in FILLERS)
 
 def hidden_problems(tree, machinery):
-    """No file holds a character its reader cannot see: the owner approves a change by
-    reading it. The fixtures hold such characters on purpose."""
     bad = []
     for p in sorted(tree):
         if p.startswith(FIXTURES) or p.startswith(MACHINERY) != machinery:
@@ -792,16 +698,12 @@ def hidden_problems(tree, machinery):
                 bad.append('%s:%d: hidden or control character (%s)' % (p, i, ', '.join(found)))
     return bad
 
-# --- machinery: the workflows ------------------------------------------------
 
 USES = re.compile(r'^\s*(?:-\s+)?uses:\s*([^\s#]+)')
 PINNED = re.compile(r'^[\w.-]+/[\w./-]+@[0-9a-f]{40}$')
 RUN = re.compile(r'''^\s*(?:-\s+)?(["']?)run\1\s*:(.*)$''')
 
 def workflow_problems(tree):
-    """Each workflow states its permissions, pins the actions it runs to a commit,
-    and passes values to its scripts through env, never by writing them into the script.
-    It reads the plain "uses:" and "run:" forms, line by line, to catch an honest slip."""
     bad = []
     for p in sorted(tree):
         if not re.match(r'^\.github/workflows/[^/]+\.ya?ml$', p):
@@ -809,11 +711,11 @@ def workflow_problems(tree):
         lines = tree[p].split('\n')
         if not any(l.startswith('permissions:') for l in lines):
             bad.append(p + ': no top-level "permissions:"; state the least the workflow needs')
-        script = None  # the column of a "run" key while its script goes on
+        script_column = None
         for i, line in enumerate(lines, 1):
-            if script is not None and line.strip() and len(line) - len(line.lstrip()) <= script:
-                script = None
-            if script is not None:
+            if script_column is not None and line.strip() and len(line) - len(line.lstrip()) <= script_column:
+                script_column = None
+            if script_column is not None:
                 if '${{' in line:
                     bad.append('%s:%d: an expression inside a run script; pass the value through env' % (p, i))
                 continue
@@ -824,32 +726,24 @@ def workflow_problems(tree):
                     bad.append('%s:%d: pin the action to a full commit SHA, with its version in a comment' % (p, i))
             m = RUN.match(line)
             if m:
-                # Whatever follows the colon, every deeper line below belongs to this key.
-                script = len(line) - len(line.lstrip(' -'))
+                script_column = len(line) - len(line.lstrip(' -'))
                 if '${{' in m.group(2):
                     bad.append('%s:%d: an expression inside a run script; pass the value through env' % (p, i))
     return bad
 
-# --- the two groups ----------------------------------------------------------
 
 def content_problems(tree):
-    """What agents load and the owner reads. checks.yml runs main's copy of this on a
-    pull request's files, so a pull request cannot change the measure it is judged by."""
     unnamed, notes = unnamed_references(tree)
     bad = (path_problems(tree) + json_problems(tree) + manifest_problems(tree) + skill_problems(tree)
-           + forbidden_problems(tree) + component_problems(tree) + hook_problems(tree)
+           + forbidden_problems(tree) + miniature_problems(tree) + component_problems(tree) + hook_problems(tree)
            + readme_problems(tree) + routing_problems(tree) + rule_problems(tree) + unnamed
            + pointer_problems(tree) + eval_problems(tree) + routing_gate(tree) + prose_test_problems(tree) + skill_shell_problems(tree) + shape_problems(tree)
            + hidden_problems(tree, machinery=False))
     return bad, notes
 
 def machinery_problems(tree):
-    """The checks and the workflows themselves. This runs from the pull request's own
-    copy only: GitHub runs or ignores a pull request's workflow files by its own rules,
-    and a branch cut before a change to them still carries the old ones."""
     return workflow_problems(tree) + hidden_problems(tree, machinery=True)
 
-# --- kept: what was published stays --------------------------------------------
 
 def names_in(paths):
     out = set()
@@ -863,12 +757,6 @@ def names_in(paths):
     return out
 
 def names_problems(old_paths, new_paths, renames=None):
-    """Plugin and skill names are permanent once published: a rename breaks installs.
-
-    The one way out is the marketplace's own "renames" map, which moves installs of a
-    former plugin name to its new one, or records with null that it was removed. A
-    plugin that is gone and named there, with a new name that exists, may go with its
-    skills. A skill has no such map."""
     new = names_in(new_paths)
     renames = renames if isinstance(renames, dict) else {}
     moved = {old for old, now in renames.items() if old not in new and (now is None or now in new)}
@@ -879,10 +767,6 @@ def seated(text):
     return any(run.SEATS_LINE.match(l) for l in text.split('\n'))
 
 def seats_kept_problems(old, new):
-    """A reference file built on seats stays so: without its "Seats:" line the seats
-    check would stop reading it. A seat the owner locked stays seated and locked: only
-    the owner changes it, approving a pull request this check fails on. old and new
-    are {path: text}."""
     bad = ['%s: built on seats before this change, and without its "Seats:" line after it' % p
            for p in sorted(old) if p in new and seated(old[p]) and not seated(new[p])]
     for p in sorted(old):
@@ -897,11 +781,9 @@ def git(repo, *args):
     return subprocess.run(('git', '-C', repo) + args, capture_output=True, encoding='utf-8', check=True).stdout
 
 def kept_changes(repo, base, head):
-    # Compared with where the branch left the base, so what the base gained since is not counted as gone.
     fork = git(repo, 'merge-base', base, head).strip()
     before = git(repo, 'ls-tree', '-r', '--name-only', fork).splitlines()
     after = git(repo, 'ls-tree', '-r', '--name-only', head).splitlines()
-    # The closing "--" tells git the argument is a revision, not a file to look for on disk.
     try:
         renames = json.loads(git(repo, 'show', '%s:%s' % (head, MARKET), '--')).get('renames')
     except (subprocess.CalledProcessError, ValueError, AttributeError):
@@ -913,7 +795,6 @@ def kept_changes(repo, base, head):
 
 
 def routing_tree(routing, brk=None):
-    """The eval files of the routing set in fixtures/routing.json, with one break applied."""
     brk = brk or {}
     cases = {k: dict(v, graders=['skill:thought-and-word-rules'] + v['graders']) for k, v in routing['cases'].items()}
     for name in brk.get('drop', []):
@@ -941,24 +822,20 @@ def routing_tree(routing, brk=None):
         tree['evals/%s/graders/%s.md' % (name, file)] = text
     return tree
 
-# --- selftest ----------------------------------------------------------------
 
-SELFTESTING = False  # the bare command run inside selftest must not run the fixtures again
+FIXTURES_RUNNING = False
 
 def selftest():
-    global SELFTESTING
-    SELFTESTING = True
+    global FIXTURES_RUNNING
+    FIXTURES_RUNNING = True
     try:
         return _selftest()
     finally:
-        SELFTESTING = False
+        FIXTURES_RUNNING = False
 
 def _selftest():
     fails = []
     fx = os.path.join(HERE, 'fixtures')
-    # The miniature repository is kept as one JSON file, each file a list of its lines, and
-    # never as a folder of real files: a tool that walks the repository would take those for
-    # the real thing, as the eval command once took its eval case and ran it.
     with open(os.path.join(fx, 'repo', 'good.json'), encoding='utf-8') as f:
         good = {path: '\n'.join(lines) + '\n' for path, lines in json.load(f).items()}
     found = content_problems(good)[0] + machinery_problems(good)
@@ -981,7 +858,6 @@ def _selftest():
         content, notes = content_problems(tree)
         machinery = machinery_problems(tree)
         want = c['expect']
-        # checks.yml runs "content" alone, so a problem must come from the group its case names.
         group = machinery if c.get('group') == 'machinery' else content
         if want is None and content + machinery:
             fails.append('repo %r: expected pass, got %s' % (c['name'], content + machinery))
@@ -999,14 +875,20 @@ def _selftest():
         got = 'fail' if seats_kept_problems(c['old'], c['new']) else 'pass'
         if got != c['expect']:
             fails.append('kept seats %r: expected %s, got %s' % (c['name'], c['expect'], got))
-    # Reading the tree: a file that is not text is refused, a lone carriage return is kept to
-    # be seen, no folder is skipped for its name, and a link is refused where the system can make one.
     with tempfile.TemporaryDirectory() as tmp:
         os.mkdir(os.path.join(tmp, 'node_modules'))
         for name, data in (('blob.md', b'\xff\xfe\x00'), ('plain.md', b'plain\r\nand\rmore\n'),
                            (os.path.join('node_modules', 'inner.md'), b'inner\n')):
             with open(os.path.join(tmp, name), 'wb') as f:
                 f.write(data)
+        os.mkdir(os.path.join(tmp, 'other'))
+        with open(os.path.join(tmp, 'other', '.git'), 'w') as f:
+            f.write('gitdir: elsewhere\n')
+        with open(os.path.join(tmp, 'other', 'foreign.md'), 'w') as f:
+            f.write('foreign\n')
+        os.mkdir(os.path.join(tmp, '.git'))
+        with open(os.path.join(tmp, '.git', 'config'), 'wb') as f:
+            f.write(b'\xff\xfe\x00')
         want = ['blob.md: not UTF-8 text']
         try:
             os.symlink(os.path.join(tmp, 'plain.md'), os.path.join(tmp, 'link.md'))
@@ -1016,8 +898,6 @@ def _selftest():
         tree, bad = load_tree(tmp)
         if bad != want or tree != {'node_modules/inner.md': 'inner\n', 'plain.md': 'plain\nand\rmore\n'}:
             fails.append('load_tree: expected %s and two files, got %s and %s' % (want, bad, tree))
-    # The workflows read only the exit status, so prove it: 0 for a good tree, 1 for a bad
-    # one or for a folder that is no repository, 2 for a flag the command does not take.
     with tempfile.TemporaryDirectory() as tmp:
         copy = os.path.join(tmp, 'good')
         for path, text in good.items():
@@ -1039,7 +919,6 @@ def _selftest():
         want = [status for _, status in trials] + [1, 1]
         if got != want:
             fails.append('main: expected exit statuses %s, got %s' % (want, got))
-    # The tests of check_tickets.py run with the checks: a failing one fails the command.
     with open(os.path.join(fx, 'scripts.json'), encoding='utf-8') as f:
         for c in json.load(f):
             with tempfile.TemporaryDirectory() as tmp:
@@ -1054,8 +933,6 @@ def _selftest():
             if status != c['status'] or c['says'] not in out.getvalue():
                 fails.append('scripts %r: expected status %d saying %r, got %d: %s'
                              % (c['name'], c['status'], c['says'], status, out.getvalue()[-300:]))
-    # C1: the bare command, the one run before every pull request, runs those tests too. A good
-    # repository with a passing ticket test passes it; with a failing one it fails and names the test.
     with open(os.path.join(fx, 'scripts.json'), encoding='utf-8') as f:
         script_cases = {c['name']: c for c in json.load(f)}
     for name, status, says in (('a script test that passes', 0, 'scripts ok'),
@@ -1072,9 +949,6 @@ def _selftest():
         if got != status or says not in out.getvalue():
             fails.append('bare command, %s: expected status %d saying %r, got %d: %s'
                          % (name, status, says, got, out.getvalue()[-300:]))
-    # C5, C6: the routing set. Sixteen cases, each graded only by free graders on the record of
-    # tool calls. The cases in fixtures/routing.json are the table of the blueprint, written out;
-    # each break must be named by the check.
     with open(os.path.join(fx, 'routing.json'), encoding='utf-8') as f:
         routing = json.load(f)
     if routing_set_problems(routing_tree(routing)):
@@ -1085,7 +959,6 @@ def _selftest():
             fails.append('routing %r: expected a problem saying %r, got %s' % (c['name'], c['expect'], got or 'pass'))
     return fails
 
-# --- main --------------------------------------------------------------------
 
 FLAGS = {'all': {'--root'}, 'content': {'--root'}, 'machinery': {'--root'}, 'scripts': {'--root'},
          'kept': {'--repo', '--base', '--head'}, 'selftest': set()}
@@ -1100,7 +973,6 @@ def main(argv):
     cmd = argv[0] if argv and not argv[0].startswith('--') else 'all'
     rest = argv[1:] if argv and not argv[0].startswith('--') else argv
     args = dict(zip(rest[0::2], rest[1::2]))
-    # A flag this command does not take is an error, never a silent default.
     if cmd not in FLAGS or len(rest) % 2 or set(args) - FLAGS[cmd] or (cmd == 'kept' and set(args) != FLAGS[cmd]):
         print(__doc__)
         return 2
@@ -1114,7 +986,7 @@ def main(argv):
         print('%s: not found under %s; is this the repository root?' % (MARKET, root))
         return 1
     failed = False
-    if cmd == 'all' and not SELFTESTING:
+    if cmd == 'all' and not FIXTURES_RUNNING:
         failed |= report('fixtures', run.selftest() + selftest())
     if cmd in ('all', 'content'):
         bad, notes = content_problems(tree)
