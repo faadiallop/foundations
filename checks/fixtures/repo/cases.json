@@ -1482,5 +1482,12 @@
    "plugins/domain-principles/skills/domain-principles/references/writing/essays.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# Essay domain principles\n\n## Rules\n- State the claim first. Reason: readers judge the rest by it. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
   },
   "expect": null
+ },
+ {
+  "name": "the routing set is asked for where the Wright plugin is, since that is where the owner runs it",
+  "set": {
+   "plugins/wright/.claude-plugin/plugin.json": "{\"name\": \"wright\", \"description\": \"x\"}\n"
+  },
+  "expect": "routing-note: not one of the 16 routing cases"
  }
 ]
