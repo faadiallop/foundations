@@ -6,7 +6,7 @@ Step 9 of `domain-principles` applies here. Show the owner three competing proto
 2. **What owes them.** An architecture decision with no precedent in the repo always does. A screen change owes them only when it gains an interaction or layout with no precedent; otherwise say that you show none, and why.
 3. **A new screen and a new architecture decision together.** Show three whole ways, each a screen working on its own architecture, differing only where the architecture changes what the screen can do. He picks once.
 4. **Make the three differ in a way that matters,** not in the need he stated: no version may break it.
-5. **Keep them.** Push the three to a branch `wright/prototypes-<N>`, where N is the blueprint's issue number if it is filed, otherwise the next free number. Wright's clean-up never removes it: the reviewer opens the pick from there.
+5. **Keep them.** Push the three to a branch `wright/prototypes-<N>`, where N is the blueprint's issue number if it is filed, otherwise the next free number. Wright's clean-up never removes it: the reviewer opens the pick from there. Cut that branch from the base and commit the three only there; when it is pushed, check out the base again, so that no work is cut from the prototypes branch and none of them reaches the base.
 6. **Show them.**
    - A screen's three go side by side on a private Design canvas where the session can make one, and as screenshots where it cannot. For a whole way, put its run output beside the screen.
    - An architecture decision's three are shown as what each did when run, and what picking it commits the build to: what else must be built or run because of it.
