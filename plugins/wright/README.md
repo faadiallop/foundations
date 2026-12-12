@@ -43,7 +43,7 @@ The script's tests lie beside it. `python3 -I checks/verify.py` runs them from t
 
 - **Builders side by side.** They run one after another.
 - **An identity for the builders.** They push as the owner's own account, so no branch rule can yet tell a builder from him. A GitHub App of their own is the remedy, and comes after the first run.
-- **A bench that sees other conversations.** A blueprint or ticket shown for the owner's word waits in the conversation that showed it. The bench reads GitHub: issues labelled `wright-bench`, and open pull requests.
+- **A bench that sees other conversations.** A blueprint or ticket shown for the owner's word waits in the conversation that showed it. The bench reads GitHub: issues and pull requests labelled `wright-bench`, and open pull requests.
 - **A lock on who starts it.** Its description tells agents to leave it to the owner, and nothing enforces that. The field that would enforce it is one the repo's checks do not read yet.
 - **A spending cap,** and with it a glossary, decision records, playbooks and retros, until a run shows the need.
 
