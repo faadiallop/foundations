@@ -1145,6 +1145,17 @@
   "group": "machinery"
  },
  {
+  "name": "an expression in env beside a run key is not in the script",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "      - run: echo done",
+    "      - run: echo done\n        env:\n          SHA: ${{ github.sha }}"
+   ]
+  },
+  "expect": null,
+  "group": "machinery"
+ },
+ {
   "name": "an expression under a block sign with a comment",
   "replace": {
    ".github/workflows/validate.yml": [
@@ -1476,6 +1487,13 @@
   "name": "another JSON file in the miniature repository's folder",
   "set": {
    "checks/fixtures/repo/more.json": "{}\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "a file built on seats outside engineering needs no cost section, since cost is a constraint on a change",
+  "set": {
+   "plugins/domain-principles/skills/domain-principles/references/writing/essays.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# Essay domain principles\n\n## Rules\n- State the claim first. Reason: readers judge the rest by it. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
   },
   "expect": null
  }

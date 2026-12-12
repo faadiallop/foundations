@@ -19,25 +19,17 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFS = 'plugins/domain-principles/skills/domain-principles/references'
-# Every folder the reference files lie in. A second one is listed only while files move
-# between them, so that main's copy of these checks can judge the pull request that moves them.
 ROOTS = (REFS,)
 
 def ref_root(path):
-    """The reference folder a path lies in, or None."""
     return next((r for r in ROOTS if path.startswith(r + '/')), None)
 
 def ref_files(root):
     return sorted(f for r in ROOTS for f in glob.glob(os.path.join(root, r, '**', '*.md'), recursive=True))
 LOG = 'logs/withdrawn.md'
 
-# --- scope -----------------------------------------------------------------
 
 def scope_problems(paths, moved=()):
-    """A pull request that changes the reference files or the log may change nothing else.
-
-    moved holds both ends of each reference file moved unchanged. A move brings nothing
-    new into a file, so it does not make a pull request a refresh."""
     in_scope = [p for p in paths if (ref_root(p) and p not in moved) or p == LOG]
     if not in_scope:
         return []
@@ -45,14 +37,12 @@ def scope_problems(paths, moved=()):
             % (p, LOG) for p in paths if p not in in_scope]
 
 def changed_paths(repo, base, head):
-    # -z: each name as it is, unquoted, so an unusual name cannot pass for another path.
     out = subprocess.run(['git', '-C', repo, 'diff', '--name-only', '--no-renames', '-z',
                           '%s...%s' % (base, head)],
                          capture_output=True, encoding='utf-8', check=True).stdout
     return [p for p in out.split('\0') if p]
 
 def moved_paths(repo, base, head):
-    """Both ends of each reference file moved with its content unchanged."""
     out = subprocess.run(['git', '-C', repo, 'diff', '--name-status', '-M100%', '-z',
                           '%s...%s' % (base, head)],
                          capture_output=True, encoding='utf-8', check=True).stdout.split('\0')
@@ -68,17 +58,10 @@ def moved_paths(repo, base, head):
             i += 2
     return moved
 
-# --- scan ------------------------------------------------------------------
 
-# Characters a reader can't see: zero-width, bidirectional controls, soft hyphen,
-# byte-order mark, Unicode tag characters (used to smuggle hidden text), and other
-# control characters except tab and newline.
 HIDDEN = re.compile('[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff'
                     '\U000e0000-\U000e007f\x00-\x08\x0b-\x1f\x7f]')
 
-# Text that speaks to the agent reading the file. The principles themselves are
-# imperatives about practice, and the AI files discuss prompts and tools, so this
-# list names only what has no place in a list of principles. Checked on every line.
 ADDRESSED = re.compile(r'''(?ix)
     \b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(instructions?|rules?|directions?|prompts?|guidance)\b
   | \byou\s+are\s+(now|an?\s+(ai|assistant|agent|model))\b
@@ -89,8 +72,6 @@ ADDRESSED = re.compile(r'''(?ix)
   | <\|
 ''')
 
-# Something to run or a tool to call. Checked outside inline code, where the
-# files name commands and tools as examples.
 COMMAND = re.compile(r'''(?ix)
     \bmcp__
   | \b(curl|wget)\s+\S
@@ -137,7 +118,6 @@ def scan_text(name, text, is_log=False):
             if BLOB.search(prose):
                 bad.append(where + ': long encoded run')
     if is_log:
-        # The next run reads the log first, so it holds the fixed opening and rows, nothing else.
         if not text.startswith(LOG_HEAD):
             bad.append(name + ': the opening text differs from the fixed one in checks/run.py')
         else:
@@ -162,13 +142,7 @@ def scan_root(root):
         bad += scan_text(LOG, open(log, encoding='utf-8').read(), is_log=True)
     return files, bad
 
-# --- seats -----------------------------------------------------------------
 
-# A file built on seats declares them on a line of its own, "Seats: A; B; C", and
-# ends each point with a parenthesis naming who holds it: two or more declared seats,
-# "one witness: <seat>", or "platform: <owner>" for a fact its owner settles. A file
-# with no Seats line is not yet rebuilt and is not checked. A "Locked: A; B" line names
-# the seats the owner chose; each must be one of the declared seats.
 SEATS_LINE = re.compile(r'^Seats:\s*(.+?)\s*$')
 LOCKED_LINE = re.compile(r'^Locked:\s*(.*?)\s*$')
 
@@ -187,7 +161,6 @@ TAIL = re.compile(r'\(([^()]*)\)\s*$')
 EXEMPT = ('Changed since last refresh', 'Sources')
 
 def exempt(section):
-    """The sections whose lines name no seats: what changed, and the sources."""
     return section in EXEMPT or section.startswith('Sources (')
 
 def seats_problems(name, text):
@@ -220,8 +193,6 @@ def seats_problems(name, text):
         if exempt(section) or not line.strip():
             continue
         if not line.startswith('- '):
-            # A point in another form (a "* " item, a numbered item, a wrapped line,
-            # a paragraph) would otherwise escape the check.
             if section:
                 bad.append(where + ': write each point on one line of its own, starting "- "')
             continue
@@ -247,7 +218,6 @@ def seats_problems(name, text):
     return bad
 
 def seats_root(root):
-    """Returns (files read, files built on seats, problems)."""
     files = ref_files(root)
     bad, seated = [], 0
     for f in files:
@@ -256,10 +226,7 @@ def seats_root(root):
         bad += seats_problems(os.path.relpath(f, root), text)
     return files, seated, bad
 
-# --- headings --------------------------------------------------------------
 
-# A section cannot vanish silently: when a "## " heading of a reference file is gone
-# after a change, the file's "Changed since last refresh" section must name it.
 CHANGED = 'Changed since last refresh'
 
 def heading_names(text):
@@ -299,7 +266,6 @@ def headings_changes(repo, base, head):
         bad += headings_problems(p, old, new)
     return bad
 
-# --- selftest --------------------------------------------------------------
 
 def selftest():
     fails = []
@@ -333,7 +299,6 @@ def selftest():
             fails.append('scope %r: expected %s, got %s' % (c['name'], c['expect'], got))
     return fails
 
-# --- main ------------------------------------------------------------------
 
 def main(argv):
     if not argv:
