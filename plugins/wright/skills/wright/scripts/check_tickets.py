@@ -1,36 +1,9 @@
-"""Checks a blueprint's ticket drafts before any of them is filed.
-
-  python3 -I check_tickets.py BLUEPRINT.md T1.md [T2.md ...]
-
-Prints each fault and exits 1, or prints "ok" with the counts and exits 0.
-A file that cannot be read, or a call without both kinds of file, exits 2.
-Reads the files named and nothing else.
-
-What it holds the drafts to, in the slice form:
-
-  - the blueprint is "## What and why", then slices, each "### T1: title",
-    with a line "Blocked by: ...", an optional "Pick: <link>" line, and
-    its decisions, each as "- **D1.** the decision. Reason: one line.", or
-    "- **No decision.**", with the criteria beneath, each as "- **C1.** text",
-    and under each criterion its line "- C1: tested through <what>";
-  - the blueprint has no "## Decisions", "## Criteria" or "## Where each
-    criterion is tested" section: those live in the slices;
-  - criteria run C1, C2 and so on with none missing, each in exactly one
-    slice, each with its "tested through" line; each decision has a criterion
-    beneath it, and one decision number never has different words in two slices;
-  - every slice has a criterion, and a ticket draft T1.md carries slice T1
-    whole, word for word, so a ticket whose slice differs covers nothing,
-    since the builder reads only the ticket and the owner approved only the
-    blueprint;
-  - where a slice has a "Pick: <link>" line, some ticket has that same line;
-  - a ticket says what to build and what blocks it, names only tickets that
-    are among the drafts (or an issue in another repo, as owner/repo#N), and waits on itself neither directly nor in a ring.
-"""
-
+#!/usr/bin/env python3
 import re
 import sys
 from pathlib import Path
 
+USAGE = "python3 -I check_tickets.py BLUEPRINT.md T1.md [T2.md ...]"
 HEADING = re.compile(r"^(#{2,3})\s+(.+?)\s*$")
 SLICE_HEADING = re.compile(r"^###\s+(T[1-9]\d*):\s*\S")
 DECISION = re.compile(r"^\s*[-*]\s+\*\*(D[1-9]\d*)\.\*\*\s+(\S.*?)\s*$")
@@ -38,7 +11,7 @@ NO_DECISION = re.compile(r"^\s*[-*]\s+\*\*No decision\.\*\*\s*$", re.I)
 CRITERION = re.compile(r"^\s*[-*]\s+\*\*(C[1-9]\d*)\.\*\*\s+(\S.*?)\s*$")
 TICKET_NAME = re.compile(r"^T[1-9]\d*$")
 TICKET_REF = re.compile(r"\bT[1-9]\d*\b")
-OTHER_REPO = re.compile(r"(?<![\w./-])[\w.-]+/[\w.-]+#[1-9]\d*\b")  # owner/repo#N, an issue in another repo
+OTHER_REPO = re.compile(r"(?<![\w./-])[\w.-]+/[\w.-]+#[1-9]\d*\b")
 TESTED = re.compile(r"^\s*[-*]\s+(C[1-9]\d*):\s+(tested through\s+\S.*?)\s*$")
 PICK = re.compile(r"^\s*(Pick:\s+\S.*?)\s*$")
 NONE = re.compile(r"\bnone\b", re.I)
@@ -50,7 +23,6 @@ def words(text):
 
 
 def section(text, title):
-    """The lines under the "## title" heading, up to the next "##" or "###" heading, or None."""
     lines, inside = [], False
     for line in text.split("\n"):
         heading = HEADING.match(line)
@@ -64,7 +36,6 @@ def section(text, title):
 
 
 def slices(text):
-    """{slice name: its lines, from its "### T1: title" heading to the next heading}."""
     found, current = {}, None
     for line in text.split("\n"):
         match = SLICE_HEADING.match(line)
@@ -79,15 +50,14 @@ def slices(text):
 
 
 def read_slice(name, text):
-    """(decisions {id: text}, criteria {id: text}, faults) of one slice."""
     decisions, wanted, tested, faults = {}, {}, {}, []
-    bare, current = [], None  # decisions with no criterion yet; where a criterion goes
+    without_criterion, current = [], None
     for line in text.split("\n")[1:]:
         decision, nothing = DECISION.match(line), NO_DECISION.match(line)
         if decision:
             decisions[decision.group(1)] = words(decision.group(2))
             current = decision.group(1)
-            bare.append(current)
+            without_criterion.append(current)
         elif nothing:
             current = "none"
         elif CRITERION.match(line):
@@ -97,12 +67,12 @@ def read_slice(name, text):
             if match.group(1) in wanted:
                 faults.append("%s: %s is given twice" % (name, match.group(1)))
             wanted[match.group(1)] = words(match.group(2))
-            if current in bare:
-                bare.remove(current)
+            if current in without_criterion:
+                without_criterion.remove(current)
         elif TESTED.match(line):
             match = TESTED.match(line)
             tested[match.group(1)] = words(match.group(2))
-    faults += ["%s: %s has no criterion" % (name, d) for d in bare]
+    faults += ["%s: %s has no criterion" % (name, d) for d in without_criterion]
     faults += ['%s: %s has no "tested through" line; write "- %s: tested through <what>"' % (name, c, c)
                for c in sorted(set(wanted) - set(tested), key=lambda c: int(c[1:]))]
     faults += ["%s: a \"tested through\" line for %s, which this slice does not give" % (name, c)
@@ -113,12 +83,10 @@ def read_slice(name, text):
 
 
 def pick_lines(text):
-    """The "Pick: <link>" lines of a file, spacing evened."""
     return {words(m.group(1)) for m in map(PICK.match, text.split("\n")) if m}
 
 
 def blueprint_faults(blueprint):
-    """(criteria ids of the blueprint, faults) from its slices."""
     faults = []
     if not " ".join(section(blueprint, "What and why") or []).strip():
         faults.append('blueprint: no "## What and why" section')
@@ -150,7 +118,6 @@ def blueprint_faults(blueprint):
 
 
 def blockers(text, where):
-    """(names of the tickets this one waits on, faults) from its "## Blocked by" section."""
     lines = section(text, "Blocked by")
     body = " ".join(lines or []).strip()
     if not body:
@@ -165,7 +132,6 @@ def blockers(text, where):
 
 
 def ring(waits):
-    """The tickets of one ring of waiting, in order, or None when there is no ring."""
     done = set()
     for start in sorted(waits):
         path = []
@@ -189,7 +155,6 @@ def ring(waits):
 
 
 def check(blueprint, tickets):
-    """Faults in the drafts, as lines of text. blueprint is its text; tickets is {name: text}."""
     owner, faults = blueprint_faults(blueprint)
     parts = slices(blueprint)
     picks = set()
@@ -229,7 +194,7 @@ def check(blueprint, tickets):
 
 def main(argv):
     if len(argv) < 3:
-        print(__doc__.strip().split("\n\n")[1].strip(), file=sys.stderr)
+        print(USAGE, file=sys.stderr)
         return 2
     try:
         blueprint = Path(argv[1]).read_text(encoding="utf-8")

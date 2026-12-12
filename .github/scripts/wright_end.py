@@ -1,28 +1,4 @@
 #!/usr/bin/env python3
-"""The end step of Wright's queue workflow. A plain script: no agent, no model call.
-
-  python3 -I wright_end.py
-
-Runs when the agent's step has ended, whatever its result. Reads the owner from OWNER,
-the repository from REPO, the time the run began from SINCE (UTC, ISO 8601), and the
-owner's start token from WRIGHT_START_TOKEN (empty when the secret is missing). Reads
-the repository through `gh api`, and does two things:
-
-  - starts the workflow again in this repository when more work is ready;
-  - for each issue closed since SINCE that carries a comment "Waited on by: owner/repo#N",
-    starts the repository named: a workflow dispatch of its wright.yml on its default branch,
-    with the issue that closed (owner/repo#N) as the input "closed".
-
-Both starts are workflow dispatches (the same-repo restart carries no input), sent with the
-start token, which holds one permission, Actions: read and write, so that the gate sees the
-owner's hand. The default branch of the target is read from the API; a failure to read it is
-a refused start. Without
-the token no start is sent: each issue with a waiting repo says so, and the blueprint with
-more work says its next build was not started, naming the owner. A start GitHub refuses
-is tried three times; if it still fails, the step says so on the blueprint's issue and
-names the owner. The step always passes.
-"""
-
 import json
 import os
 import re
@@ -35,11 +11,10 @@ import wright_gate as G  # noqa: E402
 
 WAITED = re.compile(r"^Waited on by:\s*([\w.-]+/[\w.-]+)#(\d+)\s*$", re.M)
 ATTEMPTS = 3
-PAUSE = 5  # seconds between attempts
+PAUSE_SECONDS = 5
 
 
 def waiters(comments):
-    """The issues, as owner/repo#N, that "Waited on by:" lines in the comments name."""
     return ["%s#%s" % m for text in comments for m in WAITED.findall(text or "")]
 
 
@@ -48,7 +23,6 @@ def log(line):
 
 
 def start(target, closed, send, sleep, say=log):
-    """Sends a start, trying up to three times. True when GitHub accepted it. say gets one line."""
     what = "the closed issue %s" % closed if closed else "no closed issue"
     reason = ""
     for attempt in range(ATTEMPTS):
@@ -56,18 +30,15 @@ def start(target, closed, send, sleep, say=log):
             send(target, closed)
             say("end: sent a start to %s, carrying %s" % (target, what))
             return True
-        except Exception as e:  # GitHub refused it: try again
+        except Exception as e:
             reason = " ".join((getattr(e, "stderr", None) or str(e)).split())
             if attempt + 1 < ATTEMPTS:
-                sleep(PAUSE)
+                sleep(PAUSE_SECONDS)
     say("end: GitHub refused the start to %s, carrying %s: %s" % (target, what, reason))
     return False
 
 
 def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.sleep, say=log):
-    """Ends a run. closed is [{number, blueprint, waiters}] for the issues the run closed;
-    ready is the number of a blueprint with more work, or None. send(target, closed)
-    starts a repo (closed is owner/repo#N for a start signal, None for a restart) and raises when GitHub refuses; comment(number, body) writes on an issue; say(line) writes to the log."""
     attempted = False
     notify = "@%s: " % owner
     for issue in closed:
@@ -106,9 +77,6 @@ def gh(*args, token=None):
 
 
 def dispatch(target, closed, call):
-    """Starts wright.yml in target, on the default branch read from the API. closed, when
-    given, is the input of the dispatch. call(*args) runs `gh api` with the start token and
-    raises when it fails, so a branch that cannot be read is a refused start."""
     branch = json.loads(call("repos/%s" % target))["default_branch"]
     args = ["-X", "POST", "repos/%s/actions/workflows/wright.yml/dispatches" % target, "-f", "ref=" + branch]
     if closed:
@@ -131,7 +99,7 @@ def main():
                        "waiters": found})
     remote = {k.lower(): v for k, v in G.read_other_repos(issues).items()}
     work = G.ready_work(issues, pulls, lambda ref: remote.get(ref) == "closed", G.read_blueprints(issues))
-    ready = work["number"] if work else None  # the issue here to write on
+    ready = work["number"] if work else None
 
     def send(target, closed):
         dispatch(target, closed, lambda *args: gh(*args, token=token))
