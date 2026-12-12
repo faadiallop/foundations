@@ -3,12 +3,12 @@
   {
    "name": "nothing gone, one plugin added",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "new": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md",
     "plugins/reading/.claude-plugin/plugin.json",
     "plugins/reading/skills/reading/SKILL.md"
    ],
@@ -17,81 +17,81 @@
   {
    "name": "a skill renamed",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "new": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing-well/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample-well/SKILL.md"
    ],
    "expect": "fail"
   },
   {
    "name": "a plugin renamed with its skill",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "new": [
     "plugins/prose/.claude-plugin/plugin.json",
-    "plugins/prose/skills/writing/SKILL.md"
+    "plugins/prose/skills/sample/SKILL.md"
    ],
    "expect": "fail"
   },
   {
    "name": "a plugin removed",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md",
     "plugins/reading/.claude-plugin/plugin.json"
    ],
    "new": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "expect": "fail"
   },
   {
    "name": "a plugin renamed, with its old and new names in the marketplace renames map",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "new": [
     "plugins/prose/.claude-plugin/plugin.json",
-    "plugins/prose/skills/writing/SKILL.md"
+    "plugins/prose/skills/sample/SKILL.md"
    ],
    "renames": {
-    "writing": "prose"
+    "sample": "prose"
    },
    "expect": "pass"
   },
   {
    "name": "a plugin renamed, with a new name in the map that is mistyped",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "new": [
     "plugins/prose/.claude-plugin/plugin.json",
-    "plugins/prose/skills/writing/SKILL.md"
+    "plugins/prose/skills/sample/SKILL.md"
    ],
    "renames": {
-    "writing": "proes"
+    "sample": "proes"
    },
    "expect": "fail"
   },
   {
    "name": "a plugin removed, and recorded as removed in the map",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md",
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md",
     "plugins/reading/.claude-plugin/plugin.json",
     "plugins/reading/skills/reading/SKILL.md"
    ],
    "new": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "renames": {
     "reading": null
@@ -101,29 +101,29 @@
   {
    "name": "a skill gone from a plugin that stays, though the map names that plugin",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md",
-    "plugins/writing/skills/editing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md",
+    "plugins/sample/skills/editing/SKILL.md"
    ],
    "new": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "renames": {
-    "writing": "writing"
+    "sample": "sample"
    },
    "expect": "fail"
   },
   {
    "name": "a skill gone from a plugin that stays, with the skill itself in the map",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md",
-    "plugins/writing/skills/editing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md",
+    "plugins/sample/skills/editing/SKILL.md"
    ],
    "new": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "renames": {
     "editing": null
@@ -133,44 +133,44 @@
   {
    "name": "a skill gone from a plugin that stays, while the renames map names another plugin",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md",
-    "plugins/writing/skills/editing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md",
+    "plugins/sample/skills/editing/SKILL.md"
    ],
    "new": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "renames": {
-    "reading": "writing"
+    "reading": "sample"
    },
    "expect": "fail"
   },
   {
    "name": "a renames map that is not a map",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "new": [
     "plugins/prose/.claude-plugin/plugin.json",
-    "plugins/prose/skills/writing/SKILL.md"
+    "plugins/prose/skills/sample/SKILL.md"
    ],
    "renames": [
-    "writing"
+    "sample"
    ],
    "expect": "fail"
   },
   {
    "name": "a reference file removed, every name kept",
    "old": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md",
-    "plugins/writing/skills/writing/references/teachers.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md",
+    "plugins/sample/skills/sample/references/teachers.md"
    ],
    "new": [
-    "plugins/writing/.claude-plugin/plugin.json",
-    "plugins/writing/skills/writing/SKILL.md"
+    "plugins/sample/.claude-plugin/plugin.json",
+    "plugins/sample/skills/sample/SKILL.md"
    ],
    "expect": "pass"
   }

@@ -1,10 +1,15 @@
 {
   "name": "foundations",
-  "description": "Standing rules for all work: rules for thought and word, principles by domain held by named seats, and a way of writing.",
+  "description": "Standing rules for all work: rules for thought and word, and principles by domain held by named seats.",
   "owner": {
     "name": "Faa Diallo"
   },
   "plugins": [
+    {
+      "name": "auto-research-writer",
+      "source": "./plugins/auto-research-writer",
+      "description": "Writes research papers without supervision for the owner's research library: one paper per scheduled run, each its own pull request, building on his starting papers as given, seeking new ground, every claim agreeing with Scripture, following the directions he sets (every paper, while one is his focus), and a stop while a batch's worth await his review."
+    },
     {
       "name": "domain-principles",
       "source": "./plugins/domain-principles",
@@ -16,12 +21,13 @@
       "description": "Standing rules for thought and word, founded on Scripture: presupposition, witness, plainness, economy and chiasm, with an index that gives each in working form."
     },
     {
-      "name": "writing",
-      "source": "./plugins/writing",
-      "description": "For every piece of writing, long or short, fiction or not: work out the ideas with the user in dialogue, then draft the whole and edit it together; write a short piece straight through."
+      "name": "wright",
+      "source": "./plugins/wright",
+      "description": "The owner's workbench: one skill that takes a task from design, through a blueprint and its tickets, to one reviewed pull request, and lists what waits on the owner's answer. Only the owner starts it."
     }
   ],
   "renames": {
-    "design-principles": "domain-principles"
+    "design-principles": "domain-principles",
+    "writing": null
   }
 }

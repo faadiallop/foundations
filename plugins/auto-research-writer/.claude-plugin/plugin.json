@@ -1,0 +1,15 @@
+{
+  "name": "auto-research-writer",
+  "description": "Writes research papers without supervision for the owner's research library: one paper per scheduled run, each its own pull request, building on his starting papers as given, seeking new ground, every claim agreeing with Scripture, following the directions he sets (every paper, while one is his focus), and a stop while a batch's worth await his review.",
+  "author": {
+    "name": "Faa Diallo"
+  },
+  "homepage": "https://github.com/faadiallop/foundations",
+  "repository": "https://github.com/faadiallop/foundations",
+  "keywords": [
+    "research",
+    "papers",
+    "scheduled",
+    "scripture"
+  ]
+}

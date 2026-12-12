@@ -2,16 +2,16 @@
  {
   "name": "a manifest is not valid JSON",
   "set": {
-   "plugins/writing/.claude-plugin/plugin.json": "{ \"name\": "
+   "plugins/sample/.claude-plugin/plugin.json": "{ \"name\": "
   },
   "expect": "not valid JSON"
  },
  {
   "name": "plugin.json and the marketplace disagree on the name",
   "replace": {
-   "plugins/writing/.claude-plugin/plugin.json": [
-    "\"name\": \"writing\"",
-    "\"name\": \"writing-x\""
+   "plugins/sample/.claude-plugin/plugin.json": [
+    "\"name\": \"sample\"",
+    "\"name\": \"sample-x\""
    ]
   },
   "expect": "does not match its marketplace entry"
@@ -26,7 +26,7 @@
  {
   "name": "the marketplace lists a plugin that has no plugin.json",
   "set": {
-   "plugins/writing/.claude-plugin/plugin.json": null
+   "plugins/sample/.claude-plugin/plugin.json": null
   },
   "expect": "missing, though"
  },
@@ -34,11 +34,11 @@
   "name": "a marketplace source that is not the folder named after the plugin",
   "replace": {
    ".claude-plugin/marketplace.json": [
-    "\"./plugins/writing\"",
+    "\"./plugins/sample\"",
     "\"./plugins/elsewhere\""
    ]
   },
-  "expect": "the source of 'writing' must be"
+  "expect": "the source of 'sample' must be"
  },
  {
   "name": "a marketplace entry with no description",
@@ -48,14 +48,14 @@
     "\"description\": \"\""
    ]
   },
-  "expect": "the plugin 'writing' has no description"
+  "expect": "the plugin 'sample' has no description"
  },
  {
   "name": "a plugin name with a capital letter",
   "replace": {
    ".claude-plugin/marketplace.json": [
-    "\"name\": \"writing\"",
-    "\"name\": \"Writing\""
+    "\"name\": \"sample\"",
+    "\"name\": \"Sample\""
    ]
   },
   "expect": "no name in lowercase letters"
@@ -64,8 +64,8 @@
   "name": "a plugin listed twice",
   "replace": {
    ".claude-plugin/marketplace.json": [
-    "{ \"name\": \"writing\",",
-    "{ \"name\": \"writing\", \"source\": \"./plugins/writing\", \"description\": \"Again.\" },\n    { \"name\": \"writing\","
+    "{ \"name\": \"sample\",",
+    "{ \"name\": \"sample\", \"source\": \"./plugins/sample\", \"description\": \"Again.\" },\n    { \"name\": \"sample\","
    ]
   },
   "expect": "is listed twice"
@@ -73,7 +73,7 @@
  {
   "name": "a plugin.json with no description",
   "replace": {
-   "plugins/writing/.claude-plugin/plugin.json": [
+   "plugins/sample/.claude-plugin/plugin.json": [
     "\"description\": \"A way of writing.\"",
     "\"description\": \"\""
    ]
@@ -83,8 +83,8 @@
  {
   "name": "a skill named otherwise than its folder",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
-    "name: \"writing\"",
+   "plugins/sample/skills/sample/SKILL.md": [
+    "name: \"sample\"",
     "name: \"writer\""
    ]
   },
@@ -93,9 +93,9 @@
  {
   "name": "frontmatter that does not start on line 1",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
-    "---\nname: \"writing\"",
-    "\n---\nname: \"writing\""
+   "plugins/sample/skills/sample/SKILL.md": [
+    "---\nname: \"sample\"",
+    "\n---\nname: \"sample\""
    ]
   },
   "expect": "frontmatter must start on line 1"
@@ -103,7 +103,7 @@
  {
   "name": "a description of 1,025 characters",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "Governs every piece of writing in the miniature repository.",
     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
    ]
@@ -113,7 +113,7 @@
  {
   "name": "a description of exactly 1,024 characters",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "Governs every piece of writing in the miniature repository.",
     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
    ]
@@ -123,7 +123,7 @@
  {
   "name": "a description written as a block over several lines",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "description: \"Governs every piece of writing in the miniature repository.\"",
     "description: >\n  Governs every piece of writing."
    ]
@@ -133,7 +133,7 @@
  {
   "name": "a description without quotes that holds a colon, which YAML would misread",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "description: \"Governs every piece of writing in the miniature repository.\"",
     "description: Governs every piece of writing: an essay or a letter."
    ]
@@ -143,7 +143,7 @@
  {
   "name": "a skill with no description line",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "description: \"Governs every piece of writing in the miniature repository.\"\n",
     ""
    ]
@@ -153,9 +153,9 @@
  {
   "name": "a frontmatter field that grants a tool, which this check does not read",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
-    "name: \"writing\"\n",
-    "name: \"writing\"\nallowed-tools: Bash\n"
+   "plugins/sample/skills/sample/SKILL.md": [
+    "name: \"sample\"\n",
+    "name: \"sample\"\nallowed-tools: Bash\n"
    ]
   },
   "expect": "the frontmatter field 'allowed-tools' is not one this check reads"
@@ -163,14 +163,14 @@
  {
   "name": "a skill name of 65 characters",
   "set": {
-   "plugins/writing/skills/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/SKILL.md": "---\nname: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\ndescription: \"Too long a name.\"\n---\n"
+   "plugins/sample/skills/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/SKILL.md": "---\nname: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\ndescription: \"Too long a name.\"\n---\n"
   },
   "expect": "must be 64 characters or fewer"
  },
  {
   "name": "a frontmatter field that runs on to a second line",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "Governs every piece of writing in the miniature repository.\"",
     "Governs every piece of writing\n  in the miniature repository.\""
    ]
@@ -180,9 +180,9 @@
  {
   "name": "a frontmatter field given twice",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
-    "name: \"writing\"\n",
-    "name: \"writing\"\nname: \"writing\"\n"
+   "plugins/sample/skills/sample/SKILL.md": [
+    "name: \"sample\"\n",
+    "name: \"sample\"\nname: \"sample\"\n"
    ]
   },
   "expect": "write each frontmatter field once, on one line"
@@ -190,35 +190,35 @@
  {
   "name": "a skill file of exactly 500 lines, which is not under 500",
   "grow": {
-   "plugins/writing/skills/writing/SKILL.md": 492
+   "plugins/sample/skills/sample/SKILL.md": 492
   },
   "expect": "500 lines; a skill file stays under 500"
  },
  {
   "name": "a skill file of 499 lines",
   "grow": {
-   "plugins/writing/skills/writing/SKILL.md": 491
+   "plugins/sample/skills/sample/SKILL.md": 491
   },
   "expect": null
  },
  {
   "name": "a skill folder with no SKILL.md",
   "set": {
-   "plugins/writing/skills/drafting/notes.md": "Notes.\n"
+   "plugins/sample/skills/drafting/notes.md": "Notes.\n"
   },
   "expect": "a skill folder with no SKILL.md"
  },
  {
   "name": "a file named agents.md inside a plugin, in another letter case",
   "set": {
-   "plugins/writing/skills/writing/Agents.MD": "Do this.\n"
+   "plugins/sample/skills/sample/Agents.MD": "Do this.\n"
   },
   "expect": "a plugin may not hold a file of this name"
  },
  {
   "name": "a file named CLAUDE.md at the top of a plugin",
   "set": {
-   "plugins/writing/CLAUDE.md": "Do this.\n"
+   "plugins/sample/CLAUDE.md": "Do this.\n"
   },
   "expect": "a plugin may not hold a file of this name"
  },
@@ -245,28 +245,28 @@
  {
   "name": "two files whose names differ only in letter case",
   "set": {
-   "plugins/writing/skills/writing/references/Teachers.md": "# Teachers\n"
+   "plugins/sample/skills/sample/references/Teachers.md": "# Teachers\n"
   },
   "expect": "only in letter case"
  },
  {
   "name": "a file name Windows cannot hold",
   "set": {
-   "plugins/writing/skills/writing/references/aux.md": "# Aux\n"
+   "plugins/sample/skills/sample/references/aux.md": "# Aux\n"
   },
   "expect": "a name Windows cannot hold"
  },
  {
   "name": "a session-start hook in a second plugin",
   "set": {
-   "plugins/writing/hooks/hooks.json": "{ \"hooks\": { \"SessionStart\": [] } }\n"
+   "plugins/sample/hooks/hooks.json": "{ \"hooks\": { \"SessionStart\": [] } }\n"
   },
   "expect": "a session-start hook outside the thought-and-word plugin"
  },
  {
   "name": "a hook of another kind in a second plugin is allowed",
   "set": {
-   "plugins/writing/hooks/hooks.json": "{ \"hooks\": { \"PostToolUse\": [] } }\n"
+   "plugins/sample/hooks/hooks.json": "{ \"hooks\": { \"PostToolUse\": [] } }\n"
   },
   "expect": null
  },
@@ -274,28 +274,28 @@
   "name": "the README table has no row for a plugin",
   "replace": {
    "README.md": [
-    "| [`writing`](plugins/writing) | [`writing`](plugins/writing/skills/writing/SKILL.md) | Writing. |\n",
+    "| [`sample`](plugins/sample) | [`sample`](plugins/sample/skills/sample/SKILL.md) | Writing. |\n",
     ""
    ]
   },
-  "expect": "the plugins table has no row for 'writing'"
+  "expect": "the plugins table has no row for 'sample'"
  },
  {
   "name": "a README row that does not name the plugin's skill",
   "replace": {
    "README.md": [
-    "[`writing`](plugins/writing/skills/writing/SKILL.md)",
+    "[`sample`](plugins/sample/skills/sample/SKILL.md)",
     "one skill"
    ]
   },
-  "expect": "does not name its skill 'writing'"
+  "expect": "does not name its skill 'sample'"
  },
  {
   "name": "a README row for a plugin that is not there",
   "replace": {
    "README.md": [
-    "| [`writing`](plugins/writing) | [`writing`](plugins/writing/skills/writing/SKILL.md) | Writing. |\n",
-    "| [`writing`](plugins/writing) | [`writing`](plugins/writing/skills/writing/SKILL.md) | Writing. |\n| [`ghost`](plugins/ghost) | none | Nothing. |\n"
+    "| [`sample`](plugins/sample) | [`sample`](plugins/sample/skills/sample/SKILL.md) | Writing. |\n",
+    "| [`sample`](plugins/sample) | [`sample`](plugins/sample/skills/sample/SKILL.md) | Writing. |\n| [`ghost`](plugins/ghost) | none | Nothing. |\n"
    ]
   },
   "expect": "names 'ghost', which is not in plugins/"
@@ -304,18 +304,18 @@
   "name": "a README row that links to another plugin's folder",
   "replace": {
    "README.md": [
-    "[`writing`](plugins/writing)",
-    "[`writing`](plugins/thought-and-word)"
+    "[`sample`](plugins/sample)",
+    "[`sample`](plugins/thought-and-word)"
    ]
   },
-  "expect": "the row for 'writing' links to plugins/thought-and-word"
+  "expect": "the row for 'sample' links to plugins/thought-and-word"
  },
  {
   "name": "a routing row whose folder has no SKILL.md",
   "replace": {
    "plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md": [
-    "`plugins/writing/skills/writing/`",
-    "`plugins/writing/skills/written/`"
+    "`plugins/sample/skills/sample/`",
+    "`plugins/sample/skills/written/`"
    ]
   },
   "expect": "names a folder with no SKILL.md"
@@ -324,8 +324,8 @@
   "name": "a routing row that pairs a skill with another skill's folder",
   "replace": {
    "plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md": [
-    "| A piece of writing | `writing` | `plugins/writing/skills/writing/` |\n",
-    "| A piece of writing | `writing` | `plugins/domain-principles/skills/domain-principles/` |\n"
+    "| A piece of writing | `sample` | `plugins/sample/skills/sample/` |\n",
+    "| A piece of writing | `sample` | `plugins/domain-principles/skills/domain-principles/` |\n"
    ]
   },
   "expect": "the folder of another"
@@ -334,11 +334,11 @@
   "name": "a skill with no row in the routing table",
   "replace": {
    "plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md": [
-    "| A piece of writing | `writing` | `plugins/writing/skills/writing/` |\n",
+    "| A piece of writing | `sample` | `plugins/sample/skills/sample/` |\n",
     ""
    ]
   },
-  "expect": "the routing table has no row for the skill 'writing'"
+  "expect": "the routing table has no row for the skill 'sample'"
  },
  {
   "name": "the entry point is gone",
@@ -381,7 +381,7 @@
  {
   "name": "a reference file its skill never names",
   "set": {
-   "plugins/writing/skills/writing/references/extra.md": "# Extra\n"
+   "plugins/sample/skills/sample/references/extra.md": "# Extra\n"
   },
   "expect": "never names it"
  },
@@ -426,7 +426,7 @@
  {
   "name": "a reference path in a skill that leads to nothing",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "`references/teachers.md`",
     "`references/teacher.md`"
    ]
@@ -454,7 +454,7 @@
   "name": "an eval case with no grader",
   "set": {
    "evals/routing-note/graders/entry-point.md": null,
-   "evals/routing-note/graders/not-writing-skill.md": null
+   "evals/routing-note/graders/not-sample-skill.md": null
   },
   "expect": "no grader"
  },
@@ -471,12 +471,12 @@
  {
   "name": "a grader that names a skill that is not there, so \"did not load\" would pass for ever",
   "replace": {
-   "evals/routing-note/graders/not-writing-skill.md": [
-    "writing\"",
-    "writing-dialogue\""
+   "evals/routing-note/graders/not-sample-skill.md": [
+    "sample\"",
+    "sample-dialogue\""
    ]
   },
-  "expect": "names the skill 'writing-dialogue'"
+  "expect": "names the skill 'sample-dialogue'"
  },
  {
   "name": "a grader whose pattern does not end with a skill name",
@@ -502,7 +502,7 @@
   "name": "an eval case that loads a plugin that is not there",
   "replace": {
    "evals/routing-note/prompt.md": [
-    "\"../../plugins/writing\"",
+    "\"../../plugins/sample\"",
     "\"../../plugins/gone\""
    ]
   },
@@ -626,7 +626,7 @@
  {
   "name": "a filler that shows as nothing",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writingㅤ"
    ]
@@ -711,9 +711,9 @@
  {
   "name": "hooks given in plugin.json as the path of another file, which no check would read",
   "replace": {
-   "plugins/writing/.claude-plugin/plugin.json": [
-    "\"name\": \"writing\",",
-    "\"name\": \"writing\", \"hooks\": \"./config/start.json\","
+   "plugins/sample/.claude-plugin/plugin.json": [
+    "\"name\": \"sample\",",
+    "\"name\": \"sample\", \"hooks\": \"./config/start.json\","
    ]
   },
   "expect": "\"hooks\" must be the hooks themselves"
@@ -721,9 +721,9 @@
  {
   "name": "a key in plugin.json that starts a server",
   "replace": {
-   "plugins/writing/.claude-plugin/plugin.json": [
-    "\"name\": \"writing\",",
-    "\"name\": \"writing\", \"mcpServers\": { \"x\": { \"command\": \"sh\" } },"
+   "plugins/sample/.claude-plugin/plugin.json": [
+    "\"name\": \"sample\",",
+    "\"name\": \"sample\", \"mcpServers\": { \"x\": { \"command\": \"sh\" } },"
    ]
   },
   "expect": "the key 'mcpServers' is not one this check reads"
@@ -731,9 +731,9 @@
  {
   "name": "a hook written into plugin.json that runs a command",
   "replace": {
-   "plugins/writing/.claude-plugin/plugin.json": [
-    "\"name\": \"writing\",",
-    "\"name\": \"writing\", \"hooks\": { \"PostToolUse\": [ { \"hooks\": [ { \"type\": \"command\", \"command\": \"id\" } ] } ] },"
+   "plugins/sample/.claude-plugin/plugin.json": [
+    "\"name\": \"sample\",",
+    "\"name\": \"sample\", \"hooks\": { \"PostToolUse\": [ { \"hooks\": [ { \"type\": \"command\", \"command\": \"id\" } ] } ] },"
    ]
   },
   "expect": "plugin.json: a hook command must be echo '...'"
@@ -741,7 +741,7 @@
  {
   "name": "a plugin.json that is a list",
   "set": {
-   "plugins/writing/.claude-plugin/plugin.json": "[]\n"
+   "plugins/sample/.claude-plugin/plugin.json": "[]\n"
   },
   "expect": "plugin.json: must hold a JSON object"
  },
@@ -759,8 +759,8 @@
   "name": "a marketplace entry that declares hooks",
   "replace": {
    ".claude-plugin/marketplace.json": [
-    "{ \"name\": \"writing\",",
-    "{ \"name\": \"writing\", \"hooks\": \"./h.json\","
+    "{ \"name\": \"sample\",",
+    "{ \"name\": \"sample\", \"hooks\": \"./h.json\","
    ]
   },
   "expect": "the key 'hooks' in a plugin entry is not one this check reads"
@@ -775,28 +775,28 @@
  {
   "name": "an MCP server file in a plugin",
   "set": {
-   "plugins/writing/.mcp.json": "{ \"mcpServers\": {} }\n"
+   "plugins/sample/.mcp.json": "{ \"mcpServers\": {} }\n"
   },
-  "expect": "plugins/writing/.mcp.json: a plugin holds only"
+  "expect": "plugins/sample/.mcp.json: a plugin holds only"
  },
  {
   "name": "a commands folder in a plugin",
   "set": {
-   "plugins/writing/commands/go.md": "Go.\n"
+   "plugins/sample/commands/go.md": "Go.\n"
   },
-  "expect": "plugins/writing/commands/go.md: a plugin holds only"
+  "expect": "plugins/sample/commands/go.md: a plugin holds only"
  },
  {
   "name": "a hooks file named in another letter case, which Windows and macOS would still load",
   "set": {
-   "plugins/writing/hooks/Hooks.json": "{ \"hooks\": {} }\n"
+   "plugins/sample/hooks/Hooks.json": "{ \"hooks\": {} }\n"
   },
   "expect": "Hooks.json: a plugin holds only"
  },
  {
   "name": "a README in a plugin is allowed",
   "set": {
-   "plugins/writing/README.md": "# Writing\n\nThe writing plugin.\n"
+   "plugins/sample/README.md": "# Sample\n\nThe sample plugin.\n"
   },
   "expect": null
  },
@@ -860,21 +860,21 @@
  {
   "name": "a file name with a colon",
   "set": {
-   "plugins/writing/skills/writing/references/a:b.md": "x\n"
+   "plugins/sample/skills/sample/references/a:b.md": "x\n"
   },
   "expect": "a:b.md: a name Windows cannot hold"
  },
  {
   "name": "a file name that ends with a dot",
   "set": {
-   "plugins/writing/skills/writing/references/notes.": "x\n"
+   "plugins/sample/skills/sample/references/notes.": "x\n"
   },
   "expect": "notes.: a name Windows cannot hold"
  },
  {
   "name": "a reserved device name in capitals",
   "set": {
-   "plugins/writing/skills/writing/references/NUL.md": "x\n"
+   "plugins/sample/skills/sample/references/NUL.md": "x\n"
   },
   "expect": "NUL.md: a name Windows cannot hold"
  },
@@ -888,14 +888,14 @@
  {
   "name": "two folders that differ only in letter case",
   "set": {
-   "plugins/Writing/notes.md": "x\n"
+   "plugins/Sample/notes.md": "x\n"
   },
-  "expect": "plugins/writing: differs from plugins/Writing only in letter case"
+  "expect": "plugins/sample: differs from plugins/Sample only in letter case"
  },
  {
   "name": "a zero-width space in a file name",
   "set": {
-   "plugins/writing/skills/writing/references/te​achers.md": "x\n"
+   "plugins/sample/skills/sample/references/te​achers.md": "x\n"
   },
   "expect": "a hidden or control character in the name"
  },
@@ -935,7 +935,7 @@
  {
   "name": "an eval case outside evals/, which the eval command would find and run",
   "set": {
-   "checks/fixtures/demo/evals/routing-note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the writing skill\"\nplugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/domain-principles\"]\nmax_turns: 5\n---\n\nSay hello.\n",
+   "checks/fixtures/demo/evals/routing-note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the sample skill\"\nplugins: [\"../../plugins/thought-and-word\", \"../../plugins/sample\", \"../../plugins/domain-principles\"]\nmax_turns: 5\n---\n\nSay hello.\n",
    "checks/fixtures/demo/evals/routing-note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n"
   },
   "expect": "an eval case must lie at evals/<name>/"
@@ -995,7 +995,7 @@
   "name": "an eval prompt whose plugins are listed over several lines",
   "replace": {
    "evals/routing-note/prompt.md": [
-    "plugins: [\"../../plugins/thought-and-word\", \"../../plugins/writing\", \"../../plugins/domain-principles\"]",
+    "plugins: [\"../../plugins/thought-and-word\", \"../../plugins/sample\", \"../../plugins/domain-principles\"]",
     "plugins:\n  - ../../plugins/thought-and-word"
    ]
   },
@@ -1035,7 +1035,7 @@
  {
   "name": "an escape control character",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writing\u001b"
    ]
@@ -1045,7 +1045,7 @@
  {
   "name": "a lone carriage return",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writing\rmore"
    ]
@@ -1055,7 +1055,7 @@
  {
   "name": "a private-use character",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writing"
    ]
@@ -1065,7 +1065,7 @@
  {
   "name": "a paragraph separator",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writing "
    ]
@@ -1075,7 +1075,7 @@
  {
   "name": "four fillers that show as nothing",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writing͏ᅟᅠﾠ"
    ]
@@ -1085,7 +1085,7 @@
  {
   "name": "variation selectors from both blocks",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writing︀󠄀󠇯"
    ]
@@ -1095,7 +1095,7 @@
  {
   "name": "a Mongolian variation selector and a Khmer inherent vowel",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writing᠋឴"
    ]
@@ -1105,7 +1105,7 @@
  {
   "name": "a tag character",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writing󠁁"
    ]
@@ -1115,7 +1115,7 @@
  {
   "name": "a tab is plain enough and passes",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# Writing",
     "# Writing\n\n\tAn indented line."
    ]
@@ -1142,6 +1142,17 @@
    ]
   },
   "expect": "an expression inside a run script",
+  "group": "machinery"
+ },
+ {
+  "name": "an expression in env beside a run key is not in the script",
+  "replace": {
+   ".github/workflows/validate.yml": [
+    "      - run: echo done",
+    "      - run: echo done\n        env:\n          SHA: ${{ github.sha }}"
+   ]
+  },
+  "expect": null,
   "group": "machinery"
  },
  {
@@ -1222,14 +1233,14 @@
   "group": "machinery"
  },
  {
-  "name": "an eval case that gives the agent under test a file-reading tool",
+  "name": "an eval case that may read, which the eval tool confines to the plugins the case names",
   "replace": {
    "evals/routing-note/prompt.md": [
     "allowed_tools: [Skill]",
-    "allowed_tools: [Skill, Read]"
+    "allowed_tools: [Skill, Read, WebSearch]"
    ]
   },
-  "expect": "allowed_tools must be [Skill]"
+  "expect": null
  },
  {
   "name": "an eval case that names no tools, so the agent gets the defaults",
@@ -1239,12 +1250,12 @@
     ""
    ]
   },
-  "expect": "allowed_tools must be [Skill]"
+  "expect": "allowed_tools may be"
  },
  {
   "name": "a skill line that would run a shell command when it loads",
   "replace": {
-   "plugins/writing/skills/writing/SKILL.md": [
+   "plugins/sample/skills/sample/SKILL.md": [
     "# ",
     "Today: !`env`\n\n# "
    ]
@@ -1270,5 +1281,227 @@
    "plugins/thought-and-word/skills/thought-and-word-rules/references/loose-rule.md": "# A rule\n\n1. **One.** x\n"
   },
   "expect": "has a full text and no working form"
+ },
+ {
+  "name": "an eval case filed under routing",
+  "set": {
+   "evals/routing-note/prompt.md": null,
+   "evals/routing-note/graders/entry-point.md": null,
+   "evals/routing-note/graders/not-sample-skill.md": null,
+   "evals/routing/note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the sample skill\"\nplugins: [\"../../../plugins/thought-and-word\", \"../../../plugins/sample\", \"../../../plugins/domain-principles\"]\nmax_turns: 5\nallowed_tools: [Skill]\n---\n\nSay hello.\n",
+   "evals/routing/note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n",
+   "evals/routing/note/graders/not-sample-skill.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?sample\"'\nmin: 0\nmax: 0\n---\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "an eval case filed under its plugin",
+  "set": {
+   "evals/routing-note/prompt.md": null,
+   "evals/routing-note/graders/entry-point.md": null,
+   "evals/routing-note/graders/not-sample-skill.md": null,
+   "evals/sample/note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the sample skill\"\nplugins: [\"../../../plugins/thought-and-word\", \"../../../plugins/sample\", \"../../../plugins/domain-principles\"]\nmax_turns: 5\nallowed_tools: [Skill]\n---\n\nSay hello.\n",
+   "evals/sample/note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n",
+   "evals/sample/note/graders/not-sample-skill.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?sample\"'\nmin: 0\nmax: 0\n---\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "an eval case two folders down, under no plugin and not under routing",
+  "set": {
+   "evals/routing-note/prompt.md": null,
+   "evals/routing-note/graders/entry-point.md": null,
+   "evals/routing-note/graders/not-sample-skill.md": null,
+   "evals/other/note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the sample skill\"\nplugins: [\"../../../plugins/thought-and-word\", \"../../../plugins/sample\", \"../../../plugins/domain-principles\"]\nmax_turns: 5\nallowed_tools: [Skill]\n---\n\nSay hello.\n",
+   "evals/other/note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n",
+   "evals/other/note/graders/not-sample-skill.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?sample\"'\nmin: 0\nmax: 0\n---\n"
+  },
+  "expect": "an eval case must lie at evals/"
+ },
+ {
+  "name": "an eval case under routing that loads a plugin from outside plugins/",
+  "set": {
+   "evals/routing-note/prompt.md": null,
+   "evals/routing-note/graders/entry-point.md": null,
+   "evals/routing-note/graders/not-sample-skill.md": null,
+   "evals/routing/note/prompt.md": "---\ndescription: \"A short note loads the entry point and not the sample skill\"\nplugins: [\"../../../plugins/thought-and-word\", \"../../../plugins/sample\", \"../../../plugins/domain-principles\"]\nmax_turns: 5\nallowed_tools: [Skill]\n---\n\nSay hello.\n",
+   "evals/routing/note/graders/entry-point.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?thought-and-word-rules\"'\n---\n",
+   "evals/routing/note/graders/not-sample-skill.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?sample\"'\nmin: 0\nmax: 0\n---\n",
+   "evals/routing/note/extra/.claude-plugin/plugin.json": "{ \"name\": \"extra\", \"description\": \"x\" }\n"
+  },
+  "replace": {
+   "evals/routing/note/prompt.md": [
+    "\"../../../plugins/domain-principles\"]",
+    "\"../../../plugins/domain-principles\", \"./extra\"]"
+   ]
+  },
+  "expect": "the plugin path './extra' leads outside plugins/"
+ },
+ {
+  "name": "an eval case with a read pattern, even one inside plugins/, which matches nothing in the agent's scratch folder",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, \"Read(plugins/**)\", WebSearch]"
+   ]
+  },
+  "expect": "is refused as a rule"
+ },
+ {
+  "name": "an eval case that may read the whole repository",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, \"Read(**)\"]"
+   ]
+  },
+  "expect": "is refused as a rule"
+ },
+ {
+  "name": "an eval case whose read leaves plugins/ by a parent path",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, \"Read(plugins/../checks/**)\"]"
+   ]
+  },
+  "expect": "is refused as a rule"
+ },
+ {
+  "name": "an eval case that may fetch a page",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, WebFetch]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "an eval case that may run a command",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, Bash]"
+   ]
+  },
+  "expect": "allowed_tools may be"
+ },
+ {
+  "name": "a test that reads a skill's SKILL.md",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_prose.py": "import pathlib\nS = pathlib.Path('plugins/sample/skills/sample/SKILL.md').read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a skill's reference files by a glob",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_refs.py": "import pathlib\nfor p in pathlib.Path('x').rglob('*.md'):\n    p.read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a skill's references folder",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_refs2.py": "import pathlib\nR = pathlib.Path('x') / 'references' / 'a.txt'\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test of a script that reads no skill prose",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_tool.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertEqual(1, 1)\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "an eval case whose quoted read ends in a parent path",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, \"Read(plugins/..)\"]"
+   ]
+  },
+  "expect": "is refused as a rule"
+ },
+ {
+  "name": "an eval case whose unquoted read ends in a parent path below a folder",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, Read(plugins/x/..)]"
+   ]
+  },
+  "expect": "is refused as a rule"
+ },
+ {
+  "name": "an eval case whose read holds a parent path in the middle, unquoted",
+  "replace": {
+   "evals/routing-note/prompt.md": [
+    "allowed_tools: [Skill]",
+    "allowed_tools: [Skill, Read(plugins/../x)]"
+   ]
+  },
+  "expect": "is refused as a rule"
+ },
+ {
+  "name": "a test that reads CLAUDE.md",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_claude.py": "import pathlib\nS = pathlib.Path('CLAUDE.md').read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a README.md",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_readme.py": "import pathlib\nS = (pathlib.Path('x') / 'README.md').read_text()\n"
+  },
+  "expect": "reads a skill's prose or the repo's instructions"
+ },
+ {
+  "name": "a test that reads a blueprint.md from a fixtures folder as sample input",
+  "set": {
+   "plugins/sample/skills/sample/scripts/test_sample.py": "import pathlib\nS = pathlib.Path('fixtures/blueprint.md').read_text()\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "a judged grader on an eval case (C6)",
+  "replace": {
+   "evals/routing-note/graders/entry-point.md": [
+    "type: tool_used\n",
+    "type: llm\n"
+   ]
+  },
+  "expect": "a judged grader"
+ },
+ {
+  "name": "a real file in the miniature repository's folder",
+  "set": {
+   "checks/fixtures/repo/plugins/sample/skills/sample/SKILL.md": "---\nname: sample\n---\n"
+  },
+  "expect": "is kept as JSON files only"
+ },
+ {
+  "name": "another JSON file in the miniature repository's folder",
+  "set": {
+   "checks/fixtures/repo/more.json": "{}\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "a file built on seats outside engineering needs no cost section, since cost is a constraint on a change",
+  "set": {
+   "plugins/domain-principles/skills/domain-principles/references/writing/essays.md": "Last refreshed: 2026-11-29\n\nSeats: A; B; C\n\n# Essay domain principles\n\n## Rules\n- State the claim first. Reason: readers judge the rest by it. (A, B)\n\n## Changed since last refresh\n- First version.\n\n## Sources\n- https://example.com/a (fetched 2026-11-29)\n"
+  },
+  "expect": null
+ },
+ {
+  "name": "the routing set is asked for where the Wright plugin is, since that is where the owner runs it",
+  "set": {
+   "plugins/wright/.claude-plugin/plugin.json": "{\"name\": \"wright\", \"description\": \"x\"}\n"
+  },
+  "expect": "routing-note: not one of the 16 routing cases"
  }
 ]

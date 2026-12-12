@@ -8,9 +8,10 @@ This repo is a plugin marketplace. Each plugin is a folder under `plugins/`, hol
 
 | Plugin | Skills | What it does |
 | --- | --- | --- |
+| [`auto-research-writer`](plugins/auto-research-writer) | [`auto-research-writer`](plugins/auto-research-writer/skills/auto-research-writer/SKILL.md) | For the owner's research library: an agent that researches and writes one paper per scheduled run, each its own pull request, from his starting papers and the papers he approves, taken as given, on new ground, with every claim agreeing with Scripture and the framework rethought only where a finding clashes with it, following the directions he sets, and stopping while a batch's worth await his review. |
 | [`domain-principles`](plugins/domain-principles) | [`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md) | For any change, any piece of writing worked out in dialogue, and any question of theology: work to the principles of the domain at hand, as its three named seats hold them, weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Seats the owner chose are locked. Formerly `design-principles`. |
 | [`thought-and-word`](plugins/thought-and-word) | [`thought-and-word-rules`](plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md) (the always-on entry point), with the full text of each rule in its [`references/`](plugins/thought-and-word/skills/thought-and-word-rules/references) (presupposition, witness, plainness, economy, chiasm) | For any thinking, writing, review or answer: rules founded on Scripture for how a claim is reached and how it is set down. The entry point gives each rule in working form and names the further skill each kind of work needs; each rule's reference file holds its full text. |
-| [`writing`](plugins/writing) | [`writing`](plugins/writing/skills/writing/SKILL.md) | For every piece of writing, long or short, fiction or not: work out the ideas in dialogue, then draft the whole and edit it together; write a short piece straight through. The seats of each kind of writing are in `domain-principles`. |
+| [`wright`](plugins/wright) | [`wright`](plugins/wright/skills/wright/SKILL.md) | The owner's workbench, started only by him (`/wright`): takes a task from design, through a blueprint he approves once and the tickets cut from it, to one pull request built by fresh builders and checked by a fresh reviewer; and lists what waits on his answer ("what's on the bench?"). The build is handed to a workflow that leads it; builders run one after another. See its [README](plugins/wright/README.md). |
 
 The domain principles rule comes with one reference file per domain in [`references/`](plugins/domain-principles/skills/domain-principles/references), grouped by broad domain, each naming its seats and sources:
 
@@ -29,12 +30,11 @@ The domain principles rule comes with one reference file per domain in [`referen
 /plugin marketplace add faadiallop/foundations
 /plugin install domain-principles@foundations
 /plugin install thought-and-word@foundations
-/plugin install writing@foundations
 ```
 
 A plugin installed this way stays on that machine. A cloud session starts from a fresh copy of a repo and brings none of the machine's plugins or settings with it, so use the account route for cloud sessions.
 
-**Making the rules always apply.** One skill is the entry point: `thought-and-word-rules`. It holds the rules that apply to all work, and a table near its top names the further skill each kind of work needs (`writing` for a piece of writing; `domain-principles` for a change, a piece worked out in dialogue, or a question of theology). So only that one skill has to be made always-on, and a new kind of work needs only a new row in its table.
+**Making the rules always apply.** One skill is the entry point: `thought-and-word-rules`. It holds the rules that apply to all work, and a table near its top names the further skill each kind of work needs (`domain-principles` for a change, a piece worked out in dialogue, or a question of theology). So only that one skill has to be made always-on, and a new kind of work needs only a new row in its table.
 
 A skill loads when its description matches the task, which is usual but not certain. So:
 
@@ -54,11 +54,76 @@ https://github.com/faadiallop/foundations/blob/main/plugins/thought-and-word/ski
 
 ## How changes are checked
 
-Three GitHub Actions check every pull request.
+Two GitHub Actions check every pull request. The evals do not run here (see below).
 
 - **Validate** runs [`checks/verify.py`](checks/verify.py), which tests that the repository holds together: the manifests, each skill's frontmatter, the tables and pointers, the hook, the eval cases and the workflows. It then runs `claude plugin validate` on the marketplace and each plugin. Run the same script before opening a pull request: `python3 -I checks/verify.py`.
 - **Checks** runs main's own copy of the checks on the pull request's files, so a pull request cannot change the measure it is judged by. [`checks/README.md`](checks/README.md) is the map of the checks.
-- **Routing evals** runs the cases in [`evals/`](evals) on any pull request that changes a skill, a hook, a plugin manifest or the cases. Six test that the right skills load: for an essay, a short message, a story, an engineering change, a plain answer and a theological question. A seventh tests that a small fix asked for in chat loads the domain principles and comes with its proof. They are model calls on the owner's Claude subscription, so this Action needs the secret `CLAUDE_CODE_OAUTH_TOKEN` in the `evals` environment, which only `main` may use, and passes without running when it is absent. It runs as it stands on `main`, and loads a pull request's files only after main's checks have passed on them (see [`CLAUDE.md`](CLAUDE.md)).
+- **Where each kind of test runs.** Free checks (`python3 -I checks/verify.py`, and main's copy of `checks/`) run here, in the two Actions above, on every pull request. The eval cases in [`evals/`](evals) (16 routing cases, each graded only by free graders on the record of tool calls) are model calls on the owner's Claude subscription, so they run in the owner's private test repo, `faadiallop/wright-test`, which holds the token for them: the token in `foundations` is kept for the build workflow, and no eval runs there. There, `eval-branch.yml` runs main's content check on a branch of `foundations`, then a safety case, then the named cases three times each: a case passes when at least two of its three runs pass, a run passing when every grader in it passes, and a miss in one run is still reported (the safety case must pass all three runs); `whole-run.yml` runs Wright whole (`story`, `screen`, `architecture`, `open-tickets`). Runs queue one at a time. Wright's reviewer starts them before the pull request. To start one by hand: `gh api -X POST repos/faadiallop/wright-test/actions/workflows/eval-branch.yml/dispatches -f ref=main -f 'inputs[branch]=<branch>' -f 'inputs[cases]=<case names>' -f 'inputs[cap]=<usd>'` (for a whole run, `whole-run.yml` with `inputs[branch]`, `inputs[runs]` and `inputs[cap]`), then read the result from the run's jobs and its artifact.
+
+## Answering a review at once
+
+[`.github/workflows/owner-review.yml`](.github/workflows/owner-review.yml) lets any of the owner's repositories answer his review within minutes. When he submits a review or comments on one of its pull requests, the workflow runs an answering agent at once in GitHub Actions ([`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action)) on his Claude subscription. How it answers is the same in every repository: a reply in each line comment's thread, then one summary comment in a fixed form whose hidden last line names the comments it answered, so later runs skip them. The caller says only what the agent does for that repository and which plugins it loads. The repository's scheduled tasks in Claude only draft; this only answers. The agents' own replies start nothing: the agent posts as the Claude app, and older replies carry Claude Code's footer. Each run uses the owner's Claude usage and the repository's Actions minutes.
+
+To use it in a repository:
+
+1. Run `claude setup-token` and save the token as the repository's Actions secret `CLAUDE_CODE_OAUTH_TOKEN`. The Claude GitHub app must be installed on the repository.
+2. Add `.github/workflows/owner-review.yml` to the repository:
+
+```yaml
+name: Owner review
+on:
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [created]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+jobs:
+  owner-review:
+    uses: faadiallop/foundations/.github/workflows/owner-review.yml@main
+    with:
+      prompt: |
+        How to revise here, e.g. "Follow the 'Answering a review' section of CLAUDE.md."
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+```
+
+3. Write the repository's answering steps in its `CLAUDE.md`, and keep its scheduled task's prompt to drafting only.
+
+## Building Wright's queue
+
+[`.github/workflows/wright-build.yml`](.github/workflows/wright-build.yml) builds Wright's queue for any of the owner's repositories; [`.github/workflows/wright.yml`](.github/workflows/wright.yml) is this repository's own caller. A run starts on three events: `wright-ready` added to an issue, `wright-bench` taken off one, a start by hand, and a start signal from another repository, which is a start by hand that carries the issue that closed as the input `closed`. Every run begins with a gate, [`.github/scripts/wright_gate.py`](.github/scripts/wright_gate.py), a plain script with no agent. It starts a build only when the owner sent the event and only when there is work: a ticket that is unstarted with every blocker closed, or a blueprint whose tickets are all closed and that has no pull request yet. An idle queue costs no usage. When work is ready and the secret `CLAUDE_CODE_OAUTH_TOKEN` is missing, the gate adds `wright-bench` to the blueprint's issue and comments, naming him. Otherwise one lead agent runs on his Claude subscription with the Wright plugin loaded, with two hours as its limit, on the model named by the `Lead model:` line of Wright's build step (`sonnet` where there is none). A ticket whose first line is `Blueprint: owner/repo#N` belongs to a blueprint in another repo and counts as work while that blueprint is open and not on the bench; the repo's own blueprints come first. One build runs at a time in a repository, and a build that has waited its turn runs the gate again and builds only what is ready then. The scripts and the plugins come from one ref of `faadiallop/foundations`, `main` unless the caller names another. After the agent's step, however it ended (a green run included), a step with no agent runs [`.github/scripts/wright_stop.py`](.github/scripts/wright_stop.py), from the same checkout of foundations. A build that finished leaves nothing building, and it does nothing. Otherwise: it takes `wright-building` off each open ticket that still carries it, adds `wright-bench`, and comments that the run ended before the ticket was finished, naming him. Closed tickets stay closed and unstarted ones stay ready. Test the gate with `python3 -I -B -m unittest discover -s .github/scripts -p test_wright_gate.py`. Test the stop script the same way with `-p test_wright_stop.py`.
+
+A ticket may wait on an issue in another repository, named `owner/repo#N` under its "Blocked by". The gate counts such a blocker as closed when it can read it closed, or when the start signal's input names it. When a run ends, a last step with no agent runs [`.github/scripts/wright_end.py`](.github/scripts/wright_end.py), from `main`: it starts the workflow again in the same repository if more work is ready, and sends a start signal to each repository named in a `Waited on by: owner/repo#N` comment on an issue the run closed. It sends both with the owner's token, the Actions secret `WRIGHT_START_TOKEN` (a fine-grained token of the owner whose one permission is Actions, read and write, on the repositories). Each start is a workflow dispatch of `wright.yml` on the target's default branch, which the step reads from the API; the signal carries the closed issue as the input `closed`, and the restart carries none. Without it no start is sent: the step comments on each such issue and on the blueprint, naming him, and passes. A start GitHub refuses is tried three times; if it still fails, the step comments on the blueprint's issue that the next build was not started, naming him. Test it with `-p test_wright_end.py`.
+
+To use it in another repository, save the secret as for the owner review above and add `.github/workflows/wright.yml` (to build with another ref of foundations, say a branch to prove it before it merges, add `with: foundations_ref: <ref>` under `uses:`):
+
+```yaml
+name: Wright
+on:
+  issues:
+    types: [labeled, unlabeled]
+  workflow_dispatch:
+    inputs:
+      closed:
+        description: The issue in another repo that closed (owner/repo#N), when a start signal sets it.
+        required: false
+        type: string
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+jobs:
+  wright:
+    uses: faadiallop/foundations/.github/workflows/wright-build.yml@main
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      WRIGHT_START_TOKEN: ${{ secrets.WRIGHT_START_TOKEN }}
+```
 
 ## How the references stay current
 
