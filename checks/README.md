@@ -18,7 +18,7 @@ Those four are in `run.py` and guard the reference files. Four more are in `veri
 
 - **Checks:** a pull request that changes any reference file, or `logs/withdrawn.md`, changes nothing else. A refresh can't touch the checks, workflows, skills, hooks or manifests. A reference file moved with its content unchanged (git's exact rename) doesn't count: a move brings nothing new into a file, so it doesn't make a pull request a refresh. The headings check skips such a move too. While files move between folders, `ROOTS` in `checks/run.py` lists both, so main's copy of the checks can judge the move.
 - **Run:** `python3 -I checks/run.py scope --repo DIR --base SHA --head SHA`
-- **Evidence:** each out-of-scope path, by name. It reads the names from git unquoted, so a file name with unusual characters is still counted as the path it is.
+- **Evidence:** each out-of-scope path, by name. It reads the names from git unquoted, so a file name with unusual characters is still counted as the path it is. Its fixtures are in `fixtures/scope.json`: lists of paths, and one repository built at test time whose new reference file has an odd character in its name, which passes for an out-of-scope path if the names come quoted.
 - **Breaks:** a pull request that adds a new domain file and its row in `SKILL.md` together fails. Add the row in a separate pull request after the file.
 
 ## Scan
@@ -87,7 +87,7 @@ Those four are in `run.py` and guard the reference files. Four more are in `veri
 
 ## Kept
 
-- **Checks:** what was published stays. No plugin name, and no `plugin:skill` name, that the base had is gone, since a rename breaks installs. A reference file built on seats keeps its `Seats:` line, without which the seats check would stop reading it. A seat on a file's `Locked:` line stays there: only the owner changes a locked seat.
+- **Checks:** what was published stays. No plugin name, and no `plugin:skill` name, that the base had is gone, since a rename breaks installs. It compares with where the branch left the base, so what the base gained since is not counted as gone. A reference file built on seats keeps its `Seats:` line, without which the seats check would stop reading it. A seat on a file's `Locked:` line stays there: only the owner changes a locked seat.
 - **Run:** `python3 -I checks/verify.py kept --repo DIR --base SHA --head SHA`
-- **Evidence:** each name that is gone, each file that lost its line, and each locked seat dropped or unlocked. Its fixtures are in `fixtures/kept.json`.
-- **Breaks:** a rename the owner has decided on fails too. For a plugin, record it in the marketplace's `renames` map (the old name, then the new one, or `null` for a plugin removed), and it passes. For a skill there is no such map: change this check first. When the owner changes a locked seat, this check fails on that pull request by design; the owner approves it knowing so.
+- **Evidence:** each name that is gone, each file that lost its line, and each locked seat dropped or unlocked. Its fixtures are in `fixtures/kept.json`: lists of paths and file texts, and repositories built at test time, one for each way of asking git: a base that moved after the branch left it, a file on disk named like the revision asked for, and a reference file with an odd character in its name.
+- **Breaks:** a rename the owner has decided on fails too. For a plugin, record it in the marketplace's `renames` map (the old name, then the new one, or `null` for a plugin removed), and it passes. For a skill there is no such map: change this check first. When the owner changes a locked seat, this check fails on that pull request by design; the owner approves it knowing so. The fixture with a file named like the revision is skipped where the system cannot make a name with a colon, as on Windows.
