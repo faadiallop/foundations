@@ -1,0 +1,16 @@
+{
+  "name": "wright",
+  "description": "The owner's workbench: one skill that takes a task from design, through a blueprint and its tickets, to one reviewed pull request, with fresh builders and a fresh reviewer, and lists what waits on the owner's answer. Only the owner starts it.",
+  "author": {
+    "name": "Faa Diallo"
+  },
+  "homepage": "https://github.com/faadiallop/foundations",
+  "repository": "https://github.com/faadiallop/foundations",
+  "keywords": [
+    "workflow",
+    "design",
+    "tickets",
+    "build",
+    "review"
+  ]
+}

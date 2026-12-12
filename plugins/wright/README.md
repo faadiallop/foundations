@@ -1,0 +1,125 @@
+# Wright
+
+Wright is the owner's workbench: the one place he brings a task, and the one place he answers what waits on him. It is one skill, and only the owner starts it. Type `/wright` (in full, `/wright:wright`) with the task, or ask "what's on the bench?".
+
+To turn it on, enable `wright` among the account's plugins (Customize > Plugins), or in Claude Code run:
+
+```
+/plugin install wright --marketplace faadiallop/foundations
+```
+
+## The line of work
+
+A task that ends in an answer gets its answer. A change goes down this line:
+
+1. **Design.** Wright questions the owner, one question at a time, until every decision is settled. Whatever he asks to work out, a plan, decision, idea or change, goes this way, and ends with his last answer, with no "is everything settled?". Wright then shows the competing versions or the blueprint in full. If the decisions call for no change, Wright lists them, ends and files nothing.
+2. **Mock-ups or prototypes.** Only after the decisions are settled, Wright shows three competing versions, by step 9 of the domain principles: mock-ups where the work has a screen, prototypes where it makes an architecture decision with no precedent. The owner picks one. Where there is neither, this step is left out.
+3. **Blueprint.** What and why, then the slices: each slice holds its decisions, with their criteria beneath and a "tested through" line under each, and a change that needs none of his decisions puts its criteria under "No decision". The owner approves it once.
+4. **Tickets.** Wright files the blueprint and cuts its tickets as issues in the work's own repo. Each ticket carries its slice whole. A script checks that every slice is in its ticket in the words the owner approved, with every criterion's "tested through" line, and that a picked version's `Pick:` line reaches a ticket.
+5. **Hand-off.** Wright marks the blueprint's issue `wright-ready`, checks that a run began or waits its turn, tells the owner the workflow has the build, and stops. A repo without the caller file `.github/workflows/wright.yml` is the one exception: Wright says so and leads the build in the session, and its pull request adds the caller and names the secret to save.
+6. **Build.** In the workflow, a lead agent leads. One builder builds each ticket, test first, and mends its own work, with three attempts at a failing test. The lead accepts the work on the builder's report, runs no test itself, and merges it into the blueprint's branch.
+7. **Review.** A fresh reviewer, who built none of it, checks the whole branch against every criterion. A finding that must be mended is a comment on its ticket, which goes back to its builder; the review then runs again. After three reviews that still raise one, the work goes on the bench.
+8. **Pull request.** One for each blueprint, opened when the last review raised nothing that must be mended. Wright merges only when every CI check has passed, and tells the owner what was merged and what was set aside. A change to CI configuration, or one a repo's own rule holds, waits on the bench for his yes.
+
+Wright gives a voice mode notice; see the asking section of `skills/wright/SKILL.md`. The bench, everything that waits on him, is put to him one item at a time, grouped by repo, whenever he starts Wright with no new task (or a line says it is clear). Answering an item writes his answer on the issue, edits or closes the ticket if he said so (a drop closes it as not planned), then takes `wright-bench` off last, which starts a new run.
+
+A change that needs none of the owner's decisions skips the questions and gets a blueprint whose criteria sit in a slice under "No decision". Every change has a blueprint; no ticket is put to him on its own.
+
+The tickets carry the state. If a session ends midway, type `/wright` in a new one: it reads the tickets and carries on from what was pushed.
+
+## Where things are
+
+| File | Holds |
+| --- | --- |
+| `skills/wright/SKILL.md` | the router: how to find the step, the form and states of a ticket, the shared rules for asking the owner's word, and the bench |
+| `skills/wright/references/design.md` | the design step |
+| `skills/wright/references/blueprint.md` | the blueprint, its approval, and the cutting of tickets |
+| `skills/wright/references/build.md` | the build, the review and the pull request, with the three models named at its top (lead, builder, reviewer) |
+| `skills/wright/scripts/check_tickets.py` | the check that every criterion is in a ticket |
+
+The script's tests lie beside it. `python3 -I checks/verify.py` runs them from the repo root.
+
+## What this first version leaves out
+
+- **Builders side by side.** They run one after another.
+- **An identity for the builders.** They push as the owner's own account, so no branch rule can yet tell a builder from him. A GitHub App of their own is the remedy, and comes after the first run.
+- **A bench that sees other conversations.** A blueprint or ticket shown for the owner's word waits in the conversation that showed it. The bench reads GitHub: issues labelled `wright-bench`, and open pull requests.
+- **A lock on who starts it.** Its description tells agents to leave it to the owner, and nothing enforces that. The field that would enforce it is one the repo's checks do not read yet.
+- **A spending cap,** and with it a glossary, decision records, playbooks and retros, until a run shows the need.
+
+Nothing here had been run when it was written. The first run is its trial.
+
+## Why the criteria come first, and why another reviews
+
+The measure is set before the building, and the building is tried by it (Exod. 25:40 with 39:42–43). The builder is not his own measure (Prov. 27:2; 2 Cor. 10:12). The repo's own instructions give this ground for every check here; Wright applies it to a single change.
+
+## Where its parts come from
+
+Wright follows two sets of skills, both under the MIT licence. No file of theirs is copied whole. These parts were adapted from them, as they stood on 2026-12-10:
+
+| Part of Wright | Adapted from |
+| --- | --- |
+| Design: each question with a recommended answer; facts looked up, decisions asked | Matt Pocock, [grilling](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/productivity/grilling/SKILL.md) |
+| Blueprint: each criterion tested at the highest boundary that serves; no file paths | Matt Pocock, [to-spec](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/to-spec/SKILL.md) |
+| Slices and tickets: thin cuts through every layer, each sized for one fresh context and naming what blocks it | Matt Pocock, [to-tickets](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/to-tickets/SKILL.md) |
+| Builder: one test at a time, failing before it passes | Matt Pocock, [tdd](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/tdd/SKILL.md) |
+| Builder: a test that fails for the intended reason; a report of the output before and after | Lauren Tan, [tdd](https://github.com/cursor/plugins/blob/d618077ddf2fa8e8f35e0616b18c8692677a4efb/pstack/skills/tdd/SKILL.md) |
+| Competing versions: three that differ in a way that matters, compared before committing | Lauren Tan, [principle-exhaust-the-design-space](https://github.com/cursor/plugins/blob/d618077ddf2fa8e8f35e0616b18c8692677a4efb/pstack/skills/principle-exhaust-the-design-space/SKILL.md) |
+| Reviewer: what is missing, what was not asked for, and what is met in name only | Matt Pocock, [code-review](https://github.com/mattpocock/skills/blob/de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e/skills/engineering/code-review/SKILL.md) |
+| Reviewer: the two questions put to each test; expected values taken from the requirement | Lauren Tan, [principle-test-behavior-not-implementation](https://github.com/cursor/plugins/blob/d618077ddf2fa8e8f35e0616b18c8692677a4efb/pstack/skills/principle-test-behavior-not-implementation/SKILL.md) |
+| State read from what exists; a builder's stale claim told by its age | Lauren Tan, [principle-make-operations-idempotent](https://github.com/cursor/plugins/blob/d618077ddf2fa8e8f35e0616b18c8692677a4efb/pstack/skills/principle-make-operations-idempotent/SKILL.md) |
+| Proof on the real thing, never on a report | Lauren Tan, [principle-prove-it-works](https://github.com/cursor/plugins/blob/d618077ddf2fa8e8f35e0616b18c8692677a4efb/pstack/skills/principle-prove-it-works/SKILL.md) |
+
+Their notices follow, as the licence asks.
+
+### Matt Pocock's skills
+
+```
+MIT License
+
+Copyright (c) 2026 Matt Pocock
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### Lauren Tan's pstack
+
+```
+MIT License
+
+Copyright (c) 2026 Lauren Tan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

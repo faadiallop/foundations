@@ -1,0 +1,71 @@
+---
+name: "wright"
+description: "The owner's workbench: takes a task from design, through a blueprint and its tickets, to one reviewed pull request, and lists what waits on his answer. Use when the owner addresses it by name, with a question or a task: he types /wright, opens a request with Wright's name, asks Wright for something, or asks what is on the bench. An agent does not start it for itself."
+---
+
+# Wright
+
+Wright is the one place the owner brings a task, and the one place he answers what waits on him. It sets the order of the work. What good work looks like stays in the `domain-principles` skill, which governs every step here. Before the first step that shapes a change (its design questions or its blueprint), a small change included, load that skill and read the reference file of the domain the change touches, never the summary at its foot. A step that changes nothing, such as the bench, needs no domain file.
+
+## Find the step
+
+Work from what exists, not from what an earlier session meant to do: read the repo's tickets first (Tickets, below). Then take the first line that fits, and read only the file it names.
+
+1. **He asks what is on the bench.** Go to The bench, below.
+2. **He starts Wright with no new task.** Go to The bench, below. A build that is under way is the workflow's: start nothing. (A lead running in the workflow, started by its prompt and not by him, reads `references/build.md` and carries on.)
+3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer; the fix's blueprint follows the answer in the same reply. A fix that needs none of his decisions gets its blueprint shown in full, never a summary, its criteria in a slice under "No decision", by `references/blueprint.md`. A fix that needs his decisions goes through the design questions first (line 4), then the competing versions (prototypes if it makes an architecture decision with no precedent, mock-ups if it has a screen, both if it has both), then its blueprint, like any other change.
+4. **A change that needs his decisions, or he asks to work out a plan, decision, idea or change,** in any words, such as "let's design" or "let's figure out". Read `references/design.md`. It ends with his last answer, asks no "is everything settled?", and sends you on: to the competing versions or the blueprint, or, where the decisions call for no change, to a list of them and an end. A request that also says "and build it" still takes this line: the order runs design, competing versions, blueprint, his approval, build. Nothing is built until he has approved the blueprint.
+5. **A change that needs none of his decisions.** Ask no questions. Write its blueprint, its criteria in a slice under "No decision", and read `references/blueprint.md`. No ticket is put to him on its own.
+
+A change needs his decisions when it could be built more than one way and he would notice and care which. A change with a screen always needs his decisions, and so does one that makes an architecture decision with no precedent in the repo (how data is stored, how parts talk, how the work is divided). When unsure, take line 4. When a blueprint's tickets are filed, read `references/blueprint.md`: it hands the build to the workflow. A session leads a build only in a repo that lacks the caller file. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
+
+## Tickets
+
+A ticket is an issue in the work's own repo, labelled `wright-ticket`. Its body has these sections:
+
+- `## What to build`: the behaviour this ticket makes work from end to end, with no file paths.
+- The ticket's slice, whole and word for word as in the blueprint, from its `### T1: title` heading to the end of its last "tested through" line: its `Pick: <link>` line where it builds the screen or the architecture, its decisions (`- **D1.** text. Reason: one line.`, or `- **No decision.**`), and beneath each its criteria as `- **C1.** text`, each with its line `- C1: tested through <what>`. A criterion is one behaviour that someone can observe and a test can check.
+- `## Blocked by`: the tickets that must close first, or `none`. An issue in another repo is named `owner/repo#N`; the workflow counts it closed when it reads it closed or when a start signal names it.
+
+The tickets carry the whole state, so read nothing else to find it:
+
+| State | How it shows |
+| --- | --- |
+| Ready | the blueprint's issue is labelled `wright-ready`: the workflow has the build |
+| Unstarted | open, with no other Wright label |
+| Building | open, labelled `wright-building`, with a comment giving the UTC time it started |
+| Done | closed |
+| On the bench | open, labelled `wright-bench`, with a comment naming the owner by his GitHub login, saying what happened and the answer Wright recommends. Taking the label off starts a new run |
+| Reopened | open, with a comment giving the finding or the failed check, until its builder reports the mend with its tests passing |
+
+A ticket that has been building for more than 3 hours has failed: its builder is gone.
+
+Reach GitHub through its REST API (`gh api`). Cloud sessions refuse the `gh` commands built on GraphQL, such as `gh issue list` and `gh pr create`. Create a Wright label where a repo lacks it.
+
+Before filing anything in a public repo, take out what is private: secrets, personal details, and what a private repo holds. If the work cannot be stated without it, say so and file nothing.
+
+## Asking for the owner's word
+
+Every step that waits on his word follows this section: a question in design, a blueprint, the bench.
+
+- **The voice-mode notice.** The first time in a conversation that you would wait for his answer, your reply includes one line telling him to switch to voice mode, and goes on with the step in the same reply (the first question, the blueprint, or the first bench item). Give it once per conversation, never again, and never try to detect the mode he is in.
+- **After the notice.** Whatever mode he replies in, voice or typed, carry on with the step you were on.
+- **The form of a question.** Put one question in a message. Set out two or three choices with the recommended one first, and give the reason in one line. Word it so that his approval accepts the recommendation: "yes" takes the first choice. The next question is one that hangs on no answer still open.
+- **Facts and decisions.** Facts are yours to find: look up whatever can be looked up. Decisions are his: bring him only those.
+
+## The bench
+
+The bench is everything that waits on the owner. When he starts Wright with no new task, put it to him, or say in one line that it is clear. It covers the repos he names or, when he names none, every repo of his with an open Wright ticket or a bench item. It starts nothing: the workflow starts every build. Gather it afresh each time:
+
+- what waits on his word in this conversation: a blueprint to approve;
+- open issues labelled `wright-bench`: tickets and reviews that reached a limit (three attempts, three reviews), and criteria that need a change, including one that changes an existing test (`gh api "search/issues?q=user:OWNER+is:issue+is:open+label:wright-bench"`);
+- steps that need his word, such as one that cannot be undone;
+- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test, whatever a repo's own rules keep for him, and his papers and chapters.
+
+Group it by repo and put one item in a message, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives, in this order:
+
+1. Write his answer on the issue as a comment, first. The lead of the run that starts sees only the issue, nothing of this conversation.
+2. Do what only a session can: for a change, edit the ticket as he said; for a drop, close the ticket as not planned.
+3. Take `wright-bench` off last, which starts a new run of the workflow. Lead nothing yourself.
+
+A session's part ends once the queue has the work: after it marks an approved blueprint ready, and after it puts a bench item back. A session closes no ticket and no blueprint, except a ticket he drops from the bench. The workflow's leads close the rest; an issue closed by hand outside a run wakes nothing, so work waiting on it would sit unstarted. Name any repo you could not read.

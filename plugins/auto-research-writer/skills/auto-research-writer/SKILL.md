@@ -30,10 +30,10 @@ The state lives in GitHub, in branches, pull requests and comments. The script w
 
 ## Each run
 
-1. Run the status script from this skill's folder (the base directory shown when the skill loads):
+1. Run the status script from the root of the library checkout, on whatever branch it is on. Always run the default branch's copy of `library.py`, never the copy on the checked-out branch: a paper's branch may be older than the script. Every other mention of `library.py` in this skill means this form, with its own command in place of `status`:
 
    ```
-   python3 <skill folder>/scripts/library.py status --repo <owner/repo>
+   git fetch -q origin main && git show origin/main:tools/library.py | python3 - status --repo <owner/repo>
    ```
 
    Where the owner's comments are answered by a task of their own, the writing task adds `--no-revise`, and the mode is never `revise`. It prints JSON. Its `mode` names the job and its `do` line says it in a sentence:

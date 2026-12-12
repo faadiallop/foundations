@@ -1,6 +1,6 @@
 ---
 name: "domain-principles"
-description: "Applies the best principles of the domain at hand, held by three named seats per domain and weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, a bug fix or a few lines of code given in chat included: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Use also for a piece of writing worked out in dialogue (an essay, paper, thesis, sermon or story), for a question of theology or doctrine, and when the user asks about or changes the seats (teachers) of a domain."
+description: "Applies the best principles of the domain at hand, held by three named seats per domain and weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, a bug fix or a few lines of code given in chat included, in any field of work, one with no file here too: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Use also for a piece of writing worked out in dialogue (an essay, paper, thesis, sermon or story), for a question of theology or doctrine, and when the user asks about or changes the seats (teachers) of a domain."
 ---
 
 # The Domain Principles Rule
@@ -20,7 +20,8 @@ Identify which domain the work belongs to, then work to that domain's principles
 5. **Look it up when unsure.** If the reference file is missing, does not cover the question, or is stale (see below), consult the seats' own works, or authoritative sources where they are silent, instead of guessing.
 6. **Pass it on where it matters.** When a subagent or another agent will design, change or write something (code, config, a plan it decides, a draft), say in its brief that this rule applies and name the domain's reference file, since an agent that starts fresh sees only its brief. Leave it out of a brief for search or lookup, whose findings come back to you to apply.
 7. **Keep it proportionate.** Apply principles at the scale of the project and of the change. A small change needs only the principles it touches. Do not add enterprise machinery to a small project.
-8. **Prove a change.** Making a change is not proving it. Before you open a pull request or call the work done: a change that a test can measure brings one that fails without it; a change that no test can measure is compared with what it replaces or must match. Run the change on the real thing where it can be run, and show what it did; say what stays unproven and do not report that part as done. A passing test and your own word that it works are not the real thing's answer. Never change a check to suit the result. Scale it as step 7 says: a one-line fix takes a line of proof.
+8. **Prove a change.** Making a change is not proving it. Before you open a pull request or call the work done: a change that a test can measure brings one that fails without it; a change that no test can measure is compared with what it replaces or must match. Choose the cheapest check that fails without the change: a test that already exists, then a new test that runs as code, and an eval only where code cannot observe the behaviour, with its cost stated. Keep the check in the repo so that it runs again. Run the change on the real thing where it can be run, and show what it did; say what stays unproven and do not report that part as done. A passing test and your own word that it works are not the real thing's answer. Never change a check to suit the result. Scale it as step 7 says: a one-line fix takes a line of proof.
+9. **Compare before committing.** For a decision with no precedent in the codebase, build three versions that differ in a way that matters, mock-ups for a screen and prototypes for an architecture, and compare them before committing to one. Reason: a first idea chosen alone is rarely the best of those that could be built, and a neighbour's view searches the case (Prov. 18:17). Lauren Tan, pstack, `principle-exhaust-the-design-space`.
 
 ## The seats
 
@@ -79,7 +80,7 @@ Each file holds the principles of one domain, with its seats and sources. The pa
 
 **If you cannot read the files** (for example, only this page was loaded), fetch them from `https://github.com/faadiallop/foundations/tree/main/plugins/domain-principles/skills/domain-principles/references`, or fall back to the summary below.
 
-**A domain with no file.** Apply the same rule: find that field's recognised principles from authoritative sources, weighed under Scripture, and work to them.
+**A domain with no file.** Apply the same rule: before you answer, search the web for that field's recognised principles from authoritative sources, weigh what you find under Scripture, and work to them. Never answer such a plan or change from memory.
 
 ## Fallback summary
 
