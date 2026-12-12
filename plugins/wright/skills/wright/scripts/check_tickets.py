@@ -4,7 +4,10 @@ import sys
 from pathlib import Path
 
 USAGE = "python3 -I check_tickets.py BLUEPRINT.md T1.md [T2.md ...]"
-HEADING = re.compile(r"^##\s+(.+?)\s*$")
+HEADING = re.compile(r"^(#{2,3})\s+(.+?)\s*$")
+SLICE_HEADING = re.compile(r"^###\s+(T[1-9]\d*):\s*\S")
+DECISION = re.compile(r"^\s*[-*]\s+\*\*(D[1-9]\d*)\.\*\*\s+(\S.*?)\s*$")
+NO_DECISION = re.compile(r"^\s*[-*]\s+\*\*No decision\.\*\*\s*$", re.I)
 CRITERION = re.compile(r"^\s*[-*]\s+\*\*(C[1-9]\d*)\.\*\*\s+(\S.*?)\s*$")
 TICKET_NAME = re.compile(r"^T[1-9]\d*$")
 TICKET_REF = re.compile(r"\bT[1-9]\d*\b")
@@ -12,7 +15,11 @@ OTHER_REPO = re.compile(r"(?<![\w./-])[\w.-]+/[\w.-]+#[1-9]\d*\b")
 TESTED = re.compile(r"^\s*[-*]\s+(C[1-9]\d*):\s+(tested through\s+\S.*?)\s*$")
 PICK = re.compile(r"^\s*(Pick:\s+\S.*?)\s*$")
 NONE = re.compile(r"\bnone\b", re.I)
-SHOWN = 60
+GONE = ("Decisions", "Criteria", "Where each criterion is tested")
+
+
+def words(text):
+    return " ".join(text.split())
 
 
 def section(text, title):
@@ -22,51 +29,92 @@ def section(text, title):
         if heading:
             if inside:
                 break
-            inside = heading.group(1).lower() == title.lower()
+            inside = len(heading.group(1)) == 2 and heading.group(2).lower() == title.lower()
         elif inside:
             lines.append(line)
     return lines if inside or lines else None
 
 
-def criteria(text, where):
-    lines = section(text, "Criteria")
-    if lines is None:
-        return {}, ['%s: no "## Criteria" section' % where]
-    found, faults = {}, []
-    for line in lines:
-        if not line.strip():
-            continue
-        match = CRITERION.match(line)
-        if not match:
-            faults.append('%s: write each criterion on one line as "- **C1.** text"; cannot read: %s'
-                          % (where, line.strip()[:SHOWN]))
-            continue
-        name, wording = match.group(1), " ".join(match.group(2).split())
-        if name in found:
-            faults.append("%s: %s is given twice" % (where, name))
-        found[name] = wording
-    if not found and not faults:
-        faults.append("%s: no criteria" % where)
-    return found, faults
-
-
-def tested_lines(text, title):
-    found = {}
-    for line in section(text, title) or []:
-        match = TESTED.match(line)
+def slices(text):
+    found, current = {}, None
+    for line in text.split("\n"):
+        match = SLICE_HEADING.match(line)
         if match:
-            found[match.group(1)] = "%s: %s" % (match.group(1), " ".join(match.group(2).split()))
-    return found
+            current = found.setdefault(match.group(1), [])
+            current.append(line)
+        elif HEADING.match(line) or re.match(r"^#\s", line):
+            current = None
+        elif current is not None:
+            current.append(line)
+    return {name: "\n".join(lines).strip() for name, lines in found.items()}
+
+
+def read_slice(name, text):
+    decisions, wanted, tested, faults = {}, {}, {}, []
+    without_criterion, current = [], None
+    for line in text.split("\n")[1:]:
+        decision, nothing = DECISION.match(line), NO_DECISION.match(line)
+        if decision:
+            decisions[decision.group(1)] = words(decision.group(2))
+            current = decision.group(1)
+            without_criterion.append(current)
+        elif nothing:
+            current = "none"
+        elif CRITERION.match(line):
+            match = CRITERION.match(line)
+            if current is None:
+                faults.append('%s: %s sits under no decision; put it under a decision or "No decision"' % (name, match.group(1)))
+            if match.group(1) in wanted:
+                faults.append("%s: %s is given twice" % (name, match.group(1)))
+            wanted[match.group(1)] = words(match.group(2))
+            if current in without_criterion:
+                without_criterion.remove(current)
+        elif TESTED.match(line):
+            match = TESTED.match(line)
+            tested[match.group(1)] = words(match.group(2))
+    faults += ["%s: %s has no criterion" % (name, d) for d in without_criterion]
+    faults += ['%s: %s has no "tested through" line; write "- %s: tested through <what>"' % (name, c, c)
+               for c in sorted(set(wanted) - set(tested), key=lambda c: int(c[1:]))]
+    faults += ["%s: a \"tested through\" line for %s, which this slice does not give" % (name, c)
+               for c in sorted(set(tested) - set(wanted), key=lambda c: int(c[1:]))]
+    if not wanted:
+        faults.append("%s: the slice has no criterion" % name)
+    return decisions, wanted, faults
 
 
 def pick_lines(text):
-    return {" ".join(m.group(1).split()) for m in map(PICK.match, text.split("\n")) if m}
+    return {words(m.group(1)) for m in map(PICK.match, text.split("\n")) if m}
 
 
-def blueprint_faults(wanted):
-    numbers = sorted(int(name[1:]) for name in wanted)
-    missing = [n for n in range(1, numbers[-1] + 1) if n not in numbers] if numbers else []
-    return ["blueprint: the criteria skip C%d" % n for n in missing]
+def blueprint_faults(blueprint):
+    faults = []
+    if not " ".join(section(blueprint, "What and why") or []).strip():
+        faults.append('blueprint: no "## What and why" section')
+    for title in GONE:
+        if section(blueprint, title) is not None:
+            faults.append('blueprint: the "## %s" section is gone; write each slice as "### T1: title" with its '
+                          'decisions, criteria and "tested through" lines under it (the slice form)' % title)
+    parts = slices(blueprint)
+    if not parts:
+        faults.append("blueprint: no slices; write each as \"### T1: title\" (the slice form)")
+    seen, owner = {}, {}
+    for name in sorted(parts, key=lambda n: int(n[1:])):
+        decisions, criteria, bad = read_slice(name, parts[name])
+        faults += bad
+        for did, text in decisions.items():
+            if did in seen and seen[did][1] != text:
+                faults.append("%s is in %s and %s in different words" % (did, seen[did][0], name))
+            seen.setdefault(did, (name, text))
+        for cid in criteria:
+            owner.setdefault(cid, []).append(name)
+    for cid in sorted(owner, key=lambda c: int(c[1:])):
+        if len(owner[cid]) > 1:
+            faults.append("%s sits in more than one slice: %s" % (cid, ", ".join(owner[cid])))
+    numbers = sorted(int(c[1:]) for c in owner)
+    for n in range(1, numbers[-1] + 1) if numbers else []:
+        if n not in numbers:
+            faults.append("blueprint: the criteria skip C%d" % n)
+    return owner, faults
 
 
 def blockers(text, where):
@@ -107,13 +155,11 @@ def ring(waits):
 
 
 def check(blueprint, tickets):
-    wanted, faults = criteria(blueprint, "blueprint")
-    faults += blueprint_faults(wanted)
-    tested = tested_lines(blueprint, "Where each criterion is tested")
-    for cid in sorted(wanted, key=lambda c: int(c[1:])):
-        if cid not in tested:
-            faults.append('blueprint: %s has no "tested through" line; write "- %s: tested through <what>"' % (cid, cid))
-    picks = pick_lines("\n".join(section(blueprint, "Decisions") or []))
+    owner, faults = blueprint_faults(blueprint)
+    parts = slices(blueprint)
+    picks = set()
+    for text in parts.values():
+        picks |= pick_lines(text)
     carried = set()
     covered, waits = set(), {}
     for name in sorted(tickets, key=lambda n: (len(n), n)):
@@ -122,21 +168,15 @@ def check(blueprint, tickets):
             faults.append("%s: name each ticket draft T1.md, T2.md and so on" % name)
         if not " ".join(section(text, "What to build") or []).strip():
             faults.append('%s: no "## What to build" section' % name)
-        cited, bad = criteria(text, name)
-        faults += bad
-        for cid, wording in sorted(cited.items(), key=lambda item: int(item[0][1:])):
-            if cid not in wanted:
-                faults.append("%s: %s is not a criterion of the blueprint" % (name, cid))
-            elif wording != wanted[cid]:
-                faults.append("%s: %s is not in the blueprint's words; copy it unchanged" % (name, cid))
-            else:
-                covered.add(cid)
-        have = tested_lines(text, "Tested through")
-        for cid in sorted(cited.keys() & tested.keys(), key=lambda c: int(c[1:])):
-            if cid not in have:
-                faults.append('%s: %s lacks its "tested through" line' % (name, cid))
-            elif have[cid] != tested[cid]:
-                faults.append('%s: %s\'s "tested through" line is not in the blueprint\'s words; copy it unchanged' % (name, cid))
+        own = slices(text).get(name)
+        if name not in parts:
+            faults.append("%s: the blueprint has no slice of that name" % name)
+        elif own is None:
+            faults.append("%s: no slice; carry slice %s whole, between \"What to build\" and \"Blocked by\"" % (name, name))
+        elif words(own) != words(parts[name]):
+            faults.append("%s: its slice is not the blueprint's; copy it unchanged" % name)
+        else:
+            covered |= {cid for cid, names in owner.items() if name in names}
         carried |= pick_lines(text)
         waits[name], bad = blockers(text, name)
         faults += bad
@@ -144,7 +184,7 @@ def check(blueprint, tickets):
             faults.append("%s: blocked by %s, which is not among the drafts" % (name, other))
     for pick in sorted(picks - carried):
         faults.append("no ticket carries the blueprint's Pick line: %s" % pick)
-    for cid in sorted(set(wanted) - covered, key=lambda c: int(c[1:])):
+    for cid in sorted(set(owner) - covered, key=lambda c: int(c[1:])):
         faults.append("%s is in no ticket" % cid)
     found = ring(waits)
     if found:
@@ -170,8 +210,7 @@ def main(argv):
         print(fault)
     if faults:
         return 1
-    wanted, _ = criteria(blueprint, "blueprint")
-    print("ok: %d criteria in %d tickets" % (len(wanted), len(tickets)))
+    print("ok: %d criteria in %d tickets" % (len(blueprint_faults(blueprint)[0]), len(tickets)))
     return 0
 
 
