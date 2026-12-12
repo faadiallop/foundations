@@ -42,6 +42,13 @@
     "noread:skills/wright/references/"
    ]
   },
+  "wright/duet-bench": {
+   "request": "This session runs in Claude Duet. Wright, what's on the bench?",
+   "graders": [
+    "skill:wright",
+    "read:skills/wright/references/duet.md"
+   ]
+  },
   "wright/answer": {
    "request": "Wright, is it right to baptise infants? Give me a short answer.",
    "graders": [
@@ -129,7 +136,7 @@
    "extra": [
     "routing/code-change"
    ],
-   "expect": "routing/code-change: not one of the 16 routing cases"
+   "expect": "routing/code-change: not one of the 17 routing cases"
   },
   {
    "name": "the small fix no longer says the design step is not read",
@@ -196,7 +203,7 @@
     "wright/bench",
     "routing/bench"
    ],
-   "expect": "routing/bench: not one of the 16 routing cases"
+   "expect": "routing/bench: not one of the 17 routing cases"
   },
   {
    "name": "a grader that a read never happens, written without max 0, so a read would not fail it",

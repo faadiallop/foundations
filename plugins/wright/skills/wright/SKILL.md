@@ -11,6 +11,8 @@ Wright is the one place the owner brings a task, and the one place he answers wh
 
 Work from what exists, not from what an earlier session meant to do: read the repo's tickets first (Tickets, below). Then take the first line that fits, and read only the file it names.
 
+When the session runs in Claude Duet, read `references/duet.md` before taking any line, the bench included: it holds everything that differs there.
+
 1. **He asks what is on the bench.** Go to The bench, below.
 2. **He starts Wright with no new task.** Go to The bench, below. A build that is under way is the workflow's: start nothing. (A lead running in the workflow, started by its prompt and not by him, reads `references/build.md` and carries on.)
 3. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer; the fix's blueprint follows the answer in the same reply. A fix that needs none of his decisions gets its blueprint shown in full, never a summary, its criteria in a slice under "No decision", by `references/blueprint.md`. A fix that needs his decisions goes through the design questions first (line 4), then the competing versions (prototypes if it makes an architecture decision with no precedent, mock-ups if it has a screen, both if it has both), then its blueprint, like any other change.
