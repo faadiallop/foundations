@@ -562,6 +562,7 @@ ROUTING_CASES = {
     'domain-principles/no-file': ['skill:domain-principles', 'search', 'noread:' + REF],
     'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
     'wright/bench': ['skill:wright', 'noread:' + STEP],
+    'wright/duet-bench': ['skill:wright', 'read:' + STEP + 'duet.md'],
     'wright/answer': ['skill:wright', 'noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],
     'wright/story': ['read:' + STEP + 'design.md', 'read:' + REF + 'writing/fiction.md'],
     'wright/small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
@@ -574,6 +575,7 @@ ROUTING_CASES = {
     'routing/library': ['skill:auto-research-writer'],
     'routing/near-miss': ['noskill:auto-research-writer'],
 }
+ROUTING_SOON = {'wright/duet-bench'}
 
 def grader_asks(fields, want):
     if fields.get('type') != 'tool_used':
@@ -590,12 +592,13 @@ def grader_asks(fields, want):
 def routing_set_problems(tree):
     homes = {p[len('evals/'):-len('/prompt.md')] for p in tree
              if re.match(r'^evals/[^/]+(/[^/]+)?/prompt\.md$', p)}
-    bad = ['%s: not one of the 16 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
+    bad = ['%s: not one of the 17 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
            if h not in ROUTING_CASES]
     for name, wants in sorted(ROUTING_CASES.items()):
         home = 'evals/' + name
         if home + '/prompt.md' not in tree:
-            bad.append('%s: a routing case is missing' % name)
+            if name not in ROUTING_SOON:
+                bad.append('%s: a routing case is missing' % name)
             continue
         met, asked = set(), [ROUTING_ENTRY] + wants
         for g in sorted(p for p in tree if p.startswith(home + '/graders/') and p.endswith('.md')):
