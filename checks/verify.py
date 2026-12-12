@@ -777,20 +777,17 @@ def seats_kept_problems(old, new):
                 for s in run.locked_seats(old[p]) if s not in now]
     return bad
 
-def git(repo, *args):
-    return subprocess.run(('git', '-C', repo) + args, capture_output=True, encoding='utf-8', check=True).stdout
-
 def kept_changes(repo, base, head):
-    fork = git(repo, 'merge-base', base, head).strip()
-    before = git(repo, 'ls-tree', '-r', '--name-only', fork).splitlines()
-    after = git(repo, 'ls-tree', '-r', '--name-only', head).splitlines()
+    fork = run.merge_base_of(repo, base, head)
+    before = run.names_unquoted(repo, 'ls-tree', '-r', '--name-only', fork)
+    after = run.names_unquoted(repo, 'ls-tree', '-r', '--name-only', head)
     try:
-        renames = json.loads(git(repo, 'show', '%s:%s' % (head, MARKET), '--')).get('renames')
+        renames = json.loads(run.git(repo, *run.revision_only('show', '%s:%s' % (head, MARKET)))).get('renames')
     except (subprocess.CalledProcessError, ValueError, AttributeError):
         renames = None
     files = [p for p in before if p in after and run.ref_root(p) and p.endswith('.md')]
-    old = {p: git(repo, 'show', '%s:%s' % (fork, p), '--') for p in files}
-    new = {p: git(repo, 'show', '%s:%s' % (head, p), '--') for p in files}
+    old = {p: run.git(repo, *run.revision_only('show', '%s:%s' % (fork, p))) for p in files}
+    new = {p: run.git(repo, *run.revision_only('show', '%s:%s' % (head, p))) for p in files}
     return names_problems(before, after, renames) + seats_kept_problems(old, new)
 
 
@@ -875,6 +872,13 @@ def _selftest():
         got = 'fail' if seats_kept_problems(c['old'], c['new']) else 'pass'
         if got != c['expect']:
             fails.append('kept seats %r: expected %s, got %s' % (c['name'], c['expect'], got))
+    for c in kept['repos']:
+        with tempfile.TemporaryDirectory() as tmp:
+            if not run.build_repo(tmp, c):
+                continue
+            got = 'fail' if kept_changes(tmp, 'base', 'head') else 'pass'
+        if got != c['expect']:
+            fails.append('kept repos %r: expected %s, got %s' % (c['name'], c['expect'], got))
     with tempfile.TemporaryDirectory() as tmp:
         os.mkdir(os.path.join(tmp, 'node_modules'))
         for name, data in (('blob.md', b'\xff\xfe\x00'), ('plain.md', b'plain\r\nand\rmore\n'),
