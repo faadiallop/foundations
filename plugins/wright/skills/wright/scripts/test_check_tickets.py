@@ -195,7 +195,7 @@ class Check(unittest.TestCase):
         self.assertFault(faults(picked, T1=t1, T2=T2), "no ticket carries the blueprint's Pick line")
 
     def test_C7_a_pick_that_is_not_a_link_into_a_prototypes_branch_is_a_fault(self):
-        for bad in ("https://example.com/mockup-b", "https://github.com/o/r/tree/main/b", "https://github.com/o/r/tree/wright/prototypes-x/b", "some words"):
+        for bad in ("https://example.com/page-b", "https://github.com/o/r/tree/main/b", "https://github.com/o/r/tree/wright/prototypes-x/b", "some words"):
             line = "Blocked by: none\nPick: %s\n" % bad
             picked = BLUEPRINT.replace("Blocked by: none\n", line)
             t1 = ticket(SLICE1.replace("Blocked by: none\n", line), "none")
