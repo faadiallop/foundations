@@ -204,6 +204,14 @@ def forbidden_problems(tree):
             % p for p in sorted(tree)
             if p.startswith('plugins/') and p.rsplit('/', 1)[-1].lower() in ('agents.md', 'claude.md')]
 
+MINIATURE = FIXTURES + 'repo/'
+
+def miniature_problems(tree):
+    """The miniature repository the checks test themselves on stays JSON: a folder of real
+    files would be taken for the real thing by a tool that walks the repository."""
+    return ['%s: the miniature repository in %s is kept as JSON files only' % (p, MINIATURE)
+            for p in sorted(tree) if p.startswith(MINIATURE) and not p.endswith('.json')]
+
 SAYS_ONLY = re.compile(r"^echo '[^']*'$")
 
 def commands(node):
@@ -727,7 +735,7 @@ def workflow_problems(tree):
 def content_problems(tree):
     unnamed, notes = unnamed_references(tree)
     bad = (path_problems(tree) + json_problems(tree) + manifest_problems(tree) + skill_problems(tree)
-           + forbidden_problems(tree) + component_problems(tree) + hook_problems(tree)
+           + forbidden_problems(tree) + miniature_problems(tree) + component_problems(tree) + hook_problems(tree)
            + readme_problems(tree) + routing_problems(tree) + rule_problems(tree) + unnamed
            + pointer_problems(tree) + eval_problems(tree) + routing_gate(tree) + prose_test_problems(tree) + skill_shell_problems(tree) + shape_problems(tree)
            + hidden_problems(tree, machinery=False))
