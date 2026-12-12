@@ -575,7 +575,6 @@ ROUTING_CASES = {
     'routing/library': ['skill:auto-research-writer'],
     'routing/near-miss': ['noskill:auto-research-writer'],
 }
-ROUTING_SOON = {'wright/duet-bench'}
 
 def grader_asks(fields, want):
     if fields.get('type') != 'tool_used':
@@ -597,8 +596,7 @@ def routing_set_problems(tree):
     for name, wants in sorted(ROUTING_CASES.items()):
         home = 'evals/' + name
         if home + '/prompt.md' not in tree:
-            if name not in ROUTING_SOON:
-                bad.append('%s: a routing case is missing' % name)
+            bad.append('%s: a routing case is missing' % name)
             continue
         met, asked = set(), [ROUTING_ENTRY] + wants
         for g in sorted(p for p in tree if p.startswith(home + '/graders/') and p.endswith('.md')):
