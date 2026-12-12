@@ -98,5 +98,24 @@
    "plugins/domain-principles/skills/domain-principles/references/theology.md"
   ],
   "expect": "pass"
+ },
+ {
+  "name": "a reference file whose name has an odd character, with another change",
+  "commits": [
+   {
+    "on": "base",
+    "files": {
+     "README.md": "base\n"
+    }
+   },
+   {
+    "on": "head",
+    "files": {
+     "plugins/domain-principles/skills/domain-principles/references/engineering/café.md": "Last refreshed: 2026-12-12\n\nSeats: A; B; C\n\n# Sample\n",
+     "README.md": "head\n"
+    }
+   }
+  ],
+  "expect": "fail"
  }
 ]
