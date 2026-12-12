@@ -197,6 +197,45 @@
     "routing/bench"
    ],
    "expect": "routing/bench: not one of the 16 routing cases"
+  },
+  {
+   "name": "a grader that a read never happens, written without max 0, so a read would not fail it",
+   "remove_grader": [
+    "wright/bench",
+    "noread:skills/wright/references/"
+   ],
+   "add_raw": [
+    "wright/bench",
+    "no-steps",
+    "---\ntype: tool_used\ntool: Read\ninput_match: '\"file_path\"\\s*:\\s*\"[^\"]*skills/wright/references/'\nmin: 0\n---\n"
+   ],
+   "expect": "wright/bench: no grader for noread skills/wright/references/"
+  },
+  {
+   "name": "a grader that a skill loads, written with min 0, so it passes when the skill never loads",
+   "remove_grader": [
+    "wright/bench",
+    "skill:wright"
+   ],
+   "add_raw": [
+    "wright/bench",
+    "loads",
+    "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?wright\"'\nmin: 0\n---\n"
+   ],
+   "expect": "wright/bench: no grader for skill wright"
+  },
+  {
+   "name": "a grader that a skill loads, written with max 0, so it fails when the skill loads",
+   "remove_grader": [
+    "wright/bench",
+    "skill:wright"
+   ],
+   "add_raw": [
+    "wright/bench",
+    "loads",
+    "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?wright\"'\nmax: 0\n---\n"
+   ],
+   "expect": "wright/bench: no grader for skill wright"
   }
  ]
 }
