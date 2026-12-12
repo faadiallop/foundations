@@ -381,5 +381,72 @@ class C3DecidesAfresh(unittest.TestCase):
         self.assertEqual(self.run_main(first_taken), "start=true\nblueprint=#30\n")
 
 
+class C1SaysWhatItDecided(unittest.TestCase):
+    """C1: the gate prints one line to the log for each decision. The output file keeps its two lines."""
+
+    def run_main(self, event_name, event, issues, token="true", extra_env=None):
+        import io, json, os, tempfile
+        from contextlib import redirect_stderr, redirect_stdout
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            path, out = os.path.join(tmp, "event.json"), os.path.join(tmp, "out")
+            Path(path).write_text(json.dumps(event))
+            env = {"REPO": "faadiallop/x", "OWNER": OWNER, "GITHUB_EVENT_PATH": path,
+                   "GITHUB_EVENT_NAME": event_name, "GITHUB_OUTPUT": out, "HAS_TOKEN": token, **(extra_env or {})}
+            pages = lambda p: issues if "/issues?" in p else []
+            posts = lambda *a: ""
+            err, std = io.StringIO(), io.StringIO()
+            with mock.patch.dict(os.environ, env), mock.patch.object(G, "pages", pages), \
+                    mock.patch.object(G, "gh", posts), \
+                    mock.patch.object(G, "read_other_repos", lambda i: {}), \
+                    mock.patch.object(G, "read_blueprints", lambda i, *a: {}), \
+                    redirect_stderr(err), redirect_stdout(std):
+                G.main()
+            return err.getvalue(), std.getvalue(), Path(out).read_text()
+
+    def test_c1_a_start_names_the_event_the_owner_and_the_blueprint(self):
+        log, _, out = self.run_main("issues", labeled(OWNER, "wright-ready"), READY)
+        self.assertEqual(log.count("\n"), 1)
+        self.assertIn("issues", log)
+        self.assertIn("labeled", log)
+        self.assertIn("owner=yes", log)
+        self.assertIn("starts blueprint #10", log)
+        self.assertEqual(out, "start=true\nblueprint=#10\n")
+
+    def test_c1_nothing_ready_is_said(self):
+        log, _, out = self.run_main("workflow_dispatch", {"sender": {"login": OWNER}}, [blueprint(10, ["wright-bench"]), ticket(11, 10)])
+        self.assertEqual(log.count("\n"), 1)
+        self.assertIn("workflow_dispatch", log)
+        self.assertIn("owner=yes", log)
+        self.assertIn("nothing is ready", log)
+
+    def test_c1_an_event_not_sent_by_the_owner_says_so(self):
+        log, _, out = self.run_main("issues", labeled("stranger", "wright-ready"), READY)
+        self.assertEqual(log.count("\n"), 1)
+        self.assertIn("owner=no", log)
+        self.assertIn("starts nothing", log)
+        self.assertEqual(out, "start=false\nblueprint=\n")
+
+    def test_c1_the_issue_put_on_the_bench_is_named(self):
+        log, _, out = self.run_main("workflow_dispatch", {"sender": {"login": OWNER}}, READY, token="false")
+        self.assertEqual(log.count("\n"), 1)
+        self.assertIn("owner=yes", log)
+        self.assertIn("benches #10", log)
+
+    def test_c1_the_decision_is_said_again_at_each_run(self):
+        first, _, _ = self.run_main("workflow_dispatch", {"sender": {"login": OWNER}}, READY)
+        second, _, _ = self.run_main("workflow_dispatch", {"sender": {"login": OWNER}}, [blueprint(10, ["wright-bench"]), ticket(11, 10)])
+        self.assertIn("starts blueprint #10", first)
+        self.assertIn("nothing is ready", second)
+
+    def test_c3_no_line_holds_a_token(self):
+        secret = "ghp_SECRETVALUE123"
+        env = {"GH_TOKEN": secret, "CLAUDE_CODE_OAUTH_TOKEN": secret, "WRIGHT_START_TOKEN": secret}
+        for token in ("true", "false"):
+            log, std, _ = self.run_main("workflow_dispatch", {"sender": {"login": OWNER}}, READY, token, env)
+            self.assertTrue(log)
+            self.assertNotIn(secret, log + std)
+
+
 if __name__ == "__main__":
     unittest.main()

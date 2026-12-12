@@ -61,7 +61,13 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 
 When a builder stops after its third attempt, or reports that a criterion cannot be tested as its line names, put the ticket on the bench: add `wright-bench`, take off `wright-building`, and comment what happened, with the command that shows it and the answer you recommend: retry, change the ticket, or drop it. Leave its branch as it stands. Hold every ticket it blocks, and carry on with the tickets it does not block. Then, when all that can be built is built, stop: the review and the pull request wait until the bench is clear.
 
-When he answers: for a retry, take off `wright-bench` and send the builder of the ticket a message to go on, or, only if its session has ended, start a new builder as step 6 says; for a change, first edit the ticket as he says; for a drop, close it as not planned and say in the pull request what the work now lacks.
+When he answers, in a conversation, a Wright session puts the item back as the bench section of `SKILL.md` says: his answer on the issue as a comment, the ticket edited or closed as not planned if that is the answer, and `wright-bench` taken off last. The next run's lead then carries it out.
+
+A lead that takes up an issue which was on the bench reads the owner's answer in its comments and acts on it:
+
+- **Retry:** start a new builder as step 6 says, with a brief that carries what went wrong before: the bench comment and the builder's report. The first builder is gone, so there is none to send a message to.
+- **Change:** the ticket already reads as he said; build it as it now stands.
+- **Drop:** the ticket is closed as not planned; say in the pull request what the work now lacks.
 
 ## Review
 
