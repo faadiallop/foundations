@@ -1502,6 +1502,6 @@
   "set": {
    "plugins/wright/.claude-plugin/plugin.json": "{\"name\": \"wright\", \"description\": \"x\"}\n"
   },
-  "expect": "routing-note: not one of the 16 routing cases"
+  "expect": "routing-note: not one of the 17 routing cases"
  }
 ]
