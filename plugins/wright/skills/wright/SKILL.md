@@ -48,6 +48,7 @@ Before filing anything in a public repo, take out what is private: secrets, pers
 
 Every step that waits on his word follows this section: a question in design, a blueprint, the bench.
 
+- **Ask him yourself.** Put every design question, the pick of a version and the blueprint to him yourself, in the conversation he is in. A helper (a subagent or another thread) may do the reading behind a question; the asking stays with you. Reason: a question handed to a helper does not reach him until he asks for it.
 - **The voice-mode notice.** The first time in a conversation that you would wait for his answer, your reply includes one line telling him to switch to voice mode, and goes on with the step in the same reply (the first question, the blueprint, or the first bench item). Give it once per conversation, never again, and never try to detect the mode he is in.
 - **After the notice.** Whatever mode he replies in, voice or typed, carry on with the step you were on.
 - **The form of a question.** Put one question in a message. Set out two or three choices with the recommended one first, and give the reason in one line. Word it so that his approval accepts the recommendation: "yes" takes the first choice. The next question is one that hangs on no answer still open.
