@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFS = 'plugins/domain-principles/skills/domain-principles/references'
@@ -36,18 +37,25 @@ def scope_problems(paths, moved=()):
     return ['%s: a pull request that changes the reference files may change only them and %s'
             % (p, LOG) for p in paths if p not in in_scope]
 
+def git(repo, *args):
+    return subprocess.run(('git', '-C', repo) + args, capture_output=True, encoding='utf-8', check=True).stdout
+
+def names_unquoted(repo, command, *args):
+    return [p for p in git(repo, command, '-z', *args).split('\0') if p]
+
+def revision_only(*args):
+    return args + ('--',)
+
+def merge_base_of(repo, base, head):
+    return git(repo, 'merge-base', base, head).strip()
+
 def changed_paths(repo, base, head):
-    out = subprocess.run(['git', '-C', repo, 'diff', '--name-only', '--no-renames', '-z',
-                          '%s...%s' % (base, head)],
-                         capture_output=True, encoding='utf-8', check=True).stdout
-    return [p for p in out.split('\0') if p]
+    return names_unquoted(repo, 'diff', '--name-only', '--no-renames', '%s...%s' % (base, head))
 
 def moved_paths(repo, base, head):
-    out = subprocess.run(['git', '-C', repo, 'diff', '--name-status', '-M100%', '-z',
-                          '%s...%s' % (base, head)],
-                         capture_output=True, encoding='utf-8', check=True).stdout.split('\0')
+    out = names_unquoted(repo, 'diff', '--name-status', '-M100%', '%s...%s' % (base, head))
     moved, i = set(), 0
-    while i < len(out) and out[i]:
+    while i < len(out):
         status = out[i]
         if status[0] in 'RC':
             old, new = out[i + 1], out[i + 2]
@@ -248,7 +256,7 @@ def headings_problems(name, old, new):
             for h in gone if h.lower() not in said]
 
 def show(repo, rev, path):
-    r = subprocess.run(['git', '-C', repo, 'show', '%s:%s' % (rev, path), '--'],
+    r = subprocess.run(('git', '-C', repo) + revision_only('show', '%s:%s' % (rev, path)),
                        capture_output=True, encoding='utf-8')
     return r.stdout if r.returncode == 0 else None
 
@@ -266,6 +274,39 @@ def headings_changes(repo, base, head):
         bad += headings_problems(p, old, new)
     return bad
 
+
+def build_repo(folder, case):
+    def call(*args):
+        subprocess.run(('git', '-C', folder, '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid',
+                        '-c', 'commit.gpgsign=false') + args, capture_output=True, check=True)
+    def write(path, text):
+        full = os.path.join(folder, *path.split('/'))
+        if text is None:
+            os.remove(full)
+            return
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text)
+    call('init', '-q')
+    call('config', 'core.quotepath', 'true')
+    call('symbolic-ref', 'HEAD', 'refs/heads/base')
+    made, on = set(), 'base'
+    for step in case['commits']:
+        branch = step['on']
+        if branch != on:
+            call('checkout', '-q', *((branch,) if branch in made else ('-b', branch, 'base')))
+        made.add(branch)
+        on = branch
+        for path, text in step['files'].items():
+            write(path, text)
+        call('add', '-A')
+        call('commit', '-q', '--no-verify', '-m', 'fixture')
+    try:
+        for path, text in case.get('disk', {}).items():
+            write(path, text)
+    except OSError:
+        return False
+    return True
 
 def selftest():
     fails = []
@@ -294,7 +335,12 @@ def selftest():
             fails.append('headings %r: expected %s, got %s' % (c['name'], c['expect'], got))
     cases = json.load(open(os.path.join(fx, 'scope.json'), encoding='utf-8'))
     for c in cases:
-        got = 'fail' if scope_problems(c['paths'], set(c.get('moved', ()))) else 'pass'
+        if 'commits' in c:
+            with tempfile.TemporaryDirectory() as tmp:
+                build_repo(tmp, c)
+                got = 'fail' if scope_problems(changed_paths(tmp, 'base', 'head'), moved_paths(tmp, 'base', 'head')) else 'pass'
+        else:
+            got = 'fail' if scope_problems(c['paths'], set(c.get('moved', ()))) else 'pass'
         if got != c['expect']:
             fails.append('scope %r: expected %s, got %s' % (c['name'], c['expect'], got))
     return fails
