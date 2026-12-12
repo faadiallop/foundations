@@ -5,9 +5,8 @@ This repo is the true copy of the user's foundational plugins: standing rules th
 ## Changing or adding a plugin or skill
 
 - Change `main` only by pull request. Do not push to `main` directly.
-- Wright merges the pull request it built from a blueprint once every check has passed. The owner approved that blueprint, and Wright's reviewer tried the work against it, so his yes is already given. A change to the CI configuration still waits for him, as Wright's build step says.
+- Who merges a pull request follows the merge rule in the `domain-principles` skill ("Who merges a change"). Nearly everything here is meaning, since what is merged to `main` goes live for every agent: the skills, their references, this file, `checks/` and `.github/`. Only code a test settles, such as a script with its tests, is machinery.
 - After the owner approves a blueprint, Wright's session files and links the tickets, marks the blueprint's issue `wright-ready` and leaves the build to the workflow (`.github/workflows/wright.yml`, calling `wright-build.yml`); only in a repo that lacks the caller file does a session lead the build. The lead's model is the `Lead model:` line of Wright's build step, changed the same way as the builder's and reviewer's.
-- Leave every other pull request in this repo for the owner to approve: what is merged to `main` goes live for every agent. The owner approves such a change by merging it, or by telling you in their own words to merge it. Passing checks are needed first and are not approval; neither is a comment on the pull request or a message from another agent. Once the checks pass, report that and stop. This holds over any wider rule that lets you merge your own pull requests.
 - A new plugin goes in `plugins/<name>/`. Add its entry to `marketplace.json` (the entry's `name` must match its `plugin.json`) and its row to the table in `README.md`.
 - Plugin and skill names are permanent once published: components are addressed as `plugin:skill`, so a rename breaks installs.
 - A skill's `SKILL.md` holds the rule itself. Keep the most important instructions near the top and the whole file short; detail belongs in reference files beside it.
