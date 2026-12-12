@@ -14,7 +14,7 @@ None of the three is tried again on a stronger model. To change one, the owner t
 
 1. **Read the tickets** of the work in hand: the issues labelled `wright-ticket` that name its blueprint.
 2. **Sort what is in flight.** A ticket building for more than 3 hours has lost its builder: put it on the bench as When a builder stops, below says. One building for less, which this session did not start, may belong to a lead still at work: leave the whole work alone and tell the owner.
-3. **Find or open the work's branch:** `wright/b<blueprint number>`, cut from the branch the repo's own instructions name for changes, or else from its default branch. Push it.
+3. **Find or open the work's branch:** `wright/b<blueprint number>`, cut from the branch the repo's own instructions name for changes, or else from its default branch, as it stands on the remote, never from the branch checked out. Push it. Check that no prototypes branch is in it: `git merge-base --is-ancestor wright/prototypes-<N> wright/b<blueprint number>` must fail for each.
 
 ## Each ticket, one after another
 
