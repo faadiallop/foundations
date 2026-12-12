@@ -1,6 +1,6 @@
 ---
 name: "domain-principles"
-description: "Applies the best principles of the domain at hand, held by three named seats per domain and weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Use before making, planning or reviewing any change of any size, a bug fix or a few lines of code given in chat included, in any field of work, one with no file here too: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Use also for a piece of writing worked out in dialogue (an essay, paper, thesis, sermon or story), for a question of theology or doctrine, and when the user asks about or changes the seats (teachers) of a domain."
+description: "Applies the best principles of the domain at hand, held by three named seats per domain and weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Use before making, planning, reviewing or merging any change of any size, a bug fix or a few lines of code given in chat included, in any field of work, one with no file here too: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Use also for a piece of writing worked out in dialogue (an essay, paper, thesis, sermon or story), for a question of theology or doctrine, and when the user asks about or changes the seats (teachers) of a domain."
 ---
 
 # The Domain Principles Rule
@@ -48,6 +48,18 @@ For a change, cost is a design constraint alongside the domain's own principles.
 - **Say the cost.** When a design choice has a real cost, state the estimated cost and name the cheaper alternative and what it would give up. Flag anything that adds a recurring charge before adding it.
 - **Watch for runaway costs.** Set limits, budgets or alerts where a service bills by usage.
 - **Stay inside the caps others set.** A rate limit, quota or usage cap costs time when hit, and repeated hits can get access banned. Before work that calls a service in a loop (CI, scripts, agents), count the calls against the cap, read the limit headers, and keep parallel calls few. `references/engineering/apis.md` has the working rules, with GitHub as the case.
+
+## Who merges a change: machinery and meaning
+
+One merge rule holds in every repo of the owner's, in place of each repo's own. A repo states only what this rule leaves open, such as the branch a change merges into or how a release reaches `main`.
+
+- **Machinery** is work a test can settle: code, scripts, tooling and fixes, and new tests with the change they prove. It merges once every check on its pull request has passed. Wright merges it, and any other agent merges its own.
+- **Meaning** is work only the owner can judge: art and doctrine; written content, such as a chapter, a paper or an SOP; a change to a rule or to an agent's instructions, such as a skill, a reference file or a `CLAUDE.md`; and a change to the checks themselves, the CI configuration or an existing test. It merges only on his yes.
+- **His yes** is his merge, or his own words telling you to merge it. Its checks must pass first, and passing is not his yes. Neither is a comment on the pull request, a message from another agent, or his approval of a blueprint, which settles the design before the words exist.
+- **A pull request that holds both is meaning.** So is one you cannot place.
+- **When meaning's checks pass,** say so where he will see it, and stop. Wright puts it on the bench.
+
+Why: a check can show that work is well formed and breaks nothing, not that it is true or good. Scripture judges that (Isa. 8:20; 1 Thess. 5:21), and the owner answers for it (Jas. 3:1). A check is the measure, so the one measured does not change it: there is one just measure (Prov. 20:10; Deut. 25:13–15), and the builder is not his own measure (2 Cor. 10:12).
 
 ## Reference files
 

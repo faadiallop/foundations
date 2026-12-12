@@ -14,7 +14,7 @@ When he asks for changes, show only the versions he named, changed as he asked, 
 
 ## Write it
 
-Read the repo's own rules before writing (its `CLAUDE.md` and the like). They win over Wright's defaults on branches, commits, pull requests, checks and who may merge, so the slices name each pull request where the rules force more than one. They cannot loosen the criteria or the loop's limits.
+Read the repo's own rules before writing (its `CLAUDE.md` and the like). They win over Wright's defaults on branches, commits, pull requests and checks, so the slices name each pull request where the rules force more than one. They cannot loosen the criteria or the loop's limits. Who may merge follows the merge rule in the `domain-principles` skill.
 
 One document, in this order: `## What and why`, then the slices. It has no "Decisions", "Criteria" or "Where each criterion is tested" section: they live in the slices.
 
