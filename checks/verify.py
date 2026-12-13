@@ -163,7 +163,11 @@ def manifest_problems(tree):
     return bad
 
 
-SKILL_KEYS = {'name', 'description', 'when_to_use', 'license'}
+SKILL_KEYS = {'name', 'description', 'when_to_use', 'license', 'disable-model-invocation'}
+
+def asked_only(text):
+    """A skill whose model invocation is off: only the owner starts it, and no agent can load it."""
+    return (front(text) or {}).get('disable-model-invocation') == 'true'
 
 def skill_problems(tree):
     bad = []
@@ -345,10 +349,13 @@ def routing_problems(tree):
         routed.add(skill.group(1))
         if folder.group(1) + '/SKILL.md' not in tree:
             bad.append('%s:%d: the row for %r names a folder with no SKILL.md' % (ENTRY, i, skill.group(1)))
+        elif asked_only(tree[folder.group(1) + '/SKILL.md']):
+            bad.append('%s:%d: the row for %r sends agents to a skill whose model invocation is off, which no agent can load'
+                       % (ENTRY, i, skill.group(1)))
         elif folder.group(1).rsplit('/', 1)[-1] != skill.group(1):
             bad.append('%s:%d: the row names the skill %r and the folder of another' % (ENTRY, i, skill.group(1)))
     for path, (_, skill) in skill_files(tree).items():
-        if path != ENTRY and skill not in routed:
+        if path != ENTRY and skill not in routed and not asked_only(tree[path]):
             bad.append('%s: the routing table has no row for the skill %r' % (ENTRY, skill))
     return bad
 
