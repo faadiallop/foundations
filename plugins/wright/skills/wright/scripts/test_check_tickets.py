@@ -181,18 +181,32 @@ class Check(unittest.TestCase):
         self.assertFault(faults(T1=T1, T2=T2, notes=T1), "notes: name each ticket draft")
 
     def test_C7_a_pick_line_in_no_ticket_is_a_fault(self):
-        picked = BLUEPRINT.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-b\n")
+        picked = BLUEPRINT.replace("Blocked by: none\n", "Blocked by: none\nPick: https://github.com/o/r/tree/wright/prototypes-7/b\n")
         self.assertFault(faults(picked), "no ticket carries the blueprint's Pick line")
 
     def test_C7_a_pick_line_in_a_ticket_passes(self):
-        picked = BLUEPRINT.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-b\n")
-        t1 = ticket(SLICE1.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-b\n"), "none")
+        picked = BLUEPRINT.replace("Blocked by: none\n", "Blocked by: none\nPick: https://github.com/o/r/tree/wright/prototypes-7/b\n")
+        t1 = ticket(SLICE1.replace("Blocked by: none\n", "Blocked by: none\nPick: https://github.com/o/r/tree/wright/prototypes-7/b\n"), "none")
         self.assertEqual(faults(picked, T1=t1, T2=T2), [])
 
     def test_C7_a_different_pick_line_is_a_fault(self):
-        picked = BLUEPRINT.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-b\n")
-        t1 = ticket(SLICE1.replace("Blocked by: none\n", "Blocked by: none\nPick: https://example.com/mockup-a\n"), "none")
+        picked = BLUEPRINT.replace("Blocked by: none\n", "Blocked by: none\nPick: https://github.com/o/r/tree/wright/prototypes-7/b\n")
+        t1 = ticket(SLICE1.replace("Blocked by: none\n", "Blocked by: none\nPick: https://github.com/o/r/tree/wright/prototypes-7/a\n"), "none")
         self.assertFault(faults(picked, T1=t1, T2=T2), "no ticket carries the blueprint's Pick line")
+
+    def test_C7_a_pick_that_is_not_a_link_into_a_prototypes_branch_is_a_fault(self):
+        for bad in ("https://example.com/page-b", "https://github.com/o/r/tree/main/b", "https://github.com/o/r/tree/wright/prototypes-x/b", "some words"):
+            line = "Blocked by: none\nPick: %s\n" % bad
+            picked = BLUEPRINT.replace("Blocked by: none\n", line)
+            t1 = ticket(SLICE1.replace("Blocked by: none\n", line), "none")
+            self.assertFault(faults(picked, T1=t1, T2=T2), "not a link into a wright/prototypes-<N> branch")
+
+    def test_C7_a_link_into_a_prototypes_branch_passes(self):
+        for good in ("https://github.com/o/r/tree/wright/prototypes-12", "https://github.com/o/r/blob/wright/prototypes-12/a/b.html"):
+            line = "Blocked by: none\nPick: %s\n" % good
+            picked = BLUEPRINT.replace("Blocked by: none\n", line)
+            t1 = ticket(SLICE1.replace("Blocked by: none\n", line), "none")
+            self.assertEqual(faults(picked, T1=t1, T2=T2), [])
 
     def test_C5_the_command_fails_a_criterion_without_its_line(self):
         bare = BLUEPRINT.replace("    - C2: tested through the browser, at the page.\n", "")

@@ -1,16 +1,6 @@
 # Blueprint
 
-Every change gets a blueprint. Write down what the design settled, get the owner's one approval, then cut the tickets. Ask nothing new here, except his pick of a version: if a decision is missing, go back to `references/design.md` for it.
-
-## Show the competing versions
-
-After his last design answer, show exactly three competing versions that differ in a way that matters, by step 9 of `domain-principles`: mock-ups where the work has a screen, prototypes where it makes an architecture decision with no precedent. Use whatever the session has for showing a design, and ask which he wants, by "Asking for the owner's word" in `SKILL.md`. Keep the one he picks where a later session can open it: the reviewer will compare the built work with it. Where the work has neither, this step is left out.
-
-A prototype is code that runs and tries one way of doing the thing: small, run by you so that you show what it did, and kept where the repo's conventions say, or else in a folder of its own beside the work. A written description, a README or a list of bullets is not a prototype, and neither is a mock-up of a screen. It exercises the real thing its way depends on (the real browser, database, service or file system), never a stand-in written to behave as expected, and it reports only what the run showed. Where the real thing cannot be reached in the session, the comparison says so of that version and marks what it claims of it as unproven, never presenting a stand-in's result as the thing's. Show the three side by side with what each did when run and what picking it commits the build to: what else must be built or run because of it. Make the three differ in the need he stated, not in a way that breaks it. The owner's pick among them settles the architecture decision; it is never settled by a question or by you.
-
-Work with both a screen and such a decision owes both. Show the prototypes first. His pick fixes what the screen can do, so mock-ups drawn before it may be wasted, and six things at once weary him. Then show the mock-ups of the screen, built on the picked architecture, as a second round. Both picks go in the blueprint.
-
-When he asks for changes, show only the versions he named, changed as he asked, and ask whether he wants that version. When he asks for three new versions, show three new ones. Repeat for every request, until he picks a version. Write the blueprint only then.
+Every change gets a blueprint. Write down what the design settled, get the owner's one approval, then cut the tickets. Ask nothing new here: if a decision is missing, go back to `references/design.md` for it.
 
 ## Write it
 
@@ -19,7 +9,7 @@ Read the repo's own rules before writing (its `CLAUDE.md` and the like). They wi
 One document, in this order: `## What and why`, then the slices. It has no "Decisions", "Criteria" or "Where each criterion is tested" section: they live in the slices.
 
 1. `## What and why`: the problem and the change, as the one who will use it sees them, and what is left out of the work.
-2. The slices, each `### T1: title`, then a line `Blocked by: none` (or the tickets that gate it), then, where the slice builds the screen or the architecture and there is a mock-up or prototype, a line that holds only `Pick: ` and a link to the version a later session can open (a URL, not a path on one machine). Then the slice's decisions, each as `- **D1.** The decision. Reason: one line.`, with its criteria beneath, each as `- **C1.** The criterion.` and under it `- C1: tested through <what>`:
+2. The slices, each `### T1: title`, then a line `Blocked by: none` (or the tickets that gate it), then, where the slice builds the screen or the architecture and he picked a prototype, a line that holds only `Pick: ` and a link into its `wright/prototypes-<N>` branch that a later session can open (a URL, not a path on one machine). Then the slice's decisions, each as `- **D1.** The decision. Reason: one line.`, with its criteria beneath, each as `- **C1.** The criterion.` and under it `- C1: tested through <what>`:
 
    ```
    ### T1: title
@@ -58,7 +48,7 @@ Show him the whole blueprint in one message, never a summary, and say whether yo
 After his yes, ask nothing more:
 
 1. **Draft.** In a new folder outside the repo, write the blueprint to a file, and each slice to its own file as a ticket: `T1.md`, `T2.md` and so on, in the form the skill's Tickets section gives, with `- T1` or `- none` under its "Blocked by". Copy the slice into its ticket whole and word for word, its `Pick:` line, decisions, criteria and "tested through" lines included: the builder reads only the ticket, and he approved only these words.
-2. **Check.** Run `python3 -I <skill folder>/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`, and mend the drafts until it prints "ok". It fails a blueprint that keeps a removed section, a criterion that is missing, repeated or in no ticket, a criterion with no "tested through" line, a decision with no criterion, a decision repeated in different words, a ticket whose slice differs from the blueprint's, a `Pick:` line that no ticket carries, a slice with no criterion, and tickets that wait on each other in a ring.
+2. **Check.** Run `python3 -I <skill folder>/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`, and mend the drafts until it prints "ok". It fails a blueprint that keeps a removed section, a criterion that is missing, repeated or in no ticket, a criterion with no "tested through" line, a decision with no criterion, a decision repeated in different words, a ticket whose slice differs from the blueprint's, a `Pick:` line that is not a link into a `wright/prototypes-<N>` branch or that no ticket carries, a slice with no criterion, and tickets that wait on each other in a ring.
 3. **File the blueprint** as an issue labelled `wright-blueprint`.
 4. **File the tickets** as issues labelled `wright-ticket`, blockers first, so that each names its blockers by issue number. Start each body with the line `Blueprint: #N`. For each ticket blocked by an issue in another repo (`owner/repo#N` under its "Blocked by"), comment `Waited on by: <this repo as owner/repo>#<the ticket's number>` on the issue waited on, so that the repo that finishes the work knows who waits; when that repo's run ends, its end step reads these comments and starts this repo.
 5. **Link them.** Comment on the blueprint's issue with the list of its tickets.

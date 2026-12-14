@@ -14,6 +14,7 @@ TICKET_REF = re.compile(r"\bT[1-9]\d*\b")
 OTHER_REPO = re.compile(r"(?<![\w./-])[\w.-]+/[\w.-]+#[1-9]\d*\b")
 TESTED = re.compile(r"^\s*[-*]\s+(C[1-9]\d*):\s+(tested through\s+\S.*?)\s*$")
 PICK = re.compile(r"^\s*(Pick:\s+\S.*?)\s*$")
+PICK_LINK = re.compile(r"^Pick:\s+https?://\S+/(?:tree|blob)/wright/prototypes-[1-9]\d*(?:/\S*)?$")
 NONE = re.compile(r"\bnone\b", re.I)
 GONE = ("Decisions", "Criteria", "Where each criterion is tested")
 
@@ -182,6 +183,8 @@ def check(blueprint, tickets):
         faults += bad
         for other in sorted(waits[name] - set(tickets)):
             faults.append("%s: blocked by %s, which is not among the drafts" % (name, other))
+    for pick in sorted(p for p in picks if not PICK_LINK.match(p)):
+        faults.append("the blueprint's Pick line is not a link into a wright/prototypes-<N> branch: %s" % pick)
     for pick in sorted(picks - carried):
         faults.append("no ticket carries the blueprint's Pick line: %s" % pick)
     for cid in sorted(set(owner) - covered, key=lambda c: int(c[1:])):
