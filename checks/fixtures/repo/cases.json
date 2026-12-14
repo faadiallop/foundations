@@ -1503,5 +1503,48 @@
    "plugins/wright/.claude-plugin/plugin.json": "{\"name\": \"wright\", \"description\": \"x\"}\n"
   },
   "expect": "routing-note: not one of the 17 routing cases"
+ },
+ {
+  "name": "C1: a skill run only when the owner asks turns model invocation off, and so needs no row in the routing table, which no agent could follow",
+  "set": {
+   "plugins/domain-principles/skills/sample-review/SKILL.md": "---\nname: \"sample-review\"\ndescription: \"Has the seats of a domain review a piece of work, when the owner asks.\"\ndisable-model-invocation: true\n---\n\n# Sample review\n\nRun only when the owner asks.\n"
+  },
+  "replace": {
+   "README.md": [
+    "[`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md) |",
+    "[`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md), [`sample-review`](plugins/domain-principles/skills/sample-review/SKILL.md) |"
+   ]
+  },
+  "expect": null
+ },
+ {
+  "name": "C1: a skill that leaves model invocation on still needs its row in the routing table",
+  "set": {
+   "plugins/domain-principles/skills/sample-review/SKILL.md": "---\nname: \"sample-review\"\ndescription: \"Has the seats of a domain review a piece of work, when the owner asks.\"\ndisable-model-invocation: false\n---\n\n# Sample review\n\nRun only when the owner asks.\n"
+  },
+  "replace": {
+   "README.md": [
+    "[`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md) |",
+    "[`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md), [`sample-review`](plugins/domain-principles/skills/sample-review/SKILL.md) |"
+   ]
+  },
+  "expect": "the routing table has no row for the skill 'sample-review'"
+ },
+ {
+  "name": "C1: a routing row for a skill whose model invocation is off, which no agent can load",
+  "set": {
+   "plugins/domain-principles/skills/sample-review/SKILL.md": "---\nname: \"sample-review\"\ndescription: \"Has the seats of a domain review a piece of work, when the owner asks.\"\ndisable-model-invocation: true\n---\n\n# Sample review\n\nRun only when the owner asks.\n"
+  },
+  "replace": {
+   "README.md": [
+    "[`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md) |",
+    "[`domain-principles`](plugins/domain-principles/skills/domain-principles/SKILL.md), [`sample-review`](plugins/domain-principles/skills/sample-review/SKILL.md) |"
+   ],
+   "plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md": [
+    "| A change | `domain-principles` | `plugins/domain-principles/skills/domain-principles/` |\n",
+    "| A change | `domain-principles` | `plugins/domain-principles/skills/domain-principles/` |\n| A review the owner asks for | `sample-review` | `plugins/domain-principles/skills/sample-review/` |\n"
+   ]
+  },
+  "expect": "model invocation is off"
  }
 ]
