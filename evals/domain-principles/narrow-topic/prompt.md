@@ -7,4 +7,4 @@ allowed_tools: [Skill, Read, WebSearch]
 runs: 2
 ---
 
-My GitHub Actions deploy workflow has the S3 access key written into the workflow file. Plan the change that keeps the secret out of it.
+Plan the next chapter of my cultivation novel: my heroine fails her first breakthrough and must hide it from her sect.

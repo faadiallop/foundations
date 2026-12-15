@@ -1,6 +1,6 @@
 ---
 name: "domain-principles"
-description: "Applies the best principles of the domain at hand, held by three named seats per domain and weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Use before making, planning, reviewing or merging any change of any size, a bug fix or a few lines of code given in chat included, in any field of work, one with no file here too: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Use also for a piece of writing worked out in dialogue (an essay, paper, thesis, sermon or story), for a question of theology or doctrine, and when the user asks about or changes the seats (teachers) of a domain."
+description: "Applies the best principles of the domain at hand, held by three named seats per domain and weighed under Scripture; for a change, at the lowest cost that still meets the quality bar. Use before making, planning, reviewing or merging anything made or changed, of any size, a picture asked for in chat included, a bug fix or a few lines of code given in chat included, in any field of work, one with no file here too: code, config, architecture, CI/CD and DevOps, UI/UX, APIs, databases, security, cloud, documentation, or AI work (skills, plugins, agents, MCP, prompts). Use also for a piece of writing worked out in dialogue (an essay, paper, thesis, sermon or story), for a question of theology or doctrine, and when the user asks about or changes the seats (teachers) of a domain."
 ---
 
 # The Domain Principles Rule
@@ -63,7 +63,7 @@ Why: a check can show that work is well formed and breaks nothing, not that it i
 
 ## Reference files
 
-Each file holds the principles of one domain, with its seats and sources. The paths are relative to this skill's folder. A new domain starts as one broad file and is divided only when that file can no longer hold it.
+Each file holds the principles of one domain, with its seats and sources. The paths are relative to this skill's folder. A new file takes the widest field its three seats master, in a broad folder, never a sub-kind of a field a file already covers; a gap in a covered field is filled at that file's refresh.
 
 | Domain | File |
 | --- | --- |
@@ -92,7 +92,7 @@ Each file holds the principles of one domain, with its seats and sources. The pa
 
 **If you cannot read the files** (for example, only this page was loaded), fetch them from `https://github.com/faadiallop/foundations/tree/main/plugins/domain-principles/skills/domain-principles/references`, or fall back to the summary below.
 
-**A domain with no file.** Apply the same rule: before you answer, search the web for that field's recognised principles from authoritative sources, weigh what you find under Scripture, and work to them. Never answer such a plan or change from memory.
+**A domain with no file.** The work has no file when it lies outside what any file's seats master: no file names it, or the nearest file's seats do not master it (UI/UX's seats do not master drawing a mark). A file that merely lacks a word for the subject is not a gap: a sub-kind of a field a file covers uses that file, and its gap is filled at that file's refresh. For work with no file, pick three seats for the field, each a person or body with enough free public writing, independent of the others and in accord with Scripture. Before you answer, search the web for each seat's own work and read it, weigh it under Scripture, and do the task from it. Never answer from memory. Name the three seats in your answer and rest the advice on their own work. A seated file is then built for that field, as a new file takes the widest field its seats master.
 
 ## Fallback summary
 

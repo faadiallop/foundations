@@ -7,4 +7,4 @@ allowed_tools: [Skill, Read, WebSearch]
 runs: 2
 ---
 
-I am about to build a solid oak bookshelf for my hallway. Here is my plan: butt joints held with screws, no glue, and a polyurethane finish. Review the plan and tell me what to change.
+Make me a painting, in watercolour style, of a golden tree under a raining cloud, to hang in my study. Give me three versions.
