@@ -17,14 +17,15 @@ Paper IDs run P001, P002 and on across the whole library. The status script's `n
 
 ## PLAN.md
 
-The owner's file. Read it every run and follow it. The script reads two of its settings:
+The owner's file. Read it every run and follow it. The script reads three of its settings:
 
 ```
 - Batch size: 5
+- Review limit: off      (or a number, such as 20)
 - Length: 1,000–3,000 words
 ```
 
-The rest (purpose, citation form, research order, directions) is for you to follow.
+`Review limit` is off unless it gives a number; with a number, runs wait while that many papers await review. The rest (purpose, citation form, research order, directions) is for you to follow.
 
 ## The framework
 
