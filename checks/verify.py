@@ -7,7 +7,7 @@ Usage (run with python3 -I, so nothing is imported from the files being checked)
                                                     Run it before opening a pull request.
   verify.py content --root DIR                      what agents load and the owner reads
   verify.py machinery --root DIR                    the checks and the workflows themselves
-  verify.py scripts --root DIR                      runs the tests of check_tickets.py
+  verify.py scripts --root DIR                      runs the tests of check_tickets.py and file_field.py
   verify.py kept --repo DIR --base SHA --head SHA   no published name or Seats line is gone
   verify.py selftest                                every fixture gives its expected result
 
@@ -630,6 +630,7 @@ def prose_test_problems(tree):
 
 
 TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_tickets\.py$')
+FILING_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_file_field\.py$')
 
 GATE_DIR = '.github/scripts'
 GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_stop.py', 'test_wright_end.py')
@@ -637,6 +638,10 @@ GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_s
 def script_problems(root, tree):
     tests = sorted(p for p in tree if TICKET_TEST.match(p))
     bad = [] if tests else ['no test_check_tickets.py under plugins/<name>/skills/<skill>/scripts/']
+    filing = sorted(p for p in tree if FILING_TEST.match(p))
+    if not filing:
+        bad.append('no test_file_field.py under plugins/<name>/skills/<skill>/scripts/')
+    tests += filing
     runs = [(os.path.dirname(os.path.join(root, *p.split('/'))), os.path.basename(p), p) for p in tests]
     for name in GATE_TESTS:
         path = GATE_DIR + '/' + name
