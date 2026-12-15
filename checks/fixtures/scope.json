@@ -286,5 +286,69 @@
    }
   ],
   "expect": "fail"
+ },
+ {
+  "name": "a new reference file and one prose line that names it, not a table row",
+  "commits": [
+   {
+    "on": "base",
+    "files": {
+     "README.md": "base\n",
+     "plugins/domain-principles/skills/domain-principles/SKILL.md": "# Skill\n\nIntro line.\n\n| Domain | File |\n| --- | --- |\n| Theology | `references/theology.md` |\n",
+     "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": "old\n"
+    }
+   },
+   {
+    "on": "head",
+    "files": {
+     "plugins/domain-principles/skills/domain-principles/references/engineering/beekeeping.md": "Last refreshed: 2026-12-15\n\nSeats: A; B; C\n\n# Beekeeping\n",
+     "plugins/domain-principles/skills/domain-principles/SKILL.md": "# Skill\n\nIntro line.\n\n| Domain | File |\n| --- | --- |\n| Theology | `references/theology.md` |\nSee `references/engineering/beekeeping.md`.\n"
+    }
+   }
+  ],
+  "expect": "fail"
+ },
+ {
+  "name": "a new reference file, its row and an edit of an old reference file",
+  "commits": [
+   {
+    "on": "base",
+    "files": {
+     "README.md": "base\n",
+     "plugins/domain-principles/skills/domain-principles/SKILL.md": "# Skill\n\nIntro line.\n\n| Domain | File |\n| --- | --- |\n| Theology | `references/theology.md` |\n",
+     "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": "old\n"
+    }
+   },
+   {
+    "on": "head",
+    "files": {
+     "plugins/domain-principles/skills/domain-principles/references/engineering/beekeeping.md": "Last refreshed: 2026-12-15\n\nSeats: A; B; C\n\n# Beekeeping\n",
+     "plugins/domain-principles/skills/domain-principles/SKILL.md": "# Skill\n\nIntro line.\n\n| Domain | File |\n| --- | --- |\n| Theology | `references/theology.md` |\n| Engineering: beekeeping | `references/engineering/beekeeping.md` |\n",
+     "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": "new\n"
+    }
+   }
+  ],
+  "expect": "fail"
+ },
+ {
+  "name": "an old reference file edited, with a row that names it",
+  "commits": [
+   {
+    "on": "base",
+    "files": {
+     "README.md": "base\n",
+     "plugins/domain-principles/skills/domain-principles/SKILL.md": "# Skill\n\nIntro line.\n\n| Domain | File |\n| --- | --- |\n| Theology | `references/theology.md` |\n",
+     "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": "old\n"
+    }
+   },
+   {
+    "on": "head",
+    "files": {
+     "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": "new\n",
+     "plugins/domain-principles/skills/domain-principles/SKILL.md": "# Skill\n\nIntro line.\n\n| Domain | File |\n| --- | --- |\n| Theology | `references/theology.md` |\n| Engineering: APIs | `references/engineering/apis.md` |\n"
+    }
+   }
+  ],
+  "expect": "fail"
  }
 ]
