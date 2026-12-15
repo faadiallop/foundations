@@ -265,5 +265,26 @@
    }
   ],
   "expect": "pass"
+ },
+ {
+  "name": "a new reference file, its row and one more added line in the skill",
+  "commits": [
+   {
+    "on": "base",
+    "files": {
+     "README.md": "base\n",
+     "plugins/domain-principles/skills/domain-principles/SKILL.md": "# Skill\n\nIntro line.\n\n| Domain | File |\n| --- | --- |\n| Theology | `references/theology.md` |\n",
+     "plugins/domain-principles/skills/domain-principles/references/engineering/apis.md": "old\n"
+    }
+   },
+   {
+    "on": "head",
+    "files": {
+     "plugins/domain-principles/skills/domain-principles/references/engineering/beekeeping.md": "Last refreshed: 2026-12-15\n\nSeats: A; B; C\n\n# Beekeeping\n",
+     "plugins/domain-principles/skills/domain-principles/SKILL.md": "# Skill\n\nIntro line.\n\n| Domain | File |\n| --- | --- |\n| Theology | `references/theology.md` |\n| Engineering: beekeeping | `references/engineering/beekeeping.md` |\n\nA new paragraph under the table.\n"
+    }
+   }
+  ],
+  "expect": "fail"
  }
 ]
