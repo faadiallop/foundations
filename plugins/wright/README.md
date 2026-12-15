@@ -37,6 +37,7 @@ The tickets carry the state. If a session ends midway, type `/wright` in a new o
 | `skills/wright/references/build.md` | the build, the review and the pull request, with the three models named at its top (lead, builder, reviewer) |
 | `skills/wright/references/duet.md` | everything that differs in Claude Duet, where Wright files an approved blueprint with `wright-bench` on and builds it in a background task, with no paid workflow run |
 | `skills/wright/scripts/check_tickets.py` | the check that every criterion is in a ticket |
+| `skills/wright/scripts/file_field.py` | the filing step: files a blueprint and one ticket, marked `wright-ready`, that build the seated file for a field with none |
 
 The script's tests lie beside it. `python3 -I checks/verify.py` runs them from the repo root.
 

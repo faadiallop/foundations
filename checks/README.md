@@ -19,7 +19,8 @@ Those four are in `run.py` and guard the reference files. Four more are in `veri
 - **Checks:** a pull request that changes any reference file, or `logs/withdrawn.md`, changes nothing else. A refresh can't touch the checks, workflows, skills, hooks or manifests. A reference file moved with its content unchanged (git's exact rename) doesn't count: a move brings nothing new into a file, so it doesn't make a pull request a refresh. The headings check skips such a move too. While files move between folders, `ROOTS` in `checks/run.py` lists both, so main's copy of the checks can judge the move.
 - **Run:** `python3 -I checks/run.py scope --repo DIR --base SHA --head SHA`
 - **Evidence:** each out-of-scope path, by name. It reads the names from git unquoted, so a file name with unusual characters is still counted as the path it is. Its fixtures are in `fixtures/scope.json`: lists of paths, and one repository built at test time whose new reference file has an odd character in its name, which passes for an out-of-scope path if the names come quoted.
-- **Breaks:** a pull request that adds a new domain file and its row in `SKILL.md` together fails. Add the row in a separate pull request after the file.
+- **Passes:** a pull request that adds exactly one new reference file and one new row for it in the domain table of `SKILL.md` (one added line that names the file, nothing removed), and nothing else. Its fixtures are repositories built at test time.
+- **Breaks:** any other file changed beside them, a second new file, an edit of an old reference file, or a change to `SKILL.md` that is more than that row.
 
 ## Scan
 
@@ -70,9 +71,9 @@ Those four are in `run.py` and guard the reference files. Four more are in `veri
 
 ## Scripts
 
-- **Checks:** that the tests of the ticket-checking script, `test_check_tickets.py` beside `check_tickets.py` in a skill's `scripts/` folder, and the tests of Wright's build workflow, `test_wright_gate.py`, `test_wright_lead_model.py`, `test_wright_stop.py` and `test_wright_end.py` in `.github/scripts/`, pass. It fails when one fails, and when it finds one of these test files missing, so that a removed test cannot pass unseen. Other tests in the repository are not run here.
+- **Checks:** that the tests of the ticket-checking script, `test_check_tickets.py` beside `check_tickets.py` in a skill's `scripts/` folder, the tests of the filing step, `test_file_field.py` in the same folder, and the tests of Wright's build workflow, `test_wright_gate.py`, `test_wright_lead_model.py`, `test_wright_stop.py` and `test_wright_end.py` in `.github/scripts/`, pass. It fails when one fails, and when it finds one of these test files missing, so that a removed test cannot pass unseen. Other tests in the repository are not run here.
 - **Run:** `python3 -I checks/verify.py scripts --root DIR`. It runs inside the command with no argument too.
-- **Evidence:** the file whose tests failed, with the output of the test run; or, when it passes, the number of test files run. Its fixtures are the cases in `fixtures/scripts.json`: a passing test, a failing one and a folder with no test, then each of the four build script tests failing and missing in turn, each written to a temporary folder and run; and the bare command run on a good repository holding passing tests and then a failing ticket test, which must exit 0 and then 1 naming the test.
+- **Evidence:** the file whose tests failed, with the output of the test run; or, when it passes, the number of test files run. Its fixtures are the cases in `fixtures/scripts.json`: a passing test, a failing one and a folder with no test, then the filing step's test failing and missing, then each of the four build script tests failing and missing in turn, each written to a temporary folder and run; and the bare command run on a good repository holding passing tests and then a failing ticket test, which must exit 0 and then 1 naming the test.
 - **Breaks:** it runs the code of the pull request's own tests, so it runs from `validate.yml` and on the owner's machine, never in a job that holds a token. It runs no test but this script's.
 
 ## Machinery
