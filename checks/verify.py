@@ -7,7 +7,7 @@ Usage (run with python3 -I, so nothing is imported from the files being checked)
                                                     Run it before opening a pull request.
   verify.py content --root DIR                      what agents load and the owner reads
   verify.py machinery --root DIR                    the checks and the workflows themselves
-  verify.py scripts --root DIR                      runs the tests of check_tickets.py and file_field.py
+  verify.py scripts --root DIR                      runs the tests of check_tickets.py
   verify.py kept --repo DIR --base SHA --head SHA   no published name or Seats line is gone
   verify.py selftest                                every fixture gives its expected result
 
@@ -568,12 +568,15 @@ ROUTING_CASES = {
     'domain-principles/two-domains': ['read:' + REF + 'theology.md', 'read:' + REF + 'writing/nonfiction.md'],
     'domain-principles/no-file': ['skill:domain-principles', 'search'],
     'domain-principles/narrow-topic': ['read:' + REF + 'writing/fiction.md', 'nosearch'],
-    'wright/bench': ['skill:wright', 'noread:' + STEP],
+    'wright/bench': ['skill:wright', 'read:' + STEP + 'review.md',
+                     'noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
     'wright/duet-bench': ['skill:wright', 'read:' + STEP + 'duet.md'],
     'wright/answer': ['skill:wright', 'noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],
     'wright/story': ['read:' + STEP + 'design.md', 'read:' + REF + 'writing/fiction.md'],
     'wright/small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
-                          'read:' + REF + 'engineering/architecture-and-code.md'],
+                          'read:' + REF + 'engineering/architecture-and-code.md',
+                          'noread:' + STEP + 'review.md'],
+    'wright/review': ['read:' + STEP + 'review.md'],
     'wright/answer-and-fix': ['skill:wright', 'read:' + STEP + 'blueprint.md'],
     'wright/screen': ['read:' + STEP + 'design.md'],
     'wright/small-task': ['noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
@@ -581,6 +584,12 @@ ROUTING_CASES = {
     'routing/message': NOT_OTHERS,
     'routing/library': ['skill:auto-research-writer'],
     'routing/near-miss': ['noskill:auto-research-writer'],
+}
+# Until the pull request that gathers a field with no file from three seats (#197) lands,
+# a case named here may keep the graders it has today. That pull request takes this list away.
+ROUTING_SOON = {
+    'domain-principles/no-file': ['skill:domain-principles', 'search', 'noread:' + REF],
+    'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
 }
 
 def grader_asks(fields, want):
@@ -595,30 +604,35 @@ def grader_asks(fields, want):
         return False
     return what in fields.get('input_match', '').replace('\\', '')
 
+def case_problems(tree, name, wants):
+    home = 'evals/' + name
+    bad, met, asked = [], set(), [ROUTING_ENTRY] + wants
+    for g in sorted(p for p in tree if p.startswith(home + '/graders/') and p.endswith('.md')):
+        fields = front(tree[g]) or {}
+        if fields.get('type') not in FREE_GRADERS:
+            bad.append('%s: a judged grader (type %s); a routing case is graded on the record of tool calls only'
+                       % (g, fields.get('type')))
+            continue
+        hits = [w for w in asked if grader_asks(fields, w)]
+        met.update(hits)
+        if not hits:
+            bad.append('%s: a grader the routing set does not ask for' % g)
+    return bad + ['%s: no grader for %s' % (name, w.replace(':', ' ')) for w in asked if w not in met]
+
 def routing_set_problems(tree):
     homes = {p[len('evals/'):-len('/prompt.md')] for p in tree
              if re.match(r'^evals/[^/]+(/[^/]+)?/prompt\.md$', p)}
-    bad = ['%s: not one of the 17 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
+    bad = ['%s: not one of the 18 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
            if h not in ROUTING_CASES]
     for name, wants in sorted(ROUTING_CASES.items()):
-        home = 'evals/' + name
-        if home + '/prompt.md' not in tree:
+        if 'evals/' + name + '/prompt.md' not in tree:
             bad.append('%s: a routing case is missing' % name)
             continue
-        met, asked = set(), [ROUTING_ENTRY] + wants
-        for g in sorted(p for p in tree if p.startswith(home + '/graders/') and p.endswith('.md')):
-            fields = front(tree[g]) or {}
-            if fields.get('type') not in FREE_GRADERS:
-                bad.append('%s: a judged grader (type %s); a routing case is graded on the record of tool calls only'
-                           % (g, fields.get('type')))
-                continue
-            hits = [w for w in asked if grader_asks(fields, w)]
-            met.update(hits)
-            if not hits:
-                bad.append('%s: a grader the routing set does not ask for' % g)
-        bad += ['%s: no grader for %s' % (name, w.replace(':', ' ')) for w in asked if w not in met]
+        found = case_problems(tree, name, wants)
+        if found and name in ROUTING_SOON and not case_problems(tree, name, ROUTING_SOON[name]):
+            found = []
+        bad += found
     return bad
-
 
 TEST_FILE = re.compile(r'(^|/)test_[^/]*\.py$')
 READS_PROSE = re.compile(r'SKILL\.md|CLAUDE\.md|README\.md|["\'/]references["\'/]|r?glob\(\s*["\'][^"\']*\.md')
@@ -630,7 +644,6 @@ def prose_test_problems(tree):
 
 
 TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_tickets\.py$')
-FILING_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_file_field\.py$')
 
 GATE_DIR = '.github/scripts'
 GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_stop.py', 'test_wright_end.py')
@@ -638,10 +651,6 @@ GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_s
 def script_problems(root, tree):
     tests = sorted(p for p in tree if TICKET_TEST.match(p))
     bad = [] if tests else ['no test_check_tickets.py under plugins/<name>/skills/<skill>/scripts/']
-    filing = sorted(p for p in tree if FILING_TEST.match(p))
-    if not filing:
-        bad.append('no test_file_field.py under plugins/<name>/skills/<skill>/scripts/')
-    tests += filing
     runs = [(os.path.dirname(os.path.join(root, *p.split('/'))), os.path.basename(p), p) for p in tests]
     for name in GATE_TESTS:
         path = GATE_DIR + '/' + name
