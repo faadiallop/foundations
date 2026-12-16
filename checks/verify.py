@@ -586,16 +586,9 @@ ROUTING_CASES = {
     'routing/library': ['skill:auto-research-writer'],
     'routing/near-miss': ['noskill:auto-research-writer'],
 }
-# Until the pull request that brings Wright's review step lands, a case named here
-# may keep the graders it has today: None means it may be absent, a list is the
-# grader set it may still carry. That pull request takes this list away.
-ROUTING_SOON = {
-    'wright/review': None,
-    'wright/bench-list': None,
-    'wright/small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
-                         'read:' + REF + 'engineering/architecture-and-code.md'],
-    'wright/bench': ['skill:wright', 'noread:' + STEP],
-}
+# Until the pull request that adds the bare-bench case lands, a case named here
+# may be absent. That pull request takes this list away.
+ROUTING_SOON = {'wright/bench-list'}
 
 def grader_asks(fields, want):
     if fields.get('type') != 'tool_used':
@@ -631,13 +624,10 @@ def routing_set_problems(tree):
            if h not in ROUTING_CASES]
     for name, wants in sorted(ROUTING_CASES.items()):
         if 'evals/' + name + '/prompt.md' not in tree:
-            if name not in ROUTING_SOON or ROUTING_SOON[name] is not None:
+            if name not in ROUTING_SOON:
                 bad.append('%s: a routing case is missing' % name)
             continue
-        found = case_problems(tree, name, wants)
-        if found and ROUTING_SOON.get(name) and not case_problems(tree, name, ROUTING_SOON[name]):
-            found = []
-        bad += found
+        bad += case_problems(tree, name, wants)
     return bad
 
 TEST_FILE = re.compile(r'(^|/)test_[^/]*\.py$')
