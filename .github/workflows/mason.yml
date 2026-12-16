@@ -1,5 +1,5 @@
-name: Wright
-# Foundations' own caller of the Wright build workflow. Other repositories use the
+name: Mason
+# Foundations' own caller of the Mason build workflow. Other repositories use the
 # same short file; see README.md.
 on:
   issues:
@@ -18,8 +18,8 @@ permissions:
   id-token: write
 
 jobs:
-  wright:
-    uses: ./.github/workflows/wright-build.yml
+  mason:
+    uses: ./.github/workflows/mason-build.yml
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-      WRIGHT_START_TOKEN: ${{ secrets.WRIGHT_START_TOKEN }}
+      MASON_START_TOKEN: ${{ secrets.MASON_START_TOKEN }}

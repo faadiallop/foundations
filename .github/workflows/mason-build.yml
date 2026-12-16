@@ -1,10 +1,10 @@
-name: Wright build
-# Called by the owner's repositories, as owner-review.yml is, to build Wright's queue.
-# Every run begins with a gate (.github/scripts/wright_gate.py, a plain script with no
+name: Mason build
+# Called by the owner's repositories, as owner-review.yml is, to build Mason's queue.
+# Every run begins with a gate (.github/scripts/mason_gate.py, a plain script with no
 # agent). It starts a build only at the owner's own hand and only when there is work,
 # so an idle queue costs no usage. When work is ready and the secret
 # CLAUDE_CODE_OAUTH_TOKEN is missing, it puts the blueprint on the bench and names him.
-# When the gate says yes, one lead agent runs on his Claude subscription with the Wright
+# When the gate says yes, one lead agent runs on his Claude subscription with the Mason
 # plugin loaded. One build runs at a time in a repository: a later one waits and none is
 # cut off (GitHub keeps one waiting run for each group, the newest). The scripts and the
 # plugins come from one ref of faadiallop/foundations, main unless the caller names
@@ -20,7 +20,7 @@ on:
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: false
-      WRIGHT_START_TOKEN:
+      MASON_START_TOKEN:
         required: false
 
 permissions: {}
@@ -52,12 +52,12 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.repository }}
           HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
-        run: python3 -I .github/scripts/wright_gate.py
+        run: python3 -I .github/scripts/mason_gate.py
 
-      # The lead's model is the "Lead model:" line of Wright's build step at that ref; sonnet if it has none.
+      # The lead's model is the "Lead model:" line of Mason's build step at that ref; sonnet if it has none.
       - name: Read the lead's model
         id: model
-        run: python3 -I .github/scripts/wright_lead_model.py plugins/wright/skills/wright/references/build.md
+        run: python3 -I .github/scripts/mason_lead_model.py plugins/mason/skills/mason/references/build.md
 
   build:
     needs: gate
@@ -70,7 +70,7 @@ jobs:
       issues: write
       id-token: write
     concurrency:
-      group: wright-build-${{ github.repository }}
+      group: mason-build-${{ github.repository }}
       cancel-in-progress: false
     outputs:
       since: ${{ steps.since.outputs.at }}
@@ -94,11 +94,11 @@ jobs:
         with:
           repository: faadiallop/foundations
           ref: ${{ inputs.foundations_ref }}
-          path: wright-foundations
+          path: mason-foundations
           persist-credentials: false
 
       - name: Keep that folder out of the work's git
-        run: echo "/wright-foundations/" >> .git/info/exclude
+        run: echo "/mason-foundations/" >> .git/info/exclude
 
       # The build job has waited its turn, and what was ready when the event came may be built
       # by now. The same script decides again, from the issues as they are now: the repo's own
@@ -111,7 +111,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.repository }}
           HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
-        run: python3 -I wright-foundations/.github/scripts/wright_gate.py
+        run: python3 -I mason-foundations/.github/scripts/mason_gate.py
 
       - name: Lead the build
         if: steps.recheck.outputs.start == 'true'
@@ -119,22 +119,22 @@ jobs:
         # Claude Code starts a subagent in the background unless told otherwise, and a headless
         # run ends when the lead's turn does, builder and all. With this set, the lead waits for
         # every subagent it starts (platform: code.claude.com, sub-agents and env-vars pages).
-        # WRIGHT_START_TOKEN, the owner's token, lets the reviewer start the paid checks in
-        # faadiallop/wright-test. It stays out of GH_TOKEN, so every other call is still the app's.
+        # MASON_START_TOKEN, the owner's token, lets the reviewer start the paid checks in
+        # faadiallop/mason-test. It stays out of GH_TOKEN, so every other call is still the app's.
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
-          WRIGHT_START_TOKEN: ${{ secrets.WRIGHT_START_TOKEN }}
+          MASON_START_TOKEN: ${{ secrets.MASON_START_TOKEN }}
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          plugin_marketplaces: ./wright-foundations
+          plugin_marketplaces: ./mason-foundations
           plugins: |
             thought-and-word@foundations
             domain-principles@foundations
-            wright@foundations
+            mason@foundations
           claude_args: --model ${{ needs.gate.outputs.model }}
           prompt: |
-            You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of Wright blueprint ${{ steps.recheck.outputs.blueprint }}, which the gate found ready a moment ago: the lowest-numbered blueprint of this repo that has work ready or, where this repo has none, the first one in another repo. Follow the wright skill and its build reference. A blueprint written owner/repo#N lives in that other repo: its tickets are issues here, labelled wright-ticket, whose first line names it, and the build step says where its branch and pull request go. This is a headless run with no one to come back to. Start every builder and the reviewer with the Agent tool in the foreground, never in the background, and wait for each to finish. Do not end your turn while any ticket is building. Your turn ends only when the pull request is open and its checks are dealt with as the build step says, or when everything left is on the bench. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
+            You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of Mason blueprint ${{ steps.recheck.outputs.blueprint }}, which the gate found ready a moment ago: the lowest-numbered blueprint of this repo that has work ready or, where this repo has none, the first one in another repo. Follow the mason skill and its build reference. A blueprint written owner/repo#N lives in that other repo: its tickets are issues here, labelled mason-ticket, whose first line names it, and the build step says where its branch and pull request go. This is a headless run with no one to come back to. Start every builder and the reviewer with the Agent tool in the foreground, never in the background, and wait for each to finish. Do not end your turn while any ticket is building. Your turn ends only when the pull request is open and its checks are dealt with as the build step says, or when everything left is on the bench. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
 
       # The scripts below are plain scripts, with no agent, from that same checkout.
       # However the agent's step ended, green included: each ticket the run left building goes
@@ -147,17 +147,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.repository }}
-        run: python3 -I wright-foundations/.github/scripts/wright_stop.py
+        run: python3 -I mason-foundations/.github/scripts/mason_stop.py
 
       # The run is over, however it ended. Start the workflow again here if more work is
       # ready, and signal each repo that waits on an issue this run closed. A start needs
-      # the owner's token, WRIGHT_START_TOKEN; without it the step says so and passes.
+      # the owner's token, MASON_START_TOKEN; without it the step says so and passes.
       - name: Start the next build and the repos that wait
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          WRIGHT_START_TOKEN: ${{ secrets.WRIGHT_START_TOKEN }}
+          MASON_START_TOKEN: ${{ secrets.MASON_START_TOKEN }}
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.repository }}
           SINCE: ${{ steps.since.outputs.at }}
-        run: python3 -I wright-foundations/.github/scripts/wright_end.py
+        run: python3 -I mason-foundations/.github/scripts/mason_end.py
