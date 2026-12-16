@@ -585,13 +585,6 @@ ROUTING_CASES = {
     'routing/library': ['skill:auto-research-writer'],
     'routing/near-miss': ['noskill:auto-research-writer'],
 }
-# Until the pull request that gathers a field with no file from three seats (#197) lands,
-# a case named here may keep the graders it has today. That pull request takes this list away.
-ROUTING_SOON = {
-    'domain-principles/no-file': ['skill:domain-principles', 'search', 'noread:' + REF],
-    'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
-}
-
 def grader_asks(fields, want):
     if fields.get('type') != 'tool_used':
         return False
@@ -628,10 +621,7 @@ def routing_set_problems(tree):
         if 'evals/' + name + '/prompt.md' not in tree:
             bad.append('%s: a routing case is missing' % name)
             continue
-        found = case_problems(tree, name, wants)
-        if found and name in ROUTING_SOON and not case_problems(tree, name, ROUTING_SOON[name]):
-            found = []
-        bad += found
+        bad += case_problems(tree, name, wants)
     return bad
 
 TEST_FILE = re.compile(r'(^|/)test_[^/]*\.py$')

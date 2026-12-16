@@ -259,14 +259,6 @@
     "read:skills/wright/references/blueprint.md"
    ],
    "expect": "wright/small-fix: no grader for read skills/wright/references/blueprint.md"
-  },
-  {
-   "name": "a narrow topic that fits neither its new graders nor the ones it may keep until #197 lands",
-   "remove_grader": [
-    "domain-principles/narrow-topic",
-    "nosearch"
-   ],
-   "expect": "domain-principles/narrow-topic: no grader for nosearch"
   }
  ]
 }
