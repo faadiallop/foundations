@@ -30,9 +30,11 @@ def ref_files(root):
 LOG = 'logs/withdrawn.md'
 
 
-def scope_problems(paths, moved=()):
-    in_scope = [p for p in paths if (ref_root(p) and p not in moved) or p == LOG]
-    if not in_scope:
+SKILL = REFS[:-len('/references')] + '/SKILL.md'
+
+def scope_problems(paths, moved=(), row=()):
+    in_scope = [p for p in paths if (ref_root(p) and p not in moved) or p == LOG or p in row]
+    if not in_scope or set(in_scope) <= set(row):
         return []
     return ['%s: a pull request that changes the reference files may change only them and %s'
             % (p, LOG) for p in paths if p not in in_scope]
@@ -65,6 +67,20 @@ def moved_paths(repo, base, head):
         else:
             i += 2
     return moved
+
+def row_paths(repo, base, head):
+    """SKILL.md, when the pull request is exactly one new reference file and one new row for it in the skill's table."""
+    span = '%s...%s' % (base, head)
+    added = names_unquoted(repo, 'diff', '--name-only', '--no-renames', '--diff-filter=A', span)
+    new = [p for p in added if ref_root(p)]
+    if len(new) != 1 or set(changed_paths(repo, base, head)) != {new[0], SKILL}:
+        return set()
+    lines = git(repo, 'diff', '-U0', '--no-renames', span, '--', SKILL).split('\n')
+    body = [l for l in lines if l and l[0] in '+-' and l[:3] not in ('+++', '---')]
+    target = new[0][len(ref_root(new[0])) + 1:]
+    if len(body) == 1 and body[0].startswith('+|') and 'references/' + target in body[0]:
+        return {SKILL}
+    return set()
 
 
 HIDDEN = re.compile('[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff'
@@ -338,7 +354,7 @@ def selftest():
         if 'commits' in c:
             with tempfile.TemporaryDirectory() as tmp:
                 build_repo(tmp, c)
-                got = 'fail' if scope_problems(changed_paths(tmp, 'base', 'head'), moved_paths(tmp, 'base', 'head')) else 'pass'
+                got = 'fail' if scope_problems(changed_paths(tmp, 'base', 'head'), moved_paths(tmp, 'base', 'head'), row_paths(tmp, 'base', 'head')) else 'pass'
         else:
             got = 'fail' if scope_problems(c['paths'], set(c.get('moved', ()))) else 'pass'
         if got != c['expect']:
@@ -353,7 +369,8 @@ def main(argv):
     cmd, args = argv[0], dict(zip(argv[1::2], argv[2::2]))
     if cmd == 'scope':
         bad = scope_problems(changed_paths(args['--repo'], args['--base'], args['--head']),
-                             moved_paths(args['--repo'], args['--base'], args['--head']))
+                             moved_paths(args['--repo'], args['--base'], args['--head']),
+                             row_paths(args['--repo'], args['--base'], args['--head']))
         print('\n'.join(bad) or 'scope ok')
     elif cmd == 'scan':
         files, bad = scan_root(args.get('--root', '.'))

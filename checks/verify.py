@@ -7,7 +7,7 @@ Usage (run with python3 -I, so nothing is imported from the files being checked)
                                                     Run it before opening a pull request.
   verify.py content --root DIR                      what agents load and the owner reads
   verify.py machinery --root DIR                    the checks and the workflows themselves
-  verify.py scripts --root DIR                      runs the tests of check_tickets.py
+  verify.py scripts --root DIR                      runs the tests of check_tickets.py and file_field.py
   verify.py kept --repo DIR --base SHA --head SHA   no published name or Seats line is gone
   verify.py selftest                                every fixture gives its expected result
 
@@ -586,14 +586,6 @@ ROUTING_CASES = {
     'routing/library': ['skill:auto-research-writer'],
     'routing/near-miss': ['noskill:auto-research-writer'],
 }
-# Until the pull request that brings a case lands, a case named here may keep the
-# graders it has today: None means it may be absent, a list is the grader set it may
-# still carry. #197 takes these entries away.
-ROUTING_SOON = {
-    'domain-principles/no-file': ['skill:domain-principles', 'search', 'noread:' + REF],
-    'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
-}
-
 def grader_asks(fields, want):
     if fields.get('type') != 'tool_used':
         return False
@@ -628,13 +620,9 @@ def routing_set_problems(tree):
            if h not in ROUTING_CASES]
     for name, wants in sorted(ROUTING_CASES.items()):
         if 'evals/' + name + '/prompt.md' not in tree:
-            if name not in ROUTING_SOON or ROUTING_SOON[name] is not None:
-                bad.append('%s: a routing case is missing' % name)
+            bad.append('%s: a routing case is missing' % name)
             continue
-        found = case_problems(tree, name, wants)
-        if found and ROUTING_SOON.get(name) and not case_problems(tree, name, ROUTING_SOON[name]):
-            found = []
-        bad += found
+        bad += case_problems(tree, name, wants)
     return bad
 
 TEST_FILE = re.compile(r'(^|/)test_[^/]*\.py$')
@@ -647,6 +635,7 @@ def prose_test_problems(tree):
 
 
 TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_tickets\.py$')
+FILING_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_file_field\.py$')
 
 GATE_DIR = '.github/scripts'
 GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_stop.py', 'test_wright_end.py')
@@ -654,6 +643,10 @@ GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_s
 def script_problems(root, tree):
     tests = sorted(p for p in tree if TICKET_TEST.match(p))
     bad = [] if tests else ['no test_check_tickets.py under plugins/<name>/skills/<skill>/scripts/']
+    filing = sorted(p for p in tree if FILING_TEST.match(p))
+    if not filing:
+        bad.append('no test_file_field.py under plugins/<name>/skills/<skill>/scripts/')
+    tests += filing
     runs = [(os.path.dirname(os.path.join(root, *p.split('/'))), os.path.basename(p), p) for p in tests]
     for name in GATE_TESTS:
         path = GATE_DIR + '/' + name
