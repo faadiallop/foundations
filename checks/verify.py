@@ -585,13 +585,10 @@ ROUTING_CASES = {
     'routing/library': ['skill:auto-research-writer'],
     'routing/near-miss': ['noskill:auto-research-writer'],
 }
-# Until the pull request that brings Wright's review step lands, a case named here
-# may keep the graders it has today: None means it may be absent, a list is the
-# grader set it may still carry. That pull request takes this list away.
+# Until the pull request that brings the review step to Wright's bench lands, a case
+# named here may keep the graders it has today: None means it may be absent, a list is
+# the grader set it may still carry. That pull request takes this list away.
 ROUTING_SOON = {
-    'wright/review': None,
-    'wright/small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
-                         'read:' + REF + 'engineering/architecture-and-code.md'],
     'wright/bench': ['skill:wright', 'noread:' + STEP],
 }
 
