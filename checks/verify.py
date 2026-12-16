@@ -588,12 +588,10 @@ ROUTING_CASES = {
 }
 # Until the pull request that brings a case lands, a case named here may keep the
 # graders it has today: None means it may be absent, a list is the grader set it may
-# still carry. Each such pull request takes its own entries away: #197 the two
-# domain-principles cases, the bare-bench case's pull request wright/bench-list.
+# still carry. #197 takes these entries away.
 ROUTING_SOON = {
     'domain-principles/no-file': ['skill:domain-principles', 'search', 'noread:' + REF],
     'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
-    'wright/bench-list': None,
 }
 
 def grader_asks(fields, want):
