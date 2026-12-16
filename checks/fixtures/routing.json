@@ -43,6 +43,13 @@
     "noread:skills/wright/references/blueprint.md"
    ]
   },
+  "wright/bench-list": {
+   "request": "Wright, what's on the bench?",
+   "graders": [
+    "skill:wright",
+    "noread:skills/wright/references/"
+   ]
+  },
   "wright/duet-bench": {
    "request": "This session runs in Claude Duet. Wright, what's on the bench?",
    "graders": [
@@ -133,6 +140,14 @@
  },
  "breaks": [
   {
+   "name": "the bare bench no longer says no step file is read",
+   "remove_grader": [
+    "wright/bench-list",
+    "noread:skills/wright/references/"
+   ],
+   "expect": "wright/bench-list: no grader for noread skills/wright/references/"
+  },
+  {
    "name": "a routing case gone",
    "drop": [
     "wright/bench"
@@ -144,7 +159,7 @@
    "extra": [
     "routing/code-change"
    ],
-   "expect": "routing/code-change: not one of the 18 routing cases"
+   "expect": "routing/code-change: not one of the 19 routing cases"
   },
   {
    "name": "the small fix no longer says the design step is not read",
@@ -211,7 +226,7 @@
     "wright/bench",
     "routing/bench"
    ],
-   "expect": "routing/bench: not one of the 18 routing cases"
+   "expect": "routing/bench: not one of the 19 routing cases"
   },
   {
    "name": "a grader that the design step is never read, written without max 0, so a read would not fail it",

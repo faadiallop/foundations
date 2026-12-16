@@ -1502,7 +1502,7 @@
   "set": {
    "plugins/wright/.claude-plugin/plugin.json": "{\"name\": \"wright\", \"description\": \"x\"}\n"
   },
-  "expect": "routing-note: not one of the 18 routing cases"
+  "expect": "routing-note: not one of the 19 routing cases"
  },
  {
   "name": "C1: a skill run only when the owner asks turns model invocation off, and so needs no row in the routing table, which no agent could follow",
