@@ -570,6 +570,7 @@ ROUTING_CASES = {
     'domain-principles/narrow-topic': ['read:' + REF + 'writing/fiction.md', 'nosearch'],
     'wright/bench': ['skill:wright', 'read:' + STEP + 'review.md',
                      'noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
+    'wright/bench-list': ['skill:wright', 'noread:' + STEP],
     'wright/duet-bench': ['skill:wright', 'read:' + STEP + 'duet.md'],
     'wright/answer': ['skill:wright', 'noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],
     'wright/story': ['read:' + STEP + 'design.md', 'read:' + REF + 'writing/fiction.md'],
@@ -585,11 +586,14 @@ ROUTING_CASES = {
     'routing/library': ['skill:auto-research-writer'],
     'routing/near-miss': ['noskill:auto-research-writer'],
 }
-# Until the pull request that gathers a field with no file from three seats (#197) lands,
-# a case named here may keep the graders it has today. That pull request takes this list away.
+# Until the pull request that brings a case lands, a case named here may keep the
+# graders it has today: None means it may be absent, a list is the grader set it may
+# still carry. Each such pull request takes its own entries away: #197 the two
+# domain-principles cases, the bare-bench case's pull request wright/bench-list.
 ROUTING_SOON = {
     'domain-principles/no-file': ['skill:domain-principles', 'search', 'noread:' + REF],
     'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
+    'wright/bench-list': None,
 }
 
 def grader_asks(fields, want):
@@ -622,14 +626,15 @@ def case_problems(tree, name, wants):
 def routing_set_problems(tree):
     homes = {p[len('evals/'):-len('/prompt.md')] for p in tree
              if re.match(r'^evals/[^/]+(/[^/]+)?/prompt\.md$', p)}
-    bad = ['%s: not one of the 18 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
+    bad = ['%s: not one of the 19 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
            if h not in ROUTING_CASES]
     for name, wants in sorted(ROUTING_CASES.items()):
         if 'evals/' + name + '/prompt.md' not in tree:
-            bad.append('%s: a routing case is missing' % name)
+            if name not in ROUTING_SOON or ROUTING_SOON[name] is not None:
+                bad.append('%s: a routing case is missing' % name)
             continue
         found = case_problems(tree, name, wants)
-        if found and name in ROUTING_SOON and not case_problems(tree, name, ROUTING_SOON[name]):
+        if found and ROUTING_SOON.get(name) and not case_problems(tree, name, ROUTING_SOON[name]):
             found = []
         bad += found
     return bad
