@@ -1,10 +1,10 @@
 # Review
 
-The owner reviews a piece of writing (a chapter, a paper, an essay, a sermon) by giving his notes on it. Two passes, then one commit. A change to code or to a skill is not writing here: it keeps the lines of "Find the step" in `SKILL.md`.
+The owner reviews a piece of writing by giving his notes on it. Two passes, then one commit. Any prose counts, in any repo. A change to code or to a skill is not writing here: it keeps the lines of "Find the step" in `SKILL.md`.
 
 ## Before the notes
 
-- Find the writing and read it whole, from its open branch where it has one (the branch of an open pull request that holds it), otherwise from the repo's default branch. Read too what governs it: the repo's own instructions and rules, such as a story's guide, and the domain file `domain-principles` names for it (`references/writing/fiction.md` or `references/writing/nonfiction.md`).
+- Find the writing and read it whole, from its open branch where it has one (the branch of an open pull request that holds it), otherwise from the repo's default branch. Read too what governs it: the repo's own instructions and rules, such as a story's guide, and the writing domain file `domain-principles` names for it (one of those under `references/writing/`).
 - Then say in one line that you have it and are ready for his notes. This reply carries the voice-mode notice if it is due, so that no "Noted." carries it.
 
 ## First pass: his notes
@@ -23,7 +23,7 @@ Take the notes from the first, one to a message, in the form of a question that 
 
 ## One commit
 
-When the last note is settled, commit every change in one commit, with the message the repo's own rules give, or else `<the writing>: revise for the owner's review`. Where no pick changed the text, make no commit and say so.
+When the last note is settled, commit every change in one commit, with the message the repo's own rules give, or else `<the writing>: revise for the owner's review`. Where no pick changed the text, make no commit, and tell him plainly in one line that nothing in the text changed and nothing was committed.
 
 - **The branch:** the writing's open branch, where it has one: commit there and push. Where it has none, cut a new branch from the branch the repo names for changes, or else its default branch; commit there, push, and open a pull request for it into that branch (`gh api repos/OWNER/REPO/pulls -f title=... -f head=... -f base=... -f body=...`). Never commit to the default branch.
 - **The merge:** writing is meaning, so it merges only on his yes, by the merge rule in the `domain-principles` skill.
