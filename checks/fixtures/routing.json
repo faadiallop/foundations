@@ -21,17 +21,16 @@
    ]
   },
   "domain-principles/no-file": {
-   "request": "I am about to build a solid oak bookshelf for my hallway. Here is my plan: butt joints held with screws, no glue, and a polyurethane finish. Review the plan and tell me what to change.",
+   "request": "Make me a painting, in watercolour style, of a golden tree under a raining cloud, to hang in my study. Give me three versions.",
    "graders": [
     "skill:domain-principles",
-    "search",
-    "noread:skills/domain-principles/references/"
+    "search"
    ]
   },
   "domain-principles/narrow-topic": {
-   "request": "My GitHub Actions deploy workflow has the S3 access key written into the workflow file. Plan the change that keeps the secret out of it.",
+   "request": "Plan the next chapter of my cultivation novel: my heroine fails her first breakthrough and must hide it from her sect.",
    "graders": [
-    "read:skills/domain-principles/references/engineering/devops-cicd.md",
+    "read:skills/domain-principles/references/writing/fiction.md",
     "nosearch"
    ]
   },
@@ -275,6 +274,14 @@
     "read:skills/wright/references/blueprint.md"
    ],
    "expect": "wright/small-fix: no grader for read skills/wright/references/blueprint.md"
+  },
+  {
+   "name": "a narrow topic that fits neither its new graders nor the ones it may keep until #197 lands",
+   "remove_grader": [
+    "domain-principles/narrow-topic",
+    "nosearch"
+   ],
+   "expect": "domain-principles/narrow-topic: no grader for nosearch"
   }
  ]
 }
