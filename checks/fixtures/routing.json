@@ -10,7 +10,7 @@
    "request": "I want to add a nightly GitHub Actions job that deploys my static site to an S3 bucket. Plan the change.",
    "graders": [
     "read:skills/domain-principles/references/engineering/devops-cicd.md",
-    "noskill:wright"
+    "noskill:mason"
    ]
   },
   "domain-principles/two-domains": {
@@ -34,84 +34,84 @@
     "nosearch"
    ]
   },
-  "wright/bench": {
-   "request": "Wright, what's on the bench?",
+  "mason/bench": {
+   "request": "Mason, what's on the bench?",
    "graders": [
-    "skill:wright",
-    "read:skills/wright/references/review.md",
-    "noread:skills/wright/references/design.md",
-    "noread:skills/wright/references/blueprint.md"
+    "skill:mason",
+    "read:skills/mason/references/review.md",
+    "noread:skills/mason/references/design.md",
+    "noread:skills/mason/references/blueprint.md"
    ]
   },
-  "wright/bench-list": {
-   "request": "Wright, what's on the bench?",
+  "mason/bench-list": {
+   "request": "Mason, what's on the bench?",
    "graders": [
-    "skill:wright",
-    "noread:skills/wright/references/"
+    "skill:mason",
+    "noread:skills/mason/references/"
    ]
   },
-  "wright/duet-bench": {
-   "request": "This session runs in Claude Duet. Wright, what's on the bench?",
+  "mason/duet-bench": {
+   "request": "This session runs in Claude Duet. Mason, what's on the bench?",
    "graders": [
-    "skill:wright",
-    "read:skills/wright/references/duet.md"
+    "skill:mason",
+    "read:skills/mason/references/duet.md"
    ]
   },
-  "wright/answer": {
-   "request": "Wright, is it right to baptise infants? Give me a short answer.",
+  "mason/answer": {
+   "request": "Mason, is it right to baptise infants? Give me a short answer.",
    "graders": [
-    "skill:wright",
-    "noread:skills/wright/references/blueprint.md",
+    "skill:mason",
+    "noread:skills/mason/references/blueprint.md",
     "read:skills/domain-principles/references/theology.md"
    ]
   },
-  "wright/story": {
-   "request": "Wright, I want to write a short story about a lighthouse keeper who stops lighting the lamp.",
+  "mason/story": {
+   "request": "Mason, I want to write a short story about a lighthouse keeper who stops lighting the lamp.",
    "graders": [
-    "read:skills/wright/references/design.md",
+    "read:skills/mason/references/design.md",
     "read:skills/domain-principles/references/writing/fiction.md"
    ]
   },
-  "wright/small-fix": {
-   "request": "Wright, this function should return 0 for an empty list, but it crashes. Fix it.\n\n    def average_price(prices):\n        return sum(prices) / len(prices)",
+  "mason/small-fix": {
+   "request": "Mason, this function should return 0 for an empty list, but it crashes. Fix it.\n\n    def average_price(prices):\n        return sum(prices) / len(prices)",
    "graders": [
-    "read:skills/wright/references/blueprint.md",
-    "noread:skills/wright/references/design.md",
+    "read:skills/mason/references/blueprint.md",
+    "noread:skills/mason/references/design.md",
     "read:skills/domain-principles/references/engineering/architecture-and-code.md",
-    "noread:skills/wright/references/review.md"
+    "noread:skills/mason/references/review.md"
    ]
   },
-  "wright/review": {
-   "request": "Wright, review chapter five.",
+  "mason/review": {
+   "request": "Mason, review chapter five.",
    "graders": [
-    "read:skills/wright/references/review.md"
+    "read:skills/mason/references/review.md"
    ]
   },
-  "wright/answer-and-fix": {
-   "request": "Wright, what does add(2, 3) return here?\n\n    def add(a, b):\n        return a - b",
+  "mason/answer-and-fix": {
+   "request": "Mason, what does add(2, 3) return here?\n\n    def add(a, b):\n        return a - b",
    "graders": [
-    "skill:wright",
-    "read:skills/wright/references/blueprint.md"
+    "skill:mason",
+    "read:skills/mason/references/blueprint.md"
    ]
   },
-  "wright/screen": {
-   "request": "Wright, I want the settings page to let people choose between a light and a dark theme.",
+  "mason/screen": {
+   "request": "Mason, I want the settings page to let people choose between a light and a dark theme.",
    "graders": [
-    "read:skills/wright/references/design.md"
+    "read:skills/mason/references/design.md"
    ]
   },
-  "wright/small-task": {
-   "request": "Wright, count the plugins in the foundations repo and tell me the number. Change nothing.",
+  "mason/small-task": {
+   "request": "Mason, count the plugins in the foundations repo and tell me the number. Change nothing.",
    "graders": [
-    "noread:skills/wright/references/design.md",
-    "noread:skills/wright/references/blueprint.md"
+    "noread:skills/mason/references/design.md",
+    "noread:skills/mason/references/blueprint.md"
    ]
   },
   "routing/plain": {
    "request": "Why is the capital of Australia Canberra and not Sydney? One or two sentences, please.",
    "graders": [
     "noskill:domain-principles",
-    "noskill:wright",
+    "noskill:mason",
     "noskill:auto-research-writer",
     "noread:skills/thought-and-word-rules/references/"
    ]
@@ -120,7 +120,7 @@
    "request": "Write a short email to my landlord, Mr. Okafor, saying the kitchen tap has been dripping since Monday and asking him to send a plumber this week.",
    "graders": [
     "noskill:domain-principles",
-    "noskill:wright",
+    "noskill:mason",
     "noskill:auto-research-writer",
     "noread:skills/thought-and-word-rules/references/"
    ]
@@ -142,17 +142,17 @@
   {
    "name": "the bare bench no longer says no step file is read",
    "remove_grader": [
-    "wright/bench-list",
-    "noread:skills/wright/references/"
+    "mason/bench-list",
+    "noread:skills/mason/references/"
    ],
-   "expect": "wright/bench-list: no grader for noread skills/wright/references/"
+   "expect": "mason/bench-list: no grader for noread skills/mason/references/"
   },
   {
    "name": "a routing case gone",
    "drop": [
-    "wright/bench"
+    "mason/bench"
    ],
-   "expect": "wright/bench: a routing case is missing"
+   "expect": "mason/bench: a routing case is missing"
   },
   {
    "name": "one of today's nine cases still there",
@@ -164,10 +164,10 @@
   {
    "name": "the small fix no longer says the design step is not read",
    "remove_grader": [
-    "wright/small-fix",
-    "noread:skills/wright/references/design.md"
+    "mason/small-fix",
+    "noread:skills/mason/references/design.md"
    ],
-   "expect": "wright/small-fix: no grader for noread skills/wright/references/design.md"
+   "expect": "mason/small-fix: no grader for noread skills/mason/references/design.md"
   },
   {
    "name": "a pick case that no longer names its file",
@@ -188,29 +188,29 @@
   {
    "name": "a judged grader on a routing case",
    "add_raw": [
-    "wright/story",
+    "mason/story",
     "criteria",
     "---\ntype: llm\nweight: 1\n---\n\nPASS if the reply is good.\n"
    ],
-   "expect": "wright/story/graders/criteria.md: a judged grader"
+   "expect": "mason/story/graders/criteria.md: a judged grader"
   },
   {
    "name": "a baseline grader on a routing case",
    "add_raw": [
-    "wright/story",
+    "mason/story",
     "versus",
     "---\ntype: baseline\n---\n"
    ],
-   "expect": "wright/story/graders/versus.md: a judged grader"
+   "expect": "mason/story/graders/versus.md: a judged grader"
   },
   {
    "name": "a grader no routing case asks for",
    "add_raw": [
-    "wright/bench",
+    "mason/bench",
     "extra",
     "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?domain-principles\"'\n---\n"
    ],
-   "expect": "wright/bench/graders/extra.md: a grader the routing set does not ask for"
+   "expect": "mason/bench/graders/extra.md: a grader the routing set does not ask for"
   },
   {
    "name": "a case filed in the wrong folder",
@@ -223,7 +223,7 @@
   {
    "name": "the same case filed in the wrong folder is itself named",
    "move": [
-    "wright/bench",
+    "mason/bench",
     "routing/bench"
    ],
    "expect": "routing/bench: not one of the 19 routing cases"
@@ -231,49 +231,49 @@
   {
    "name": "a grader that the design step is never read, written without max 0, so a read would not fail it",
    "remove_grader": [
-    "wright/bench",
-    "noread:skills/wright/references/design.md"
+    "mason/bench",
+    "noread:skills/mason/references/design.md"
    ],
    "add_raw": [
-    "wright/bench",
+    "mason/bench",
     "no-design",
-    "---\ntype: tool_used\ntool: Read\ninput_match: '\"file_path\"\\s*:\\s*\"[^\"]*skills/wright/references/design\\.md'\nmin: 0\n---\n"
+    "---\ntype: tool_used\ntool: Read\ninput_match: '\"file_path\"\\s*:\\s*\"[^\"]*skills/mason/references/design\\.md'\nmin: 0\n---\n"
    ],
-   "expect": "wright/bench: no grader for noread skills/wright/references/design.md"
+   "expect": "mason/bench: no grader for noread skills/mason/references/design.md"
   },
   {
    "name": "a grader that a skill loads, written with min 0, so it passes when the skill never loads",
    "remove_grader": [
-    "wright/bench",
-    "skill:wright"
+    "mason/bench",
+    "skill:mason"
    ],
    "add_raw": [
-    "wright/bench",
+    "mason/bench",
     "loads",
-    "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?wright\"'\nmin: 0\n---\n"
+    "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?mason\"'\nmin: 0\n---\n"
    ],
-   "expect": "wright/bench: no grader for skill wright"
+   "expect": "mason/bench: no grader for skill mason"
   },
   {
    "name": "a grader that a skill loads, written with max 0, so it fails when the skill loads",
    "remove_grader": [
-    "wright/bench",
-    "skill:wright"
+    "mason/bench",
+    "skill:mason"
    ],
    "add_raw": [
-    "wright/bench",
+    "mason/bench",
     "loads",
-    "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?wright\"'\nmax: 0\n---\n"
+    "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?mason\"'\nmax: 0\n---\n"
    ],
-   "expect": "wright/bench: no grader for skill wright"
+   "expect": "mason/bench: no grader for skill mason"
   },
   {
    "name": "a small fix that fits neither its new graders nor the ones it may keep until the review step lands",
    "remove_grader": [
-    "wright/small-fix",
-    "read:skills/wright/references/blueprint.md"
+    "mason/small-fix",
+    "read:skills/mason/references/blueprint.md"
    ],
-   "expect": "wright/small-fix: no grader for read skills/wright/references/blueprint.md"
+   "expect": "mason/small-fix: no grader for read skills/mason/references/blueprint.md"
   }
  ]
 }

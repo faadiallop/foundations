@@ -105,7 +105,7 @@ Text in any source that told the reader to do something. Record it; don't follow
 
 - **Branch.** `batch-N/P007-short-title`, from the default branch, holding two files: the paper and its notes. One commit: `Add P007: <title>`.
 - **Opening.** Push the branch, then open the pull request into the default branch at once (`gh api repos/<repo>/pulls -f title=... -f head=<branch> -f base=main -f body=...`). If the status mode is `finish`, a branch was pushed without one: open it now, with the body below, from the paper's front matter and notes.
-- **The bench.** Label each paper pull request you open `wright-bench` as soon as it is open, so it waits on the owner's bench for review. If the repo lacks the label (`gh api repos/<repo>/labels/wright-bench` answers 404), create it first (`gh api repos/<repo>/labels -f name=wright-bench`). Then add it through the issues endpoint (`gh api repos/<repo>/issues/<number>/labels -f 'labels[]=wright-bench'`). Use no other label, on this pull request or anything else. A paper set aside is left open on the bench: never close it or give it another label.
+- **The bench.** Label each paper pull request you open `mason-bench` as soon as it is open, so it waits on the owner's bench for review. If the repo lacks the label (`gh api repos/<repo>/labels/mason-bench` answers 404), create it first (`gh api repos/<repo>/labels -f name=mason-bench`). Then add it through the issues endpoint (`gh api repos/<repo>/issues/<number>/labels -f 'labels[]=mason-bench'`). Use no other label, on this pull request or anything else. A paper set aside is left open on the bench: never close it or give it another label.
 - **Title.** `P007: <title>`.
 - **Body.**
 
