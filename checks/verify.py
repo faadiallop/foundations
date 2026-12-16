@@ -570,6 +570,7 @@ ROUTING_CASES = {
     'domain-principles/narrow-topic': ['read:' + REF + 'engineering/devops-cicd.md', 'nosearch'],
     'wright/bench': ['skill:wright', 'read:' + STEP + 'review.md',
                      'noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
+    'wright/bench-list': ['skill:wright', 'noread:' + STEP],
     'wright/duet-bench': ['skill:wright', 'read:' + STEP + 'duet.md'],
     'wright/answer': ['skill:wright', 'noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],
     'wright/story': ['read:' + STEP + 'design.md', 'read:' + REF + 'writing/fiction.md'],
@@ -590,6 +591,7 @@ ROUTING_CASES = {
 # grader set it may still carry. That pull request takes this list away.
 ROUTING_SOON = {
     'wright/review': None,
+    'wright/bench-list': None,
     'wright/small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
                          'read:' + REF + 'engineering/architecture-and-code.md'],
     'wright/bench': ['skill:wright', 'noread:' + STEP],
@@ -625,7 +627,7 @@ def case_problems(tree, name, wants):
 def routing_set_problems(tree):
     homes = {p[len('evals/'):-len('/prompt.md')] for p in tree
              if re.match(r'^evals/[^/]+(/[^/]+)?/prompt\.md$', p)}
-    bad = ['%s: not one of the 18 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
+    bad = ['%s: not one of the 19 routing cases, or filed in the wrong folder' % h for h in sorted(homes)
            if h not in ROUTING_CASES]
     for name, wants in sorted(ROUTING_CASES.items()):
         if 'evals/' + name + '/prompt.md' not in tree:
