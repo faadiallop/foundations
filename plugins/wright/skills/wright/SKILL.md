@@ -68,7 +68,7 @@ The bench is everything that waits on the owner. When he starts Wright with no n
 
 Group it by repo. Some bench items are work Duet is doing: in each repo with a bench item, list the open pull requests (`gh api "repos/OWNER/REPO/pulls?state=open"`). A bench item numbered N with an open draft pull request from the branch `duet/bN` is in progress with Duet, not waiting on him. List it as such in one line, with no question, and tell him to leave `wright-bench` on it, since taking the label off starts a paid build. Leave that draft out of the held pull requests, since it is the same work.
 
-Put each other item in a message of its own, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. Then act on each answer he gives, in this order:
+Put each other item in a message of its own, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. For his writing (a chapter or a paper, such as a held pull request from a scheduled writing run), one answer is to review it: when he chooses that, read `references/review.md`, which carries the item from there; the writing's open branch is the pull request's. Act on each other answer he gives in this order:
 
 1. Write his answer on the issue as a comment, first. The lead of the run that starts sees only the issue, nothing of this conversation.
 2. Do what only a session can: for a change, edit the ticket as he said; for a drop, close the ticket as not planned.
