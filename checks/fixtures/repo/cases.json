@@ -1498,9 +1498,9 @@
   "expect": null
  },
  {
-  "name": "the routing set is asked for where the Wright plugin is, since that is where the owner runs it",
+  "name": "the routing set is asked for where the Mason plugin is, since that is where the owner runs it",
   "set": {
-   "plugins/wright/.claude-plugin/plugin.json": "{\"name\": \"wright\", \"description\": \"x\"}\n"
+   "plugins/mason/.claude-plugin/plugin.json": "{\"name\": \"mason\", \"description\": \"x\"}\n"
   },
   "expect": "routing-note: not one of the 19 routing cases"
  },

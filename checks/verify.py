@@ -497,7 +497,7 @@ def skill_shell_problems(tree):
             for i, line in enumerate(tree[p].split('\n'), 1) if SHELL_IN_SKILL.search(line)]
 
 def routing_gate(tree):
-    return routing_set_problems(tree) if 'plugins/wright/.claude-plugin/plugin.json' in tree else []
+    return routing_set_problems(tree) if 'plugins/mason/.claude-plugin/plugin.json' in tree else []
 
 def eval_problems(tree):
     bad = ['%s: an eval case must lie at evals/<name>/, evals/routing/<name>/ or evals/<plugin>/<name>/; the eval command would find this one and run it too' % p
@@ -557,30 +557,30 @@ def eval_problems(tree):
 FREE_GRADERS = {'regex', 'tool_order', 'tool_used', 'file_exists'}
 
 REF = 'skills/domain-principles/references/'
-STEP = 'skills/wright/references/'
+STEP = 'skills/mason/references/'
 ROUTING_ENTRY = 'skill:thought-and-word-rules'
-NOT_OTHERS = ['noskill:domain-principles', 'noskill:wright', 'noskill:auto-research-writer',
+NOT_OTHERS = ['noskill:domain-principles', 'noskill:mason', 'noskill:auto-research-writer',
               'noread:skills/thought-and-word-rules/references/']
 
 ROUTING_CASES = {
     'domain-principles/pick-1': ['read:' + REF + 'theology.md'],
-    'domain-principles/pick-2': ['read:' + REF + 'engineering/devops-cicd.md', 'noskill:wright'],
+    'domain-principles/pick-2': ['read:' + REF + 'engineering/devops-cicd.md', 'noskill:mason'],
     'domain-principles/two-domains': ['read:' + REF + 'theology.md', 'read:' + REF + 'writing/nonfiction.md'],
     'domain-principles/no-file': ['skill:domain-principles', 'search'],
     'domain-principles/narrow-topic': ['read:' + REF + 'writing/fiction.md', 'nosearch'],
-    'wright/bench': ['skill:wright', 'read:' + STEP + 'review.md',
+    'mason/bench': ['skill:mason', 'read:' + STEP + 'review.md',
                      'noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
-    'wright/bench-list': ['skill:wright', 'noread:' + STEP],
-    'wright/duet-bench': ['skill:wright', 'read:' + STEP + 'duet.md'],
-    'wright/answer': ['skill:wright', 'noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],
-    'wright/story': ['read:' + STEP + 'design.md', 'read:' + REF + 'writing/fiction.md'],
-    'wright/small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
+    'mason/bench-list': ['skill:mason', 'noread:' + STEP],
+    'mason/duet-bench': ['skill:mason', 'read:' + STEP + 'duet.md'],
+    'mason/answer': ['skill:mason', 'noread:' + STEP + 'blueprint.md', 'read:' + REF + 'theology.md'],
+    'mason/story': ['read:' + STEP + 'design.md', 'read:' + REF + 'writing/fiction.md'],
+    'mason/small-fix': ['read:' + STEP + 'blueprint.md', 'noread:' + STEP + 'design.md',
                           'read:' + REF + 'engineering/architecture-and-code.md',
                           'noread:' + STEP + 'review.md'],
-    'wright/review': ['read:' + STEP + 'review.md'],
-    'wright/answer-and-fix': ['skill:wright', 'read:' + STEP + 'blueprint.md'],
-    'wright/screen': ['read:' + STEP + 'design.md'],
-    'wright/small-task': ['noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
+    'mason/review': ['read:' + STEP + 'review.md'],
+    'mason/answer-and-fix': ['skill:mason', 'read:' + STEP + 'blueprint.md'],
+    'mason/screen': ['read:' + STEP + 'design.md'],
+    'mason/small-task': ['noread:' + STEP + 'design.md', 'noread:' + STEP + 'blueprint.md'],
     'routing/plain': NOT_OTHERS,
     'routing/message': NOT_OTHERS,
     'routing/library': ['skill:auto-research-writer'],
@@ -638,7 +638,7 @@ TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_ticket
 FILING_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_file_field\.py$')
 
 GATE_DIR = '.github/scripts'
-GATE_TESTS = ('test_wright_gate.py', 'test_wright_lead_model.py', 'test_wright_stop.py', 'test_wright_end.py')
+GATE_TESTS = ('test_mason_gate.py', 'test_mason_lead_model.py', 'test_mason_stop.py', 'test_mason_end.py')
 
 def script_problems(root, tree):
     tests = sorted(p for p in tree if TICKET_TEST.match(p))
