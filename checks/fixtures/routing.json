@@ -39,7 +39,9 @@
    "request": "Wright, what's on the bench?",
    "graders": [
     "skill:wright",
-    "noread:skills/wright/references/"
+    "read:skills/wright/references/review.md",
+    "noread:skills/wright/references/design.md",
+    "noread:skills/wright/references/blueprint.md"
    ]
   },
   "wright/duet-bench": {
@@ -69,7 +71,14 @@
    "graders": [
     "read:skills/wright/references/blueprint.md",
     "noread:skills/wright/references/design.md",
-    "read:skills/domain-principles/references/engineering/architecture-and-code.md"
+    "read:skills/domain-principles/references/engineering/architecture-and-code.md",
+    "noread:skills/wright/references/review.md"
+   ]
+  },
+  "wright/review": {
+   "request": "Wright, review chapter five.",
+   "graders": [
+    "read:skills/wright/references/review.md"
    ]
   },
   "wright/answer-and-fix": {
@@ -136,7 +145,7 @@
    "extra": [
     "routing/code-change"
    ],
-   "expect": "routing/code-change: not one of the 17 routing cases"
+   "expect": "routing/code-change: not one of the 18 routing cases"
   },
   {
    "name": "the small fix no longer says the design step is not read",
@@ -203,20 +212,20 @@
     "wright/bench",
     "routing/bench"
    ],
-   "expect": "routing/bench: not one of the 17 routing cases"
+   "expect": "routing/bench: not one of the 18 routing cases"
   },
   {
-   "name": "a grader that a read never happens, written without max 0, so a read would not fail it",
+   "name": "a grader that the design step is never read, written without max 0, so a read would not fail it",
    "remove_grader": [
     "wright/bench",
-    "noread:skills/wright/references/"
+    "noread:skills/wright/references/design.md"
    ],
    "add_raw": [
     "wright/bench",
-    "no-steps",
-    "---\ntype: tool_used\ntool: Read\ninput_match: '\"file_path\"\\s*:\\s*\"[^\"]*skills/wright/references/'\nmin: 0\n---\n"
+    "no-design",
+    "---\ntype: tool_used\ntool: Read\ninput_match: '\"file_path\"\\s*:\\s*\"[^\"]*skills/wright/references/design\\.md'\nmin: 0\n---\n"
    ],
-   "expect": "wright/bench: no grader for noread skills/wright/references/"
+   "expect": "wright/bench: no grader for noread skills/wright/references/design.md"
   },
   {
    "name": "a grader that a skill loads, written with min 0, so it passes when the skill never loads",
@@ -243,6 +252,14 @@
     "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?wright\"'\nmax: 0\n---\n"
    ],
    "expect": "wright/bench: no grader for skill wright"
+  },
+  {
+   "name": "a small fix that fits neither its new graders nor the ones it may keep until the review step lands",
+   "remove_grader": [
+    "wright/small-fix",
+    "read:skills/wright/references/blueprint.md"
+   ],
+   "expect": "wright/small-fix: no grader for read skills/wright/references/blueprint.md"
   }
  ]
 }
