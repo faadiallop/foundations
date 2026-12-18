@@ -15,6 +15,7 @@ Scope: finding and keeping readers for a writer's work: author platform, an emai
 
 ## Choose who it is for
 - Choose a small, specific group of readers instead of "everyone", and serve them well. Reason: even the bestselling writer reaches almost no one, so the question is which no one; and a writer who reaches the readers most receptive to the work does better than one visible to the wrong crowd. (Seth Godin, Jane Friedman)
+- Put the work where your chosen readers already read: outlets, communities and places they go, including where people who rarely buy books gather. (Jane Friedman, Seth Godin)
 - Find the smallest group that would be enough to sustain the work: ask what they share, what they want and what they would miss if it disappeared, and when they do not like it, improve the work. (one witness: Seth Godin)
 - Settle who the work is for and what it is for before you choose tactics, words or images. Reason: if you don't know who it's for, the story can't resonate. (Seth Godin, Jane Friedman)
 
