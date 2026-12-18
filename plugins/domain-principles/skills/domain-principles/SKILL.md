@@ -71,7 +71,7 @@ Each file holds the principles of one domain, with its seats and sources. The pa
 | Writing: fiction | `references/writing/fiction.md` |
 | Writing: nonfiction (essays, sermons, letters, theses and research papers) | `references/writing/nonfiction.md` |
 | Writing: technical writing and documentation | `references/writing/technical.md` |
-| Writing: growing a readership (author platform and marketing work to readers) | `references/writing/readership.md` |
+| Writing: growing a readership for a story (serials on Royal Road, Wattpad, Inkitt, and social media such as X) | `references/writing/readership.md` |
 | Engineering: CI/CD and DevOps | `references/engineering/devops-cicd.md` |
 | Engineering: UI and UX | `references/engineering/ui-ux.md` |
 | Engineering: software architecture, code and testing | `references/engineering/architecture-and-code.md` |
