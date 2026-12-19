@@ -28,6 +28,10 @@ Answers to the bench are taken as `SKILL.md` says, except its last step:
 3. Leave `mason-bench` on. Reason: taking it off starts a paid build in the workflow.
 4. Where the answer sends work to be built or reviewed again, such as a retry or a changed ticket, start a background task that carries it out by "The build in Duet" below. A drop needs no task.
 
+## A writing review
+
+When a review of writing (`references/review.md`) runs in a background task, the session he talks to passes the review's ready line on to him whole, in the conversation he is in, before his first note. Reason: on a call his notes are answered from that conversation alone, and the line is what tells it to keep to short acknowledgements.
+
 ## The work's branch
 
 The work's branch is `duet/b<N>`, where N is the number of the issue that carries `mason-bench` for it: the blueprint's, when Duet filed the blueprint; the bench item's, when Duet takes up an answer from the bench. Reason: the bench reads an open draft from `duet/b<N>` as Duet's work on item N.
