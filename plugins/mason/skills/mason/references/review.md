@@ -21,9 +21,19 @@ Take the notes from the first, one to a message, in the form of a question that 
 2. **Then two or three fixes,** the recommended one first, so that "yes" takes it. Give each as the words of the text it would put in. Where the note does not hold, the first choice is to leave the text as it stands.
 3. **Apply his pick to the text at once,** before the next note, and commit nothing yet.
 
+## The last read
+
+When the last note is settled and a pick changed the text, read once more before the commit:
+
+- Read the revised writing whole again, with what governs it. Find every place where a changed line no longer agrees with the text around it, with the earlier writing (such as earlier chapters), or with the repo's guide: a name, a fact or a detail now said twice, said two ways, or given at its second mention and missing from its first.
+- Fix each one yourself, without asking, by the smallest change that sets it right, leaving every word his picks put in as he picked it. Reason: he asked for these to be fixed without his word.
+- Where the only fix would change or remove a word he picked, ask him first: one question in the second pass's form, then apply his pick.
+- Change only what his changes put out of step, and leave every other fault as it stands. Reason: by his rule, the points of a review are his, not yours.
+
 ## One commit
 
-When the last note is settled, commit every change in one commit, with the message the repo's own rules give, or else `<the writing>: revise for the owner's review`. Where no pick changed the text, make no commit, and tell him plainly in one line that nothing in the text changed and nothing was committed.
+After the last read, commit every change, its fixes included, in one commit, with the message the repo's own rules give, or else `<the writing>: revise for the owner's review`. Where no pick changed the text, make no commit, and tell him plainly in one line that nothing in the text changed and nothing was committed.
 
 - **The branch:** the writing's open branch, where it has one: commit there and push. Where it has none, cut a new branch from the branch the repo names for changes, or else its default branch; commit there, push, and open a pull request for it into that branch (`gh api repos/OWNER/REPO/pulls -f title=... -f head=... -f base=... -f body=...`). Never commit to the default branch.
+- **The report:** the message that tells him of the commit gives each fix of the last read a line: where it is and what it changed.
 - **The merge:** writing is meaning, so it merges only on his yes, by the merge rule in the `domain-principles` skill.
