@@ -5,13 +5,13 @@ The owner reviews a piece of writing by giving his notes on it. Two passes, then
 ## Before the notes
 
 - Find the writing and read it whole, from its open branch where it has one (the branch of an open pull request that holds it), otherwise from the repo's default branch. Read too what governs it: the repo's own instructions and rules, such as a story's guide, and the writing domain file `domain-principles` names for it (one of those under `references/writing/`).
-- Then say in one line that you have it and are ready for his notes. This reply carries the voice-mode notice if it is due, so that no "Noted." carries it.
+- Then tell him that you have it and are ready for his notes, and how the first pass goes: each note gets a short acknowledgement, and the notes are taken together once he says he is done. This reply carries the voice-mode notice if it is due, so that no acknowledgement carries it. Reason: in Duet on a call, whoever answers his notes sees only the conversation, never this file.
 
 ## First pass: his notes
 
-- Answer each note with "Noted." and nothing more: no verdict, no fix, no question, no summary. Reason: he is reading the work as he gives them, and a longer reply pulls him out of it. A note that is unclear is noted too, and taken up in the second pass.
+- Answer each note with a few words of acknowledgement, varied from note to note, such as "Got it." or "On the list.": not a full sentence, and no summary, verdict, fix or question. Reason: he is reading the work as he gives them, and a longer reply pulls him out of it. A note that is unclear is acknowledged too, and taken up in the second pass.
 - Keep the notes in his words, numbered in the order he gave them.
-- The pass ends when he says he is done. Until then, every reply is "Noted."
+- The pass ends when he says he is done. Until then, every reply is such an acknowledgement.
 
 ## Second pass: one note at a time
 
