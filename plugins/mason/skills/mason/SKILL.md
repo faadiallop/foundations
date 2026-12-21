@@ -22,6 +22,10 @@ When the session runs in Claude Duet, read `references/duet.md` before taking an
 
 A change needs his decisions when it could be built more than one way and he would notice and care which. A change with a screen always needs his decisions, and so does one that makes an architecture decision with no precedent in the repo (how data is stored, how parts talk, how the work is divided). When unsure, take line 5. When a blueprint's tickets are filed, read `references/blueprint.md`: it hands the build to the workflow. A session leads a build only in a repo that lacks the caller file. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
 
+## The note that ends finished work
+
+End each finished piece of work, such as a built change or research, with a short note on what is still weak or unchecked, or that nothing is. It goes in the pull request, where there is one, and in the message that tells the owner the work is done. His own writing is the exception, fiction and sermons included: raise no point of yours on it unless he asks.
+
 ## Tickets
 
 A ticket is an issue in the work's own repo, labelled `mason-ticket`. Its body has these sections:
