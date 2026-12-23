@@ -78,7 +78,15 @@ class Repo(unittest.TestCase):
     def test_the_list_stands_when_the_model_gives_nothing(self):
         self.merge(1, "New wording", {"skills/x/lesson.txt": "New wording\n"})
         text = self.digest(answer="")
-        self.assertIn("No summary this week", text)
+        self.assertIn("No summary this time", text)
+        self.assertIn("- #1 New wording", text)
+
+    def test_before_a_release_it_says_what_trainees_would_hear_and_that_it_waits(self):
+        self.merge(1, "New wording", {"skills/x/lesson.txt": "New wording\n"})
+        text = D.digest("owner", "o/r", self.base, self.git("rev-parse", "HEAD").strip(), TEACHING, TESTS,
+                        lambda kind, diff: "- A point.", before_release=True)
+        self.assertIn("waits for your yes", text)
+        self.assertNotIn("Nothing waits on you", text)
         self.assertIn("- #1 New wording", text)
 
     def test_the_next_digest_starts_where_this_one_ended(self):

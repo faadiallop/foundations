@@ -28,6 +28,11 @@ on:
         required: false
         type: string
         default: claude-haiku-5-5
+      since:
+        description: List every change since this ref (such as origin/main, for the list the owner reads before a release) instead of since the last digest.
+        required: false
+        type: string
+        default: ""
       dry_run:
         description: Print the digest in the run's log and post nothing.
         required: false
@@ -79,6 +84,7 @@ jobs:
           TESTS: ${{ inputs.tests }}
           MODEL: ${{ inputs.model }}
           DRY_RUN: ${{ inputs.dry_run }}
+          SINCE: ${{ inputs.since }}
           RULES: ${{ github.workspace }}/foundations/plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md
         run: python3 -I ../foundations/.github/scripts/mason_digest.py
 
