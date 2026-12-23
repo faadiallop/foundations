@@ -96,5 +96,5 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="The weekly digest failed" --jq .html_url \
-            -f body="@$OWNER: this week's digest was not written: $RUN_URL. The next one that works covers these days too."
+          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="The digest failed" --jq .html_url \
+            -f body="@$OWNER: the digest of what changed was not written, so what changed is not known yet: $RUN_URL. The next one that works covers these days too."

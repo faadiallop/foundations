@@ -11,6 +11,7 @@ import tempfile
 LABEL = "mason-digest"
 WORKFLOW = "github-actions[bot]"
 MARK = "<!-- mason-digest %s -->"
+SHOWN = "<!-- shown-before-release %s -->"  # the caller's release looks for it
 MARKED = re.compile(r"<!-- mason-digest ([0-9a-f]{40}) -->")
 FIRST_DAYS = 7
 MODEL_READS = 350_000
@@ -91,7 +92,7 @@ def body(owner, repo, base, head, rows, told, before_release=False):
             parts.append("Nothing changed.")
             continue
         parts += [told[kind], "", "Every merge that touched it:", ""] + fit(rows[kind], BODY_LIMIT // 3)
-    return "\n".join(parts + ["", MARK % head])
+    return "\n".join(parts + ["", MARK % head] + ([SHOWN % head] if before_release else []))
 
 
 def told_by(answer, unread):

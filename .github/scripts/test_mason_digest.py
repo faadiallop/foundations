@@ -88,6 +88,8 @@ class Repo(unittest.TestCase):
         self.assertIn("waits for your yes", text)
         self.assertNotIn("Nothing waits on you", text)
         self.assertIn("- #1 New wording", text)
+        self.assertIn(D.SHOWN % self.git("rev-parse", "HEAD").strip(), text)
+        self.assertNotIn("shown-before-release", self.digest())
 
     def test_the_next_digest_starts_where_this_one_ended(self):
         self.merge(1, "New wording", {"skills/x/lesson.txt": "New wording\n"})
