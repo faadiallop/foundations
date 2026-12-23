@@ -1,11 +1,13 @@
 name: Mason digest
 # Called on a schedule by a repository whose changes merge without the owner's yes, to tell him
 # each week what changed. A script (.github/scripts/mason_digest.py) works out every merge that
-# touched the teaching, or changed a test that stood, and posts them as one issue that names him.
-# A model writes only the few lines above each list. It has no tools and no token, and when it
-# fails the lists are posted without it. A week in which nothing watched has changed posts nothing.
+# touched the teaching, or changed a test, check or rule that stood, and posts them as one issue,
+# labelled mason-digest, that names him. The next digest starts where that issue ended.
+# A model writes only the few lines above each list. It has no tools and no GitHub token, and it runs
+# outside the repository; when it fails, the lists are posted without it. A week in which nothing
+# watched has changed posts nothing, and a run that fails says so in an issue.
 # The script comes from foundations' main and never from the caller, so the agents whose work it
-# reports on cannot change it with their own merges.
+# reports on cannot change it with their own merges. The caller's own lists of files are watched too.
 on:
   workflow_call:
     inputs:
@@ -18,7 +20,7 @@ on:
         required: true
         type: string
       tests:
-        description: The tests and checks that judge it, in the same form. New files are not listed.
+        description: The tests and checks that judge it, in the same form. New files are listed only for a line that opens with +.
         required: true
         type: string
       model:
@@ -61,7 +63,9 @@ jobs:
           persist-credentials: false
           path: foundations
 
+      # Without it the digest is posted all the same, with no summary.
       - name: Get Claude Code
+        continue-on-error: true
         run: npm install -g -s @anthropic-ai/claude-code@2.1.353
 
       - name: Write the digest and post it
@@ -77,3 +81,14 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
           RULES: ${{ github.workspace }}/foundations/plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md
         run: python3 -I ../foundations/.github/scripts/mason_digest.py
+
+      # A red run tells nobody, and no digest also means that nothing changed.
+      - name: Say so in an issue if the run failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="The weekly digest failed" --jq .html_url \
+            -f body="@$OWNER: this week's digest was not written: $RUN_URL. The next one that works covers these days too."

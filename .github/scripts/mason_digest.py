@@ -6,8 +6,10 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 LABEL = "mason-digest"
+WORKFLOW = "github-actions[bot]"
 MARK = "<!-- mason-digest %s -->"
 MARKED = re.compile(r"<!-- mason-digest ([0-9a-f]{40}) -->")
 FIRST_DAYS = 7
@@ -30,18 +32,21 @@ def matches(path, patterns):
 
 
 def patterns(text):
-    """(wanted, left out): one glob a line, and a line that opens with ! leaves its paths out."""
+    """(wanted, left out, new files too): one glob a line. A line that opens with ! leaves its paths out, and one
+    that opens with + lists new files as well as changed ones."""
     lines = [l.strip() for l in (text or "").splitlines() if l.strip()]
-    return [l for l in lines if l[0] != "!"], [l[1:] for l in lines if l[0] == "!"]
+    return ([l.lstrip("+") for l in lines if l[0] != "!"], [l[1:] for l in lines if l[0] == "!"],
+            [l[1:] for l in lines if l[0] == "+"])
 
 
 def sort_files(status, teaching, tests):
-    """The changed files of one merge: teaching in any way, and tests only where one that stood was changed or removed."""
+    """The changed files of one merge: teaching in any way, and tests where one that stood was changed or removed,
+    or where a new one is asked for."""
     out = {"teaching": [], "tests": []}
     for state, path in status:
         if matches(path, teaching[0]) and not matches(path, teaching[1]):
             out["teaching"].append(path)
-        elif state != "A" and matches(path, tests[0]) and not matches(path, tests[1]):
+        elif matches(path, tests[0]) and not matches(path, tests[1]) and (state != "A" or matches(path, tests[2])):
             out["tests"].append(path)
     return out
 
@@ -50,7 +55,7 @@ def last_marked(issues):
     """The commit the newest digest reached. Only an issue the workflow itself opened counts."""
     for issue in sorted(issues, key=lambda i: i["number"], reverse=True):
         found = MARKED.search(issue.get("body") or "")
-        if found and (issue.get("user") or {}).get("type") == "Bot":
+        if found and (issue.get("user") or {}).get("login") == WORKFLOW:
             return found.group(1)
     return None
 
@@ -76,7 +81,7 @@ def body(owner, repo, base, head, rows, told):
     parts = ["@%s: what merged here without your yes, from `%s` to `%s`. Nothing waits on you. Trainees hear none of it "
              "until a release. [See every change](https://github.com/%s/compare/%s...%s)."
              % (owner, base[:8], head[:8], repo, base, head)]
-    for kind, title in (("teaching", "The teaching"), ("tests", "Tests that were changed or removed")):
+    for kind, title in (("teaching", "The teaching"), ("tests", "Tests, checks and rules that were changed or removed")):
         parts += ["", "## " + title, ""]
         if not rows[kind]:
             parts.append("Nothing changed.")
@@ -93,8 +98,8 @@ def told_by(answer, unread):
     return "%s\n\n*Written by a model from the diff, and not checked.%s*" % (text[:BODY_LIMIT // 6], note)
 
 
-def run(*args, stdin=None):
-    return subprocess.run(args, check=True, capture_output=True, encoding="utf-8", errors="replace", input=stdin).stdout
+def run(*args, stdin=None, **more):
+    return subprocess.run(args, check=True, capture_output=True, encoding="utf-8", errors="replace", input=stdin, **more).stdout
 
 
 def git(*args):
@@ -132,10 +137,15 @@ def diff_of(base, head, files, order, only="ADMR"):
 
 
 def ask_model(kind, diff, model, rules):
+    """In an empty folder and with no GitHub token, since `claude -p` trusts the folder it starts in, and the
+    repository it reports on could hold settings or hooks."""
     prompt = ASK % (WHAT[kind], FIRST[kind], diff[:MODEL_READS])
+    env = {k: v for k, v in os.environ.items() if k != "GH_TOKEN"}
     try:
-        return run("claude", "-p", "--model", model, "--tools", "", "--no-session-persistence", "--strict-mcp-config",
-                   "--system-prompt", rules, stdin=prompt)
+        with tempfile.TemporaryDirectory() as empty:
+            return run("claude", "-p", "--model", model, "--tools", "", "--no-session-persistence",
+                       "--strict-mcp-config", "--setting-sources", "user", "--system-prompt", rules,
+                       stdin=prompt, cwd=empty, env=env)
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
         print("The model gave no summary: %s" % type(e).__name__)
         return ""

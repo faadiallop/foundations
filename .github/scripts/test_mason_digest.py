@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_digest as D  # noqa: E402
 
 TEACHING = D.patterns("skills/*\n!skills/*/VERSION\nsite/prompts/*")
-TESTS = D.patterns("measure/*\n!measure/plan.txt")
+TESTS = D.patterns("measure/*\n!measure/plan.txt\n+ci/*")
 
 
 class Repo(unittest.TestCase):
@@ -71,6 +71,10 @@ class Repo(unittest.TestCase):
         self.assertIsNone(self.digest())
         self.assertEqual(self.asked, {})
 
+    def test_a_new_file_is_listed_where_the_caller_asks_for_new_ones(self):
+        self.merge(1, "Add a workflow", {"ci/new.yml": "new\n"})
+        self.assertIn("- #1 Add a workflow (`ci/new.yml`)", self.digest())
+
     def test_the_list_stands_when_the_model_gives_nothing(self):
         self.merge(1, "New wording", {"skills/x/lesson.txt": "New wording\n"})
         text = self.digest(answer="")
@@ -80,7 +84,7 @@ class Repo(unittest.TestCase):
     def test_the_next_digest_starts_where_this_one_ended(self):
         self.merge(1, "New wording", {"skills/x/lesson.txt": "New wording\n"})
         text = self.digest()
-        self.assertEqual(D.last_marked([{"number": 9, "body": text, "user": {"type": "Bot"}}]),
+        self.assertEqual(D.last_marked([{"number": 9, "body": text, "user": {"login": D.WORKFLOW}}]),
                          self.git("rev-parse", "HEAD").strip())
 
     def test_the_model_reads_the_files_named_first_before_the_rest(self):
@@ -98,11 +102,11 @@ class Repo(unittest.TestCase):
 
 
 class Words(unittest.TestCase):
-    def test_only_the_newest_issue_a_bot_opened_marks_the_start(self):
+    def test_only_the_newest_issue_the_workflow_opened_marks_the_start(self):
         old, new = "a" * 40, "b" * 40
-        issues = [{"number": 1, "body": D.MARK % old, "user": {"type": "Bot"}},
-                  {"number": 2, "body": D.MARK % new, "user": {"type": "Bot"}},
-                  {"number": 3, "body": D.MARK % ("c" * 40), "user": {"type": "User"}}]
+        issues = [{"number": 1, "body": D.MARK % old, "user": {"login": D.WORKFLOW}},
+                  {"number": 2, "body": D.MARK % new, "user": {"login": D.WORKFLOW}},
+                  {"number": 3, "body": D.MARK % ("c" * 40), "user": {"login": "claude[bot]"}}]
         self.assertEqual(D.last_marked(issues), new)
         self.assertIsNone(D.last_marked([]))
 
@@ -134,6 +138,12 @@ class Model(unittest.TestCase):
         self.assertEqual(args[args.index("--model") + 1], "a-model")
         self.assertEqual(given.count("d" * D.MODEL_READS), 1)
         self.assertLess(len(given), D.MODEL_READS + 2000)
+
+    def test_it_runs_away_from_the_repository_and_without_the_github_token(self):
+        with mock.patch.dict(D.os.environ, {"GH_TOKEN": "secret"}), mock.patch.object(D, "run", return_value="ok") as run:
+            D.ask_model("teaching", "diff", "a-model", "the rules")
+        self.assertNotIn("GH_TOKEN", run.call_args.kwargs["env"])
+        self.assertNotEqual(Path(run.call_args.kwargs["cwd"]).resolve(), Path.cwd().resolve())
 
     def test_a_failure_gives_no_answer_and_does_not_stop_the_digest(self):
         with mock.patch.object(D, "run", side_effect=subprocess.CalledProcessError(1, "claude")):

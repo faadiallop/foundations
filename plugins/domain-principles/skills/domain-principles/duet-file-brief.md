@@ -1,6 +1,6 @@
 # Brief for the background agent that builds a field's file (Duet)
 
-Use this in Duet, once your task is done, for a field with no file. Start a background agent, and start no workflow: Duet starts no paid run. Give the agent this brief, with the field and the three seats filled in.
+Use this in Duet, once your task is done, for a field with no file. Start a background agent, and start no workflow: a reference file is meaning, which Duet builds itself. Give the agent this brief, with the field and the three seats filled in.
 
 > Build a seated reference file for the field "<field>" in the foundations repo. The three seats used for the task were: <A>; <B>; <C>.
 >

@@ -127,7 +127,7 @@ jobs:
 
 ## The weekly digest
 
-[`.github/workflows/mason-digest.yml`](.github/workflows/mason-digest.yml) tells the owner each week what merged without his yes, in a repository that the merge rule counts as machinery in full. A plain script, [`.github/scripts/mason_digest.py`](.github/scripts/mason_digest.py), lists every merge since the last digest that touched the teaching, or that changed or removed a test already there, and posts the lists as one issue labelled `mason-digest` that names him. A model writes the few lines above each list, with no tools and no token; when it fails, the lists are posted without them. A week that changed nothing it watches posts nothing. The script and its rules come from `main` here, so no merge in the calling repository can change them. The caller names the branch and the files to watch, and runs it on a schedule; `faadiallop/Apologetics-Bootcamp` has the one caller. Start the caller by hand with `dry_run` to print a digest and post nothing. Test the script with `python3 -I -B -m unittest discover -s .github/scripts -p test_mason_digest.py`.
+[`.github/workflows/mason-digest.yml`](.github/workflows/mason-digest.yml) tells the owner each week what merged without his yes, in the repository that the merge rule counts as machinery in full. Its header says how it works. The caller, in `faadiallop/Apologetics-Bootcamp`, sets the schedule and the files to watch; started by hand it prints a digest and posts nothing. Test the script with `python3 -I -B -m unittest discover -s .github/scripts -p test_mason_digest.py`.
 
 ## How the references stay current
 

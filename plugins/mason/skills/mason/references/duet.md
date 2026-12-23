@@ -12,12 +12,12 @@ The kind of work decides, by the merge rule in the `domain-principles` skill ("W
 
 ## The note when a workflow's build is over
 
-He gets one short note in Duet when a build he handed to the workflow is over. Watching the pull request cannot give it: there is none yet at the hand-over, and a run that dies early never opens one. So:
+He gets one short note in Duet when a build he handed to the workflow is over. Watching the pull request cannot give it: there is none yet at the hand-over, and a run that dies early never opens one.
 
-- **At the hand-over, one hourly check is set** with `mcp__claude-code-remote__create_trigger`, for this blueprint alone; a background task asks the main chat to set it. Its prompt stands by itself: the repo, the blueprint's number, when it was handed over, and the rest of this section. Say when you show the blueprint that his yes also starts this check.
-- **Each check reads** the newest run of `mason.yml` since the hand-over, the labels and comments on the blueprint and its tickets, and the pull request that closes them. While the build is under way it says nothing.
-- **When the build is over it posts the note and deletes itself.** Over means merged; or `mason-bench` on the blueprint or a ticket, or a pull request that waits on him; or the run ended with neither; or three hours have passed.
-- **The note** is a few lines: what merged, how the tests went, from the pull request's checks and body, and what it cost, from `total_cost_usd` in the build job's log and the paid checks the pull request lists. Any end but a merge comes first: say in the first sentence that it failed, stopped or waits on him, and what he can do.
+- **At the hand-over the main chat sets one hourly check** for this blueprint, with `mcp__claude-code-remote__create_trigger`; a background task asks the main chat for it. Its prompt stands by itself: the repo, the blueprint's number, when it was handed over, and the rest of this section. When you show the blueprint, say that his yes also starts this check.
+- **Each check looks for the build:** a run of `mason.yml` since the hand-over whose `build` job was not skipped. Every change of a label starts a run that ends at its gate; those are not the build. A build that waits its turn or runs is under way, and so are the workflows its merge into the repo's branch started: say nothing.
+- **It is over** when the pull request is merged and those workflows have ended; when `mason-bench` is on the blueprint or a ticket, or the pull request waits on him; or when the build job ended with none of these. No build job three hours after the hand-over, with no other build ahead of it, is a stop too.
+- **Then it posts the note and ends itself** (`pause_this_routine`). The note is a few lines: what merged, how the tests went, and what it cost, from `total_cost_usd` in the build job's log and the cost in each paid test's summary. Any end but a clean merge comes first: say in the first sentence that it failed, stopped or waits on him, and what he can do.
 
 ## Reach the repos
 
