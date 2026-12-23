@@ -1,0 +1,79 @@
+name: Mason digest
+# Called on a schedule by a repository whose changes merge without the owner's yes, to tell him
+# each week what changed. A script (.github/scripts/mason_digest.py) works out every merge that
+# touched the teaching, or changed a test that stood, and posts them as one issue that names him.
+# A model writes only the few lines above each list. It has no tools and no token, and when it
+# fails the lists are posted without it. A week in which nothing watched has changed posts nothing.
+# The script comes from foundations' main and never from the caller, so the agents whose work it
+# reports on cannot change it with their own merges.
+on:
+  workflow_call:
+    inputs:
+      branch:
+        description: The branch the changes merge into.
+        required: true
+        type: string
+      teaching:
+        description: What the owner answers for, one glob a line (a line that opens with ! leaves its paths out).
+        required: true
+        type: string
+      tests:
+        description: The tests and checks that judge it, in the same form. New files are not listed.
+        required: true
+        type: string
+      model:
+        description: The model that writes the few lines.
+        required: false
+        type: string
+        default: claude-haiku-5-5
+      dry_run:
+        description: Print the digest in the run's log and post nothing.
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+
+permissions: {}
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Get the branch, with its history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: work
+
+      - name: Get the script and the rules from foundations
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: faadiallop/foundations
+          ref: main
+          persist-credentials: false
+          path: foundations
+
+      - name: Get Claude Code
+        run: npm install -g -s @anthropic-ai/claude-code@2.1.353
+
+      - name: Write the digest and post it
+        working-directory: work
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.repository }}
+          TEACHING: ${{ inputs.teaching }}
+          TESTS: ${{ inputs.tests }}
+          MODEL: ${{ inputs.model }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RULES: ${{ github.workspace }}/foundations/plugins/thought-and-word/skills/thought-and-word-rules/SKILL.md
+        run: python3 -I ../foundations/.github/scripts/mason_digest.py

@@ -68,7 +68,7 @@ The bench is everything that waits on the owner. When he starts Mason with no ne
 - what waits on his word in this conversation: a blueprint to approve;
 - open issues and pull requests labelled `mason-bench`, in one search (`gh api -X GET search/issues -f 'q=user:OWNER is:open label:mason-bench (is:issue OR is:pr)' -f advanced_search=true`; GitHub refuses a search that names neither `is:issue` nor `is:pr`): tickets and reviews that reached a limit (three attempts, three reviews), criteria that need a change, including one that changes an existing test, and pull requests from scheduled writing runs;
 - steps that need his word, such as one that cannot be undone;
-- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test, whatever a repo's own rules keep for him, and his papers and chapters. List a pull request that both searches find once.
+- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test (outside the repo that the merge rule counts as machinery in full), whatever a repo's own rules keep for him, and his papers and chapters. List a pull request that both searches find once.
 
 Group it by repo. Some bench items are work Duet is doing: in each repo with a bench item, list the open pull requests (`gh api "repos/OWNER/REPO/pulls?state=open"`). A bench item numbered N with an open draft pull request from the branch `duet/bN` is in progress with Duet, not waiting on him. List it as such in one line, with no question, and tell him to leave `mason-bench` on it, since taking the label off starts a paid build. Leave that draft out of the held pull requests, since it is the same work.
 

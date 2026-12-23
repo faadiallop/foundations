@@ -1,6 +1,23 @@
 # Duet
 
-Everything that differs when the session runs in Claude Duet is here. The rest of Mason holds as written; where this file and another of Mason's files differ, this file governs in Duet. In Duet no paid workflow run is started: the work is done by Duet itself, in a background task.
+Everything that differs when the session runs in Claude Duet is here. The rest of Mason holds as written; where this file and another of Mason's files differ, this file governs in Duet.
+
+## Who builds
+
+The kind of work decides, by the merge rule in the `domain-principles` skill ("Who merges a change"):
+
+- **Machinery goes to Mason's workflow on GitHub.** File it and hand it over by all six steps of "File it and cut the tickets" in `references/blueprint.md`, then stop. Every build in Apologetics-Bootcamp goes this way, since the rule counts that repo as machinery in full.
+- **Meaning, and work that holds both, is built by Duet itself,** in a background task, by the rest of this file. No paid workflow run is started for it.
+- Where the owner says where a piece of work is to run, such as in Duet or on his own machine, his word decides.
+
+## The note when a workflow's build is over
+
+He gets one short note in Duet when a build he handed to the workflow is over. Watching the pull request cannot give it: there is none yet at the hand-over, and a run that dies early never opens one. So:
+
+- **At the hand-over, one hourly check is set** with `mcp__claude-code-remote__create_trigger`, for this blueprint alone; a background task asks the main chat to set it. Its prompt stands by itself: the repo, the blueprint's number, when it was handed over, and the rest of this section. Say when you show the blueprint that his yes also starts this check.
+- **Each check reads** the newest run of `mason.yml` since the hand-over, the labels and comments on the blueprint and its tickets, and the pull request that closes them. While the build is under way it says nothing.
+- **When the build is over it posts the note and deletes itself.** Over means merged; or `mason-bench` on the blueprint or a ticket, or a pull request that waits on him; or the run ended with neither; or three hours have passed.
+- **The note** is a few lines: what merged, how the tests went, from the pull request's checks and body, and what it cost, from `total_cost_usd` in the build job's log and the paid checks the pull request lists. Any end but a merge comes first: say in the first sentence that it failed, stopped or waits on him, and what he can do.
 
 ## Reach the repos
 
@@ -12,7 +29,7 @@ Everything that differs when the session runs in Claude Duet is here. The rest o
 - The owner's one approval of the blueprint covers filing its issues, pushing, and opening the draft pull request. After it, do all three without asking again. Duet's own rules decide what counts as that approval; it need not be typed.
 - It does not cover the merge. Who merges follows the merge rule in the `domain-principles` skill ("Who merges a change"): machinery merges once every check on the pull request has passed; meaning waits for his yes, and his approval of the blueprint is not that yes.
 
-## Filing an approved blueprint
+## Filing a blueprint that Duet builds
 
 Take steps 1 to 5 of "File it and cut the tickets" in `references/blueprint.md` as written, except that the blueprint's issue is filed with the label `mason-bench` on it from the start. Then, in place of step 6:
 
@@ -21,7 +38,7 @@ Take steps 1 to 5 of "File it and cut the tickets" in `references/blueprint.md` 
 
 ## Putting a bench item back
 
-Answers to the bench are taken as `SKILL.md` says, except its last step:
+Answers to the bench are taken as `SKILL.md` says, last step included, for work the workflow builds. An item is Duet's when a pull request from `duet/b<N>` belongs to it ("The work's branch" below). For those, the last step differs:
 
 1. Write his answer on the issue as a comment, first.
 2. For a change, edit the ticket as he said; for a drop, close it as not planned.
