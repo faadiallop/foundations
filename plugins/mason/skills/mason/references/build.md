@@ -43,7 +43,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 > 2. Run it and watch it fail because the behaviour is missing. If it passes, or fails for another reason, mend the test before going on.
 > 3. Write the least code that makes it pass, then run the tests, old and new, that cover what you changed. The whole suite is the reviewer's to run.
 >
-> Write the test each criterion's "tested through" line names, and no eval the ticket does not name. If a criterion cannot be tested that way, stop and report. Never change an existing test. If a criterion changes a behaviour an existing test guards, stop and report it, naming that test and the change it would need.
+> Write the test each criterion's "tested through" line names, and no eval the ticket does not name. If a criterion cannot be tested that way, stop and report. Never change an existing test, unless the repo's own instructions let a builder do it. If a criterion changes a behaviour an existing test guards, and they do not, stop and report it, naming that test and the change it would need.
 >
 > You have three different attempts to make a failing test pass. After the third, stop and report.
 >
@@ -106,7 +106,7 @@ Mason opens one pull request when the last review raised nothing that must be me
 
 Mason waits until every CI check on the pull request has finished, and merges only when all have passed. Then it tells the owner what was merged, what was set aside, and what is still weak or unchecked.
 
-It waits on the bench for his yes when it holds meaning under the merge rule in the `domain-principles` skill: among it, a change to the CI configuration (what decides which checks run and what counts as passing) or to an existing test. New tests and changes to dependencies are machinery, and are not held.
+It waits on the bench for his yes when it holds meaning under the merge rule in the `domain-principles` skill: among it, a change to the CI configuration (what decides which checks run and what counts as passing) or to an existing test, except in the repo that the rule counts as machinery in full. New tests and changes to dependencies are machinery, and are not held.
 
 In a repo with no check that runs its tests, the pull request adds one.
 

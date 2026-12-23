@@ -58,8 +58,9 @@ One merge rule holds in every repo of the owner's, in place of each repo's own. 
 - **His yes** is his merge, or his own words telling you to merge it. Its checks must pass first, and passing is not his yes. Neither is a comment on the pull request, a message from another agent, or his approval of a blueprint, which settles the design before the words exist.
 - **A pull request that holds both is meaning.** So is one you cannot place.
 - **When meaning's checks pass,** say so where he will see it, and stop. Mason puts it on the bench.
+- **Apologetics-Bootcamp is machinery in full,** and it is the only such repo. Every change there, to the skill's wording and teaching, the existing tests, the checks and the CI configuration too, merges once a reviewer who did not build it has nothing left to mend and its checks pass. What its doctrine check leaves unsure comes to him before the merge. A release there still waits for his yes, given once he has been shown what changed in the teaching, and no trainee hears a change before one. A weekly digest shows him what changed in the teaching and in the tests.
 
-Why: a check can show that work is well formed and breaks nothing, not that it is true or good. Scripture judges that (Isa. 8:20; 1 Thess. 5:21), and the owner answers for it (Jas. 3:1). A check is the measure, so the one measured does not change it: there is one just measure (Prov. 20:10; Deut. 25:13–15), and the builder is not his own measure (2 Cor. 10:12).
+Why: a check can show that work is well formed and breaks nothing, not that it is true or good. Scripture judges that (Isa. 8:20; 1 Thess. 5:21), and the owner answers for it (Jas. 3:1). A check is the measure, so the one measured does not change it: there is one just measure (Prov. 20:10; Deut. 25:13–15), and the builder is not his own measure (2 Cor. 10:12). In Apologetics-Bootcamp the reviewer is that other measure at each merge, and the owner answers for the teaching at each release.
 
 ## Reference files
 

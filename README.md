@@ -125,6 +125,10 @@ jobs:
       MASON_START_TOKEN: ${{ secrets.MASON_START_TOKEN }}
 ```
 
+## The weekly digest
+
+[`.github/workflows/mason-digest.yml`](.github/workflows/mason-digest.yml) tells the owner each week what merged without his yes, in the repository that the merge rule counts as machinery in full. Its header says how it works. The caller, in `faadiallop/Apologetics-Bootcamp`, sets the schedule and the files to watch; started by hand it prints a digest and posts nothing, or, before a release, posts everything that changed since the last one. Test the script with `python3 -I -B -m unittest discover -s .github/scripts -p test_mason_digest.py`.
+
 ## How the references stay current
 
 Two scheduled Claude tasks research authoritative sources (standards bodies and official documentation), update the reference files, and open a pull request here. Nothing reaches `main` until the owner approves the pull request. See [`CLAUDE.md`](CLAUDE.md) for the rules those tasks follow.
