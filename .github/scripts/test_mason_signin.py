@@ -76,7 +76,11 @@ class Case(unittest.TestCase):
         self.folder = self.temp / "mason-signin"
 
     def store(self, first="first", server="https://github.com", gh="/usr/bin/gh"):
-        return K.Store.made(str(self.folder), first, server, gh)
+        made = K.Store.made(str(self.folder), server, gh)
+        made.add(first)
+        made.use(first)
+        made.begin(first)
+        return made
 
     def newest(self):
         return (self.folder / "newest").read_text().strip()
@@ -156,6 +160,14 @@ class Renewing(Case):
         self.assertLess(clock(), 60 * MINUTE)
         self.assertEqual(list(found), [])
 
+    def test_c10_no_sign_in_is_in_what_it_says(self):
+        self.run_for(100, refuse=lambda minute: 30 <= minute < 40, cancel_after=1)
+        said = "\n".join(self.said)
+        self.assertIn("fresh sign-in", said)
+        for token in ("first", "fresh-"):
+            self.assertNotIn(token + "1", said)
+            self.assertNotIn(token + "3", said)
+
 
 def git(folder, *args, **env):
     named = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "init.defaultBranch=main"]
@@ -217,6 +229,9 @@ class GitUsesTheNewest(Case):
         self.server.good = {"by-hand"}
         git(self.temp, "ls-remote", self.address("by-hand"), **self.env)
         self.assertEqual(set(self.server.asked), {"by-hand"})
+
+    def test_c10_origin_is_shown_with_no_sign_in(self):
+        self.assertEqual(git(self.work, "remote", "get-url", "origin", **self.env), self.server.url + "/o/r.git")
 
 
 class GhUsesTheNewest(Case):
@@ -368,6 +383,75 @@ class BesideTheLead(Case):
         self.assertEqual((self.temp / "path").read_text(), "%s\n" % (self.folder / "bin"))
         self.assertEqual(self.newest(), "ghs_1")
         self.assertEqual(len(K.renewing(str(self.folder))), 1)
+
+    def test_c10_the_sign_in_is_printed_only_to_have_it_hidden(self):
+        _, said = self.start()
+        self.assertIn("::add-mask::ghs_1\n", said)
+        self.assertNotIn("ghs_1", "\n".join(self.unmasked(said)))
+
+    def test_c10_the_program_beside_the_lead_shows_no_sign_in_and_no_means_to_ask_for_one(self):
+        self.start()
+        pid = K.renewing(str(self.folder))[0]
+        for name in ("cmdline", "environ"):
+            shown = Path("/proc/%d/%s" % (pid, name)).read_text()
+            for secret in ("ghs_1", "may-ask", "/identity"):
+                self.assertNotIn(secret, shown)
+
+    def test_c10_only_the_user_can_read_what_it_keeps(self):
+        self.start()
+        found = [self.folder, *self.folder.rglob("*")]
+        self.assertGreater(len(found), 5)
+        for path in found:
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode) & 0o077, 0, path)
+
+    def test_c10_a_first_sign_in_that_is_refused_fails_the_step_and_leaves_nothing_alive(self):
+        self.service.refuse = {"POST /exchange"}
+        code, said = self.start()
+        self.assertEqual(code, 1)
+        self.assertIn("503", said)
+        self.assertNotIn("Traceback", said)
+        self.assertEqual(K.renewing(str(self.folder)), [])
+
+    def test_c10_one_that_github_never_accepted_is_cancelled_too(self):
+        self.service.refuse = {"GET /repos/"}
+        self.assertEqual(self.start()[0], 1)
+        self.assertEqual(self.service.made, ["ghs_1", "ghs_2", "ghs_3", "ghs_4"])
+        self.assertEqual(self.program("close")[0], 0)
+        self.assertEqual(self.service.alive, set())
+
+    def test_c10_the_closing_call_cancels_every_sign_in_and_ends_the_program_and_shows_its_log(self):
+        self.start()
+        self.service.alive.add("ghs_later")
+        K.Store(str(self.folder)).add("ghs_later")
+        with open(self.folder / "log", "a") as f:
+            f.write("::warning::a line about ghs_later\n")
+        code, said = self.program("close")
+        self.assertEqual((code, self.service.alive), (0, set()))
+        self.assertEqual(K.renewing(str(self.folder)), [])
+        self.assertFalse(self.folder.exists())
+        self.assertIn("signin: ::warning::a line about ***", said)
+        self.assertNotIn("ghs_", "\n".join(self.unmasked(said)))
+
+    def test_c10_the_closing_call_cancels_them_when_the_program_is_gone_already(self):
+        self.start()
+        self.kill()
+        self.assertEqual(self.program("close")[0], 0)
+        self.assertEqual(self.service.alive, set())
+
+    def test_c10_one_that_ran_out_is_no_trouble_and_one_that_cannot_be_cancelled_is_told_and_fails_nothing(self):
+        self.start()
+        K.Store(str(self.folder)).add("ghs_ran_out")
+        code, said = self.program("close")
+        self.assertEqual((code, "::warning::" in said), (0, False))
+        self.start()
+        self.service.refuse = {"DELETE"}
+        code, said = self.program("close")
+        self.assertEqual((code, "::warning::" in said), (0, True))
+        self.assertNotIn("ghs_", "\n".join(self.unmasked(said)))
+
+    def test_c10_with_no_sign_in_got_the_closing_call_does_nothing(self):
+        self.assertEqual(self.program("close")[0], 0)
+        self.assertEqual(self.service.calls, [])
 
 
 if __name__ == "__main__":

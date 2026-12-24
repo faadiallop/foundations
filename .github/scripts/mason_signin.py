@@ -6,9 +6,11 @@
   mason_signin.py close
 
 `start` gets the first sign-in as anthropics/claude-code-action gets its own (src/github/token.ts at d305b0f), sets git
-and gh up to use the newest one, and leaves `renew` running beside the lead.
+and gh up to use the newest one, and leaves `renew` running beside the lead. `close`, once the lead's work is saved, ends
+`renew`, cancels every sign-in and shows what `renew` logged. A sign-in is printed only to have GitHub hide it.
 """
 import argparse
+import http.client
 import json
 import os
 import shlex
@@ -29,6 +31,7 @@ SPARE = 10 * MINUTE
 RETRY = 5 * MINUTE
 LOOK_AGAIN = 15
 FIRST_WAITS = (5, 15, 30)
+CANCEL_WAITS = (2, 5)
 
 GIT = """[url "{server}/"]
 	insteadOf = {first}
@@ -79,7 +82,7 @@ class Service:
                 return reply.status, json.loads(reply.read() or b"{}")
         except urllib.error.HTTPError as e:
             return e.code, {}
-        except (OSError, ValueError) as e:
+        except (OSError, ValueError, http.client.HTTPException) as e:
             return type(e).__name__, {}
 
     def fresh(self):
@@ -118,23 +121,23 @@ class Store:
         os.replace(new, self.path(name))
 
     @classmethod
-    def made(cls, folder, first, server, gh):
+    def made(cls, folder, server, gh):
         shutil.rmtree(folder, ignore_errors=True)
         os.makedirs(folder, mode=0o700)
         store = cls(folder)
         os.mkdir(store.path("bin"), mode=0o700)
         newest, every = (shlex.quote(store.path(name)) for name in ("newest", "all"))
         store.write("server", server)
-        store.write("git.conf", GIT.format(server=server, first=store.address(first), helper=store.path("git-signin")))
         store.write("git-signin", HELPER.format(newest=newest), 0o700)
         store.write("bin/gh", GH.format(newest=newest, every=every, gh=shlex.quote(gh)), 0o700)
-        store.write("all", first + "\n")
-        store.use(first)
         return store
 
-    def address(self, token):
+    def server(self):
         with open(self.path("server")) as f:
-            return f.read().replace("://", "://x-access-token:%s@" % token) + "/"
+            return f.read()
+
+    def address(self, token):
+        return self.server().replace("://", "://x-access-token:%s@" % token) + "/"
 
     def all(self):
         try:
@@ -146,10 +149,12 @@ class Store:
     def add(self, token):
         every = self.all() + [token]
         self.write("all", "".join(t + "\n" for t in every))
-        with open(self.path("server")) as f:
-            server = f.read()
-        self.write("later.conf", '[url "%s/"]\n' % server + "".join(
-            "\tinsteadOf = %s\n" % self.address(t) for t in every[1:]))
+        if every[1:]:
+            self.write("later.conf", '[url "%s/"]\n' % self.server() + "".join(
+                "\tinsteadOf = %s\n" % self.address(t) for t in every[1:]))
+
+    def begin(self, first):
+        self.write("git.conf", GIT.format(server=self.server(), first=self.address(first), helper=self.path("git-signin")))
 
     def use(self, token):
         self.write("newest", token + "\n")
@@ -246,13 +251,10 @@ def renewing(folder):
     return [pid for pid, (_, words) in processes().items() if words[-2:] == ["renew", folder]]
 
 
-def first_sign_in(service, sleep):
+def first_sign_in(service, store, sleep):
     for wait in (*FIRST_WAITS, None):
         try:
-            token = service.fresh()
-            print("::add-mask::" + token, flush=True)
-            service.check(token)
-            return token
+            return renewed(service, store, None)
         except Refused as e:
             print("signin: the first sign-in was refused: %s" % e, flush=True)
             if wait is None:
@@ -260,16 +262,24 @@ def first_sign_in(service, sleep):
             sleep(wait)
 
 
+def mask(tokens):
+    for token in tokens:
+        print("::add-mask::" + token, flush=True)
+
+
 def start(folder, claude, every, cancel_after, sleep):
     env, asked = os.environ, time.monotonic()
     service = Service(env["ACTIONS_ID_TOKEN_REQUEST_URL"], env["ACTIONS_ID_TOKEN_REQUEST_TOKEN"], env["GITHUB_REPOSITORY"],
                       env.get("GITHUB_API_URL", "https://api.github.com"), EXCHANGE)
+    store = Store.made(folder, env.get("GITHUB_SERVER_URL", "https://github.com"), shutil.which("gh") or "gh")
     try:
-        first = first_sign_in(service, sleep)
+        first = first_sign_in(service, store, sleep)
     except Refused:
         print("::error::The lead got no GitHub sign-in, so it was not started.")
         return 1
-    store = Store.made(folder, first, env.get("GITHUB_SERVER_URL", "https://github.com"), shutil.which("gh") or "gh")
+    finally:
+        mask(store.all())
+    store.begin(first)
     given = {"service": vars(service), "current": first, "got": asked, "every": every, "cancel_after": cancel_after,
              "claude": claude}
     with open(store.path("log"), "w") as log:
@@ -300,6 +310,46 @@ def renew(folder):
     return 0
 
 
+def end_renewing(folder, sleep):
+    beside = renewing(folder)
+    signal_all(beside, signal.SIGTERM)
+    for _ in range(200):
+        if not renewing(folder):
+            return
+        sleep(0.5)
+    signal_all(beside, signal.SIGKILL)
+
+
+def cancelled(service, token, sleep):
+    for wait in CANCEL_WAITS:
+        if service.cancel(token) in (204, 401):
+            return True
+        sleep(wait)
+    return service.cancel(token) in (204, 401)
+
+
+def close(folder, sleep):
+    end_renewing(folder, sleep)
+    store = Store(folder)
+    got = store.all()
+    mask(got)
+    service = Service(None, None, None, os.environ.get("GITHUB_API_URL", "https://api.github.com"), None)
+    alive = [token for token in got if not cancelled(service, token, sleep)]
+    try:
+        with open(store.path("log"), errors="replace") as f:
+            for line in f:
+                for token in got:
+                    line = line.replace(token, "***")
+                print("signin: " + line.rstrip())
+    except OSError:
+        pass
+    print("signin: of the lead's %d sign-ins, %d are cancelled or had run out" % (len(got), len(got) - len(alive)))
+    if alive:
+        print("::warning::GitHub did not cancel %d of the lead's sign-ins. Each runs out within an hour." % len(alive))
+    shutil.rmtree(folder, ignore_errors=True)
+    return 0
+
+
 def main(argv, sleep=time.sleep):
     os.umask(0o077)
     parser = argparse.ArgumentParser()
@@ -309,10 +359,13 @@ def main(argv, sleep=time.sleep):
     starting.add_argument("--every", type=int, required=True, choices=range(1, 46), metavar="1-45")
     starting.add_argument("--cancel-old-after", type=int, metavar="MINUTES")
     does.add_parser("renew").add_argument("folder")
+    does.add_parser("close")
     given = parser.parse_args(argv)
     if given.does == "renew":
         return renew(given.folder)
     folder = os.path.join(os.environ["RUNNER_TEMP"], "mason-signin")
+    if given.does == "close":
+        return close(folder, sleep)
     return start(folder, given.claude, given.every, given.cancel_old_after, sleep)
 
 
