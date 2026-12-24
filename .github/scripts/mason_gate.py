@@ -215,6 +215,13 @@ def home_of(bp, repo):
     return where, int(number)
 
 
+def used_already(bp, repo):
+    from mason_record import read, used  # mason_record imports this module
+    if isinstance(bp, str):
+        return 0
+    return used(read(pages("repos/%s/issues/%d/comments?per_page=100" % (repo, bp))))[0]
+
+
 def describe(event_name, event, owner, decision, refused=()):
     action = event.get("action")
     what = "%s/%s" % (event_name, action) if action else event_name
@@ -247,7 +254,7 @@ def main():
         decision, refused = decide_with_caps(
             event_name, event, owner, issues, pages("repos/%s/pulls?state=all&per_page=100" % repo),
             os.environ.get("HAS_TOKEN") == "true", read_other_repos(issues), read_blueprints(issues),
-            lambda bp: C.source(gh, *home_of(bp, repo)), lambda bp: 0)
+            lambda bp: C.source(gh, *home_of(bp, repo)), lambda bp: used_already(bp, repo))
     to_bench = [(issue, comment) for issue, _, comment in refused]
     if decision["bench"]:
         to_bench.append((decision["bench"], decision["comment"]))

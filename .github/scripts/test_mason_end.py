@@ -333,6 +333,9 @@ class Run(Build):
         self.runs += 1
         env.update(GITHUB_RUN_ID=str(500 + self.runs), BLUEPRINT=blueprint)
         self.run_script(B, minutes=start, event=event, payload=payload, **env)
+        self.given = self.outputs().get("limit")
+        if not self.given:
+            outcome = "skipped"
         if outcome != "skipped":
             work(self.stamp(start + 10))
         self.run_script(S, minutes=start + 20, LEAD=outcome, STATUS=status, **env)
@@ -346,6 +349,11 @@ class Run(Build):
 
     def records(self):
         return R.read(self.github.comments.get(10, []))
+
+    def past(self, run="400", who=WORKFLOW, **more):
+        record = {**R.new(run, 0, {}, False, 60, 59), "how": "by itself", "ended": "2026-12-24T09:30:00Z", "minutes": 30,
+                  "began": "2026-12-24T09:00:00Z", "next": 1, **more}
+        self.github.comment(10, R.body(record), who)
 
     def starts(self):
         return len(self.github.starts)
@@ -637,7 +645,7 @@ class T228AnotherReposBlueprint(Run):
     def setUp(self):
         super().setUp()
         self.github.issues = {}
-        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": []}
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "Building cap: $60"}
         for number in (11, 12):
             self.github.ticket(number, "faadiallop/bootcamp#5")
 
@@ -728,6 +736,130 @@ class T228C20LostMachine(Run):
         self.lead(lambda at: self.github.ticket(11, labels=["mason-bench"]),
                   payload={"inputs": {"closed": "faadiallop/private#7"}})
         self.assertEqual(self.github.starts, [(REPO, "faadiallop/private#7")])
+
+
+class T229C25WhatIsLeft(Run):
+
+    def begin(self, minutes=0, cap="$22", **env):
+        self.github.issues[10]["body"] = "Building cap: %s" % cap
+        self.code = self.run_script(B, minutes=minutes, **env)
+        return self.outputs().get("limit")
+
+    def test_c25_the_first_lead_is_given_the_number_less_a_dollar(self):
+        self.assertEqual(self.begin(), "21.00")
+        self.assertEqual((self.records()[0]["cap"], self.records()[0]["limit"]), (22, 21))
+        self.assertIn("$21.00", self.github.bodies(10)[0].split("<!--")[0])
+
+    def test_c25_a_later_one_is_given_what_every_lead_before_it_left_less_a_dollar(self):
+        self.past("400", cost=3.37)
+        self.past("401", cost=5.5)
+        self.assertEqual(self.begin(cap="$22.50"), "12.63")
+
+    def test_c25_two_dollars_left_still_starts_a_lead_and_less_starts_none(self):
+        self.past(cost=20.0)
+        self.assertEqual(self.begin(), "1.00")
+        self.setUp()
+        self.past(cost=20.01)
+        self.assertIsNone(self.begin())
+        self.assertEqual(self.code, 0)
+        record = self.records()[-1]
+        self.assertEqual((record["how"], record["limit"], record["cost"]), ("building cap", 0, None))
+        self.assertIn("no lead was started", self.github.bodies(10)[-1])
+
+    def test_c25_only_what_the_workflow_wrote_is_counted(self):
+        for who in (LEAD, PERSON):
+            self.past(cost=20.0, who=who)
+        self.assertEqual(self.begin(), "21.00")
+
+    def test_c25_an_earlier_lead_whose_end_nothing_judged_is_counted_for_the_time_it_can_have_run(self):
+        self.begin(cap="$60", GITHUB_RUN_ID="400")
+        self.assertEqual(self.begin(cap="$60", minutes=40), "52.60")
+        lost = self.records()[0]
+        self.assertEqual((lost["how"], lost["minutes"]), ("machine lost", 40))
+        self.setUp()
+        self.begin(cap="$60", GITHUB_RUN_ID="400")
+        self.assertEqual(self.begin(cap="$60", minutes=60 * 24), "39.80")
+
+    def test_c25_a_blueprint_in_another_repo_gives_each_lead_its_whole_number(self):
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "Building cap: $22"}
+        for run in ("501", "502"):
+            self.assertEqual(self.begin(BLUEPRINT="faadiallop/bootcamp#5", GITHUB_RUN_ID=run), "22.00")
+        self.assertEqual(self.github.comments, {})
+
+    def test_c24_a_number_that_was_changed_or_cannot_be_read_as_the_lead_would_start_gives_no_limit(self):
+        self.github.edited(10, "stranger")
+        self.assertIsNone(self.begin())
+        self.assertEqual(self.code, 1)
+        self.github.hands, self.github.no_graphql = {}, True
+        self.assertIsNone(self.begin())
+        self.assertEqual(self.github.comments, {})
+
+    def test_c25_a_run_that_starts_no_lead_ends_as_one_that_reached_the_cap(self):
+        self.past(cost=59.0)
+        self.lead(self.close(11))
+        self.assertIsNone(self.given)
+        self.assertEqual((self.records()[-1]["how"], self.records()[-1]["limit"]), ("building cap", 0))
+        self.assertEqual(self.starts(), 0)
+        self.assertTrue(self.benched())
+
+
+class T229C24RefusedAtItsTurn(Run):
+
+    HAND = {"sender": {"login": OWNER}}
+
+    def refuse(self):
+        self.run_script(G, payload=self.HAND, HAS_TOKEN="true")
+        self.assertEqual(self.outputs()["start"], "false")
+
+    def test_c24_a_blueprint_refused_when_its_turn_comes_is_told_of_once_and_not_started_again(self):
+        self.github.edited(10, "claude")
+        self.refuse()
+        self.end(BLUEPRINT="none", LEAD="skipped")
+        self.assertEqual(self.starts(), 0)
+        self.assertEqual(len(self.github.bodies(10)), 1)
+
+    def test_c24_the_number_recommended_adds_what_its_leads_have_used_already(self):
+        self.past(cost=10.25)
+        self.github.edited(10, "claude")
+        self.refuse()
+        self.assertIn("Building cap: $16.25", self.github.bodies(10)[-1])
+        self.assertIn("$10.25 already used", self.github.bodies(10)[-1])
+
+
+class T229C26Estimates(Run):
+
+    def used(self):
+        return R.used(self.records())
+
+    def test_c26_what_each_lead_cost_is_added_up_and_none_of_it_is_an_estimate(self):
+        self.past("400", cost=3.37)
+        self.past("401", cost=0.54)
+        self.assertEqual(self.used(), (3.91, 0))
+
+    def test_c26_a_lead_that_left_no_cost_is_counted_at_16_cents_a_minute(self):
+        for cost in (None, 0):
+            with self.subTest(cost=cost):
+                self.setUp()
+                self.past("400", cost=3.37)
+                self.past("401", cost=cost, how="cut off", minutes=33)
+                self.assertEqual(self.used(), (8.65, 5.28))
+                said = self.github.bodies(10)[1].split("<!--")[0]
+                self.assertIn("$5.28", said)
+                self.assertIn("estimate", said)
+
+    def test_c26_but_never_at_more_than_the_limit_it_was_given(self):
+        self.past(cost=None, how="machine lost", minutes=180, limit=21)
+        self.assertEqual(self.used(), (21, 21))
+
+    def test_c26_a_lead_whose_end_is_not_yet_told_counts_for_its_whole_limit(self):
+        self.past(cost=None, how=None, ended=None, minutes=None, limit=21)
+        self.assertEqual(self.used(), (21, 21))
+
+    def test_c26_a_run_whose_lead_never_began_used_nothing(self):
+        self.lead(outcome="skipped", status="failure")
+        self.end(GITHUB_RUN_ID="502", LEAD="skipped", STATUS="failure", minutes=50)
+        self.assertEqual(len(self.records()), 2)
+        self.assertEqual(self.used(), (0, 0))
 
 
 if __name__ == "__main__":

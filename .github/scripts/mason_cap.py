@@ -7,6 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "plugins", "mason", "skills", "mason", "scripts"))
 from check_tickets import building_cap  # noqa: E402
 
+LEAST, KEPT_BACK = 2, 1
 A_BUILD, A_TICKET, AN_HOUR = 4, 2, 10
 RULE = "$%d a build plus $%d for each ticket still open" % (A_BUILD, A_TICKET)
 LONG = "Count a ticket you expect to take over 15 minutes at $%d an hour instead" % AN_HOUR
@@ -48,6 +49,15 @@ def refusal(found, owner):
         return ("it has no building cap that a build here can go by" + (": it says %s" % said if said else ""),
                 "Put that line, or your own number, into its text from your own account.")
     return None
+
+
+def reached(cap, used):
+    return round(cap - used, 2) < LEAST
+
+
+def limit(cap, used):
+    """What a lead may use, or 0 where too little is left to start one. A session can pass its limit by a little."""
+    return 0 if reached(cap, used) else round(cap - used - KEPT_BACK, 2)
 
 
 def recommended(still_open, used=0):

@@ -6,6 +6,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mason_cap as C  # noqa: E402
 import mason_gate as G  # noqa: E402
 
 MARK = re.compile(r"^<!-- mason-lead: (\{.*\}) -->\s*$", re.M)
@@ -14,6 +15,7 @@ STAMP = "%Y-%m-%dT%H:%M:%SZ"
 MODEL = re.compile(r"claude-[a-z0-9.-]{1,40}(\[\w{1,8}\])?")
 REVIEW = re.compile(r"\W*review\s+#?\d+\b", re.I)
 RESTARTS = 3
+DEAREST_CENTS_A_MINUTE = 16
 ENDINGS = {
     "by itself": "it ended by itself",
     "cut off": "it was cut off at its time limit",
@@ -67,10 +69,25 @@ def started_by_hand(blueprint):
     return os.environ["GITHUB_EVENT_NAME"] == "issues" and (event.get("issue") or {}).get("number") == blueprint
 
 
-def new(run, restart, heads, ready):
+def counted(record):
+    """What this lead used, in dollars, and whether that is an estimate. A limit of 0 means that no lead was started."""
+    if record["cost"]:
+        return record["cost"], False
+    minutes, limit = record["minutes"], record["limit"]
+    dollars = limit if minutes is None else min(DEAREST_CENTS_A_MINUTE * minutes / 100, limit)
+    return round(dollars, 2), dollars > 0
+
+
+def used(records):
+    """What all these leads used together, and how much of it is an estimate."""
+    parts = [counted(r) for r in records]
+    return round(sum(d for d, _ in parts), 2), round(sum(d for d, estimate in parts if estimate), 2)
+
+
+def new(run, restart, heads, ready, cap=None, limit=0):
     return {"run": run, "restart": restart, "began": now().strftime(STAMP), "ended": None, "how": None,
             "minutes": None, "turns": None, "cost": None, "models": [], "refused": None, "finished": None,
-            "unsaved": [], "limit": None, "next": None, "before": {"heads": heads, "ready": ready}}
+            "unsaved": [], "cap": cap, "limit": limit, "next": None, "before": {"heads": heads, "ready": ready}}
 
 
 def minutes_since(began):
@@ -90,10 +107,10 @@ def how_ended(outcome, run_cancelled, minutes, limit, result):
     return "by itself" if outcome == "success" and not result else "error"
 
 
-def ended(record, how, result=None):
-    result = result or {}
+def ended(record, how, result=None, longest=None):
+    result, minutes = result or {}, minutes_since(record["began"])
     cost, denials = result.get("total_cost_usd"), result.get("permission_denials")
-    return {**record, "how": how, "ended": now().strftime(STAMP), "minutes": minutes_since(record["began"]),
+    return {**record, "how": how, "ended": now().strftime(STAMP), "minutes": min(minutes, longest or minutes),
             "turns": result.get("num_turns"), "cost": round(cost, 2) if cost else None,
             "models": sorted(m for m in result.get("modelUsage") or {} if MODEL.fullmatch(m)),
             "refused": None if denials is None else len(denials)}
@@ -141,18 +158,30 @@ def told(record):
     return "; ".join(parts) or "nothing new"
 
 
+def told_use(record):
+    dollars, estimate = counted(record)
+    if record["limit"] == 0:
+        return "none, since %s" % ("less than $%d of the building cap was left, so no lead was started" % C.LEAST
+                                   if record["how"] == "building cap" else "no lead was started")
+    cost = "$%.2f" % dollars if not estimate else (
+        "cost not known, counted as $%.2f, an estimate at %d cents a minute and never more than its limit" % (
+            dollars, DEAREST_CENTS_A_MINUTE))
+    if record["turns"] is None:
+        return "not known, since it left no result; " + cost
+    return "%d turns, %s, on %s, with %d calls refused" % (
+        record["turns"], cost, ", ".join(record["models"]) or "a model not known", record["refused"] or 0)
+
+
 def body(record):
     lines = ["**Mason lead %d** (%s), as the workflow records it" % (
         record["restart"] + 1, "restart %d of %d" % (record["restart"], RESTARTS) if record["restart"] else "the first"), "",
         "- Began: %s" % record["began"]]
+    if record["cap"] and record["limit"]:
+        lines += ["- May use: $%.2f, what was left of the building cap of $%.2f less $%d" % (
+            record["limit"], record["cap"], C.KEPT_BACK)]
     if record["how"]:
         lines += ["- Ended: %s, after %d minutes: %s" % (record["ended"], record["minutes"], ENDINGS[record["how"]])]
-        if record["turns"] is None:
-            lines += ["- Use: not known, since it left no result"]
-        else:
-            lines += ["- Use: %d turns, %s, on %s, with %d calls refused" % (
-                record["turns"], "$%.2f" % record["cost"] if record["cost"] else "cost not known",
-                ", ".join(record["models"]) or "a model not known", record["refused"] or 0)]
+        lines += ["- Use: %s" % told_use(record)]
         lines += ["- Finished: %s" % told(record)]
         lines += ["- Not saved, since GitHub refused the push: %s" % ", ".join("`%s`" % b for b in record["unsaved"])
                   ] if record["unsaved"] else []
@@ -193,9 +222,10 @@ def measure(repo, blueprint, record, seen):
                                            saved_since(repo, blueprint, record, seen["issues"]))}
 
 
-def open_new(repo, blueprint, run, seen):
+def open_new(repo, blueprint, run, seen, cap=None, limit=0):
     restart = 0 if started_by_hand(blueprint) else restart_after(read(seen["comments"]))
-    record = new(run, restart, heads_of(blueprint, seen["issues"], branches(repo)), pull_is_ready(blueprint, seen["pulls"]))
+    record = new(run, restart, heads_of(blueprint, seen["issues"], branches(repo)), pull_is_ready(blueprint, seen["pulls"]),
+                 cap, limit)
     made = G.gh("-X", "POST", "repos/%s/issues/%d/comments" % (repo, blueprint), "-f", "body=" + body(record))
     return {**record, "comment": json.loads(made)["id"]}
 
