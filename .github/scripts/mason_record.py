@@ -75,7 +75,7 @@ def counted(record):
         return record["cost"], False
     minutes, limit = record["minutes"], record["limit"]
     dollars = limit if minutes is None else min(DEAREST_CENTS_A_MINUTE * minutes / 100, limit)
-    return round(dollars, 2), dollars > 0
+    return round(dollars, 2), limit > 0
 
 
 def used(records):
@@ -164,12 +164,12 @@ def told_use(record):
         return "none, since %s" % ("less than $%d of the building cap was left, so no lead was started" % C.LEAST
                                    if record["how"] == "building cap" else "no lead was started")
     cost = "$%.2f" % dollars if not estimate else (
-        "counted as $%.2f, an estimate at %d cents a minute and never more than its limit" % (
+        "cost not known, counted as $%.2f, an estimate at %d cents a minute and never more than its limit" % (
             dollars, DEAREST_CENTS_A_MINUTE))
     if record["turns"] is None:
-        return "not known, since it left no result; " + cost
+        return "not known, since it left no result: " + cost
     return "%d turns, %s, on %s, with %d calls refused" % (
-        record["turns"], "cost not known, " * estimate + cost, ", ".join(record["models"]) or "a model not known", record["refused"] or 0)
+        record["turns"], cost, ", ".join(record["models"]) or "a model not known", record["refused"] or 0)
 
 
 def body(record):
