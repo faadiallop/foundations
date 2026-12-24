@@ -170,6 +170,21 @@ jobs:
           echo "Installed $found"
           echo "path=$path" >> "$GITHUB_OUTPUT"
 
+      # GitHub ends each sign-in after an hour, and a lead works longer. A program beside the lead
+      # (.github/scripts/mason_signin.py) gets the first one and a fresh one every 30 minutes. It is
+      # the only part that asks for one: the action is given the first and gets none of its own.
+      # "git" is a git config file: with it, git asks for the newest sign-in at each call, also where
+      # an address names an older one. The program puts a gh first on the PATH that does the same. Each
+      # leaves alone a token that is none of the lead's. An old one is left to run out by itself, so
+      # that a push under way does not break.
+      - name: Sign the lead in, and keep its sign-in good
+        id: signin
+        if: steps.begin.outputs.limit != ''
+        timeout-minutes: 5
+        env:
+          CLAUDE: ${{ steps.claude.outputs.path }}
+        run: python3 -I mason-foundations/.github/scripts/mason_signin.py start --claude "$CLAUDE" --every 30
+
       - name: Lead the build
         id: lead
         if: steps.begin.outputs.limit != ''
@@ -184,9 +199,13 @@ jobs:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           DISABLE_AUTOUPDATER: "1"
           MASON_START_TOKEN: ${{ secrets.MASON_START_TOKEN }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: include.path
+          GIT_CONFIG_VALUE_0: ${{ steps.signin.outputs.git }}
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.signin.outputs.token }}
           path_to_claude_code_executable: ${{ steps.claude.outputs.path }}
           plugin_marketplaces: ./mason-foundations
           plugins: |
@@ -213,6 +232,7 @@ jobs:
           BLUEPRINT: ${{ steps.recheck.outputs.blueprint }}
           LEAD: ${{ steps.lead.outcome }}
           STATUS: ${{ job.status }}
+          MASON_SIGNIN_FILE: ${{ steps.signin.outputs.file }}
         run: python3 -I mason-foundations/.github/scripts/mason_stop.py
 
   # A job of its own, on another machine, so that it still runs when the build's machine is lost:
