@@ -12,6 +12,7 @@ import mason_gate as G  # noqa: E402
 import mason_message as M  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
+from mason_gate import gh  # noqa: E402
 
 WAITED = re.compile(r"^Waited on by:\s*([\w.-]+/[\w.-]+)#(\d+)\s*$", re.M)
 ATTEMPTS = 3
@@ -24,6 +25,16 @@ def waiters(comments):
 
 def log(line):
     print(line, file=sys.stderr)
+
+
+def attempt(what, step):
+    """Take a step that the message and the starts can do without. False where GitHub refuses it for good."""
+    try:
+        step()
+        return True
+    except subprocess.CalledProcessError as e:
+        log("end: GitHub refused %s: %s" % (what, " ".join((e.stderr or "").split())))
+        return False
 
 
 def start(target, closed, send, sleep, say=log):
@@ -74,11 +85,6 @@ def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.slee
     if not attempted:
         say("end: sent nothing: no issue closed in this run has a waiting repo, and no more work is ready")
     return 0
-
-
-def gh(*args, token=None):
-    env = dict(os.environ, GH_TOKEN=token) if token else None
-    return subprocess.run(["gh", "api", *args], check=True, capture_output=True, text=True, env=env).stdout
 
 
 def dispatch(target, closed, call):
@@ -139,6 +145,12 @@ def taken_up(records, run, gate_failed):
     return int(records[-1]["run"]) > int(run) or gate_failed and records[-1]["how"] is None
 
 
+def put_back(repo, tickets):
+    S.put_back(repo, S.building(tickets))
+    for t in tickets:
+        t["labels"] = [l for l in t["labels"] if l["name"] != S.BUILDING]
+
+
 def follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, has_token, send_start, bench):
     """Carry the build of one blueprint on, or end it. True when this repository needs no other start from this run."""
     if taken_up(R.read(seen["comments"]), run, build == "skipped"):
@@ -146,14 +158,10 @@ def follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, has_token
     records = judged(repo, blueprint, run, seen, build)
     issues, pulls = seen["issues"], seen["pulls"]
     if records[-1]["run"] == run:
-        left = S.building(G.tickets_of(blueprint, issues))
-        S.put_back(repo, left)
-        for t in issues:
-            if t["number"] in left:
-                t["labels"] = [l for l in t["labels"] if l["name"] != S.BUILDING]
+        put_back(repo, G.tickets_of(blueprint, issues))
     decision = decide(blueprint, run, records, issues, pulls, elsewhere_closed, has_token)
     record = {**R.of_run(records, run), "next": decision["restart"]}
-    R.rewrite(repo, record)
+    attempt("the record's edit", lambda: R.rewrite(repo, record))
     if decision["restart"] and not send_start():
         record["next"] = 0
         decision = {**decision, "restart": 0, "bench": "refused"}
@@ -161,15 +169,17 @@ def follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, has_token
         return True
     if not record["told"]:
         said, can = M.ending(blueprint, decision["bench"], records, issues, pulls, elsewhere_closed)
+        benched = bool(decision["bench"]) and bench(blueprint)
+        if decision["bench"] and not benched:
+            can += ". GitHub refused to put `%s` on #%d, so start the `Mason` workflow by hand instead of taking it off" % (
+                G.BENCH, blueprint)
         pull = M.pull_to_tell(blueprint, pulls, records)
         cap = record["cap"] or C.number(next(i for i in issues if i["number"] == blueprint))
         text = M.write(owner, blueprint, said, can, issues, pull, records, R.restarts_used(records), cap, elsewhere_closed)
-        if decision["bench"]:
-            bench(blueprint)
         record["told"], place = M.tell(repo, blueprint, pull, text)
-        if decision["bench"] and place != blueprint:
+        if benched and place != blueprint:
             record["bench"] = M.on_the_bench(owner, said, can)
-        R.rewrite(repo, record)
+        attempt("the record's edit", lambda: R.rewrite(repo, record))
     return False
 
 
@@ -199,6 +209,9 @@ def main():
     signal, ref = os.environ.get("SIGNAL", "").lower() or None, os.environ.get("BLUEPRINT", "")
     recorded = R.since(repo, os.environ.get("SINCE", ""))
     mine = next(((n, R.of_run(found, run)) for n, found in recorded.items() if R.of_run(found, run)), None)
+    if mine and (mine[1]["next"] or mine[1]["told"]):
+        log("end: sent nothing: this run's record says already what followed")
+        return 0
     blueprint = mine[0] if mine else R.number_of(ref)
     abroad = not mine and "/" in ref
     if not mine and build == "cancelled" and not (abroad and os.environ.get("LEAD", "") not in ("", "skipped")):
@@ -231,11 +244,13 @@ def main():
         dispatch(target, closed, lambda *args: gh(*args, token=token))
 
     def comment(number, body):
-        gh("-X", "POST", "repos/%s/issues/%d/comments" % (repo, number), "-f", "body=" + body)
+        attempt("a comment on #%d" % number, lambda: gh(
+            "-X", "POST", "repos/%s/issues/%d/comments" % (repo, number), "-f", "body=" + body))
 
     def bench(number):
-        gh("-X", "POST", "repos/%s/issues/%d/labels" % (repo, number), "-f", "labels[]=" + G.BENCH)
         next(i for i in issues if i["number"] == number)["labels"].append({"name": G.BENCH})
+        return attempt("the label `%s` on #%d" % (G.BENCH, number), lambda: gh(
+            "-X", "POST", "repos/%s/issues/%d/labels" % (repo, number), "-f", "labels[]=" + G.BENCH))
 
     def say(line):
         log(line.replace(token, "***") if token else line)
@@ -248,6 +263,8 @@ def main():
             settled |= follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, bool(token),
                               lambda: start(repo, signal, send, time.sleep, say), bench)
     elif abroad:
+        if not os.environ.get("LEAD"):
+            put_back(repo, [i for i in issues if (G.other_blueprint_of(i) or "").lower() == ref.lower()])
         stalled = ticket_that_stalled(ref, shut, next_work(), build == "cancelled")
         if stalled:
             bench(stalled)
@@ -255,8 +272,8 @@ def main():
                              "by itself. Take `%s` off this issue to start one." % (owner, ref, G.BENCH))
             blueprints[ref.lower()] = False
     work = None if settled else next_work()
-    return finish(repo, owner, closed, work["number"] if work else None, bool(token), send, comment, say=say,
-                  settled=settled, signal=signal)
+    return finish(repo, owner, closed, work["number"] if work else None, bool(token), send, comment, time.sleep, say,
+                  settled, signal)
 
 
 if __name__ == "__main__":

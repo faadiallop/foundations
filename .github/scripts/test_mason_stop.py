@@ -6,6 +6,7 @@ import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_begin as B  # noqa: E402
@@ -111,6 +112,13 @@ class T228C20Record(Build):
 
     def test_c20_so_is_one_whose_step_failed_as_the_run_was_cancelled(self):
         self.assertEqual(self.lead(outcome="failure", status="cancelled")["how"], "cancelled")
+
+    def test_t228_c16_a_lead_that_someone_cancels_in_its_last_minute_or_later_is_cancelled_and_not_cut_off(self):
+        for minutes in (120, 121, 130):
+            for outcome in ("cancelled", "failure"):
+                with self.subTest(minutes=minutes, outcome=outcome):
+                    self.setUp()
+                    self.assertEqual(self.lead(minutes=minutes, outcome=outcome, status="cancelled")["how"], "cancelled")
 
     def test_c20_a_lead_that_never_began_because_a_step_before_it_failed_is_an_error(self):
         self.assertEqual(self.lead(minutes=1, outcome="skipped", status="failure")["how"], "error")
@@ -253,6 +261,20 @@ class T228C17SavesTheWork(Build):
         self.build()
         said = self.stop()
         self.assertIn("mason/t11", said)
+        self.assertNotIn("newest-sign-in", said)
+        self.assertNotIn("workflow-token", said)
+
+    def test_c17_nor_is_one_that_gits_own_error_repeats(self):
+        self.build()
+        real, used = S.git, iter(("newest-sign-in", "workflow-token"))
+
+        def refuse(*args, **env):
+            if "push" in args:
+                raise subprocess.CalledProcessError(128, "git", stderr="fatal: no access with %s" % next(used))
+            return real(*args, **env)
+        with mock.patch.object(S, "git", refuse):
+            said = self.stop()
+        self.assertIn("fatal: no access", said)
         self.assertNotIn("newest-sign-in", said)
         self.assertNotIn("workflow-token", said)
 

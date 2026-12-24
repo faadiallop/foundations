@@ -136,8 +136,8 @@ jobs:
         run: python3 -I mason-foundations/.github/scripts/mason_gate.py
 
       # Before the install, so that a run that fails there is counted too. It gives "limit", what
-      # this lead may use: what is left of the blueprint's building cap, less $1, or the whole
-      # number where the blueprint lives in another repo and has no records here. It gives none where
+      # this lead may use: what is left of the blueprint's building cap, less $1. A
+      # blueprint in another repo has no records here, so each of its leads gets its number less $1. It gives none where
       # less than $2 is left: then no lead starts, and the record says that the cap is reached.
       - name: Begin the lead's record, and work out what the lead may use
         id: begin
