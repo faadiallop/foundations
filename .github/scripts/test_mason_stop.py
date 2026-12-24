@@ -6,6 +6,7 @@ import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_begin as B  # noqa: E402
@@ -260,6 +261,20 @@ class T228C17SavesTheWork(Build):
         self.build()
         said = self.stop()
         self.assertIn("mason/t11", said)
+        self.assertNotIn("newest-sign-in", said)
+        self.assertNotIn("workflow-token", said)
+
+    def test_c17_nor_is_one_that_gits_own_error_repeats(self):
+        self.build()
+        real, used = S.git, iter(("newest-sign-in", "workflow-token"))
+
+        def refuse(*args, **env):
+            if "push" in args:
+                raise subprocess.CalledProcessError(128, "git", stderr="fatal: no access with %s" % next(used))
+            return real(*args, **env)
+        with mock.patch.object(S, "git", refuse):
+            said = self.stop()
+        self.assertIn("fatal: no access", said)
         self.assertNotIn("newest-sign-in", said)
         self.assertNotIn("workflow-token", said)
 

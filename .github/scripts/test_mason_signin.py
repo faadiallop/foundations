@@ -298,7 +298,7 @@ class Service(http.server.ThreadingHTTPServer):
     """GitHub's identity service, the exchange and GitHub's API, in one."""
 
     def __init__(self):
-        self.made, self.alive, self.calls, self.refuse = [], set(), [], set()
+        self.made, self.alive, self.calls, self.refuse, self.redirect = [], set(), [], set(), None
         super().__init__(("127.0.0.1", 0), Answers)
         self.url = "http://127.0.0.1:%d" % self.server_port
         threading.Thread(target=self.serve_forever, args=(0.01,), daemon=True).start()
@@ -333,7 +333,9 @@ class Answers(http.server.BaseHTTPRequestHandler):
             status = 204 if token in s.alive else 401
             s.alive.discard(token)
         out = b"" if status == 204 else json.dumps(data).encode()
-        self.send_response(status)
+        self.send_response(302 if s.redirect else status)
+        if s.redirect:
+            self.send_header("Location", s.redirect + self.path)
         self.send_header("Content-Length", str(len(out)))
         self.end_headers()
         self.wfile.write(out)
@@ -431,6 +433,20 @@ class BesideTheLead(Case):
         self.assertFalse(self.folder.exists())
         self.assertIn("signin: ::warning::a line about ***", said)
         self.assertNotIn("ghs_", "\n".join(self.unmasked(said)))
+
+    def test_c10_the_closing_call_has_every_sign_in_hidden_before_it_shows_anything(self):
+        self.start()
+        K.Store(str(self.folder)).add("ghs_later")
+        _, said = self.program("close")
+        self.assertEqual(said.splitlines()[:2], ["::add-mask::ghs_1", "::add-mask::ghs_later"])
+
+    def test_c10_a_redirect_is_refused_so_that_no_sign_in_goes_where_it_points(self):
+        other = Service()
+        self.addCleanup(other.close)
+        self.service.redirect = other.url
+        code, said = self.start()
+        self.assertEqual((code, other.calls), (1, []))
+        self.assertIn("answered 302", said)
 
     def test_c10_the_closing_call_cancels_them_when_the_program_is_gone_already(self):
         self.start()
