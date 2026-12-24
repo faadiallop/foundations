@@ -660,6 +660,26 @@ class T228C18BenchOrLeave(Run):
         self.assertFalse(self.benched())
         self.assertEqual([r["next"] for r in self.records()], [0, None])
 
+    def test_c18_the_end_job_run_again_sends_no_second_start(self):
+        self.github.ticket(12)
+        self.lead(self.close(11))
+        self.end(minutes=30)
+        self.assertEqual(self.github.starts, [(REPO, None)])
+        self.assertEqual(self.records()[0]["next"], 1)
+
+    def test_c18_nor_one_for_the_next_blueprint_or_another_repository_once_the_message_is_sent(self):
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+
+        def work(at):
+            self.close(11)(at)
+            self.github.comment(11, "Waited on by: faadiallop/other#7")
+        self.lead(work, outcome="cancelled", status="cancelled")
+        sent = list(self.github.starts)
+        self.assertEqual(sent, [("faadiallop/other", REPO + "#11"), (REPO, None)])
+        self.end(minutes=30)
+        self.assertEqual(self.github.starts, sent)
+
     def test_c18_the_next_blueprint_is_started_when_this_one_goes_on_the_bench_or_waits(self):
         self.github.blueprint(20)
         self.github.ticket(21, 20)

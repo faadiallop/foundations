@@ -209,6 +209,9 @@ def main():
     mine = next(((n, R.of_run(found, run)) for n, found in recorded.items() if R.of_run(found, run)), None)
     blueprint = mine[0] if mine else R.number_of(ref)
     abroad = not mine and "/" in ref
+    if mine and (mine[1]["next"] or mine[1]["told"]):
+        log("end: sent nothing: this run's record says already what followed")
+        return 0
     if not mine and build == "cancelled" and not (abroad and os.environ.get("LEAD", "") not in ("", "skipped")):
         log("end: sent nothing: the run was cancelled before its lead began")
         return 0
