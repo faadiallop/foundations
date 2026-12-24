@@ -13,7 +13,7 @@ None of the three is tried again on a stronger model. To change one, the owner t
 ## Before the first builder
 
 1. **Read the tickets** of the work in hand: the issues labelled `mason-ticket` that name its blueprint.
-2. **Sort what is in flight.** A ticket building for more than 3 hours has lost its builder: put it on the bench as When a builder stops, below says. One building for less, which this session did not start, may belong to a lead still at work: leave the whole work alone and tell the owner.
+2. **Sort what is in flight.** In a workflow run nothing is: before the lead starts, the workflow puts back to unstarted any ticket an earlier lead left building. In a build that a session leads, a ticket building for more than 3 hours has lost its builder: put it on the bench as When a builder stops, below says. One building for less, which this session did not start, may belong to a lead still at work: leave the whole work alone and tell the owner.
 3. **Find or open the work's branch:** `mason/b<blueprint number>`, cut from the branch the repo's own instructions name for changes, or else from its default branch, as it stands on the remote, never from the branch checked out. Push it. Check that no prototypes branch is in it: `git merge-base --is-ancestor mason/prototypes-<N> mason/b<blueprint number>` must fail for each.
 
 ## Each ticket, one after another
@@ -21,8 +21,8 @@ None of the three is tried again on a stronger model. To change one, the owner t
 Take the lowest-numbered unstarted ticket whose blockers are all closed.
 
 1. **Mark it.** Add the label `mason-building` and comment the UTC time.
-2. **Cut its branch** from the work's branch: `mason/t<ticket number>`.
-3. **Start one builder:** a fresh agent on the builder model that has seen none of this conversation (in Claude Code, the Agent tool with that model, not a fork). Its brief is the ticket in full, then the builder's brief below, and nothing more. Wait for it.
+2. **Cut its branch** from the work's branch: `mason/t<ticket number>`. If that branch is on the remote already, an earlier builder's work was saved there: check it out and merge the work's branch into it instead.
+3. **Start one builder:** a fresh agent on the builder model that has seen none of this conversation (in Claude Code, the Agent tool with that model, not a fork). Its brief is the ticket in full, then the builder's brief below, and nothing more, save one line where the branch already holds commits of the ticket: that an earlier builder made them, and that this one checks them against the ticket first and carries on from them. Wait for it.
 4. **Accept it or send it back.** Mason accepts a ticket when the builder's report gives, for each criterion, the test its line names with its failing output before and its passing output after. Mason runs no test itself. A report that lacks any of these goes back to the same builder, by message.
 5. **When it is accepted,** merge the ticket's branch into the work's branch, push, close the ticket with a comment naming the commit, and take off `mason-building`.
 6. **Mending.** Mason sends anything to be mended to the builder of that ticket, with its context intact: in Claude Code, a message to the agent it started, not a new agent. Mason starts a new builder on a ticket only when the first can no longer be reached because its session has ended; the new builder's brief carries what went wrong before.
@@ -55,7 +55,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 >
 > Ask no questions. Where the ticket leaves a choice open, take the plainer course and say so. Stop and report if the ticket cannot be built as written, or needs something that cannot be undone. Change CI files or dependencies only where the ticket says to.
 >
-> Commit on this branch. Do not push, merge or open a pull request.
+> Commit on this branch after each criterion that passes, so that a build cut short loses little. Do not push, merge or open a pull request.
 >
 > Report, for each criterion: its test, the command that runs it, the failing output before and the passing output after. Then what you chose where the ticket was silent, any change to CI files or dependencies, and anything left undone.
 
@@ -76,7 +76,7 @@ A lead that takes up an issue which was on the bench reads the owner's answer in
 When every ticket is closed, start one reviewer: a fresh agent on the reviewer model that has seen none of this conversation and took no part in the build. Its brief is the blueprint in full, the work's branch and its base, and the reviewer's brief below.
 
 - **Every review covers the whole work,** by a fresh reviewer, never the same one twice.
-- **Mason comments each finished review on the blueprint's issue:** the review's number, its date, and its result. Mason counts reviews from those comments, so a new session counts the same.
+- **Mason comments each finished review on the blueprint's issue:** begin it `Review N, <date>:`, then its result. Mason counts reviews from those comments, so a new session counts the same, and so does the workflow. A `Mason lead N` comment there is the workflow's record of a lead, not a review: leave it as it stands.
 - Findings that must be mended: a criterion not met, a test that would not fail if the behaviour broke, a broken rule of the repo, something built that no criterion asked for. Every other finding is set aside with a one-line reason and listed in the pull request.
 - **A finding is a comment on the ticket it belongs to.** Mason reopens that ticket and sends the mend to its builder, as step 6 says. The ticket closes when the builder reports the mend with its tests passing, as step 4 says. No issue is filed for a finding. Mason no longer runs a finding's command itself.
 - **When a review raised a finding that must be mended,** and mending is done, start a new review of the whole work with a fresh reviewer.

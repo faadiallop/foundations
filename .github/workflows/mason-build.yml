@@ -5,8 +5,10 @@ name: Mason build
 # so an idle queue costs no usage. When work is ready and the secret
 # CLAUDE_CODE_OAUTH_TOKEN is missing, it puts the blueprint on the bench and names him.
 # When the gate says yes, one lead agent runs on his Claude subscription with the Mason
-# plugin loaded. One build runs at a time in a repository: a later one waits and none is
-# cut off (GitHub keeps one waiting run for each group, the newest). The scripts and the
+# plugin loaded. One build runs at a time in a repository: later ones wait their turn, up to
+# 100 of them, and none is cut off. Each lead has one record, a comment on the blueprint's
+# issue that only these scripts write (.github/scripts/mason_record.py). A lead that ends
+# with work ready is started again from the work saved, three times at most. The scripts and the
 # plugins come from one ref of faadiallop/foundations, main unless the caller names
 # another in foundations_ref; never from the calling repository's own pull request.
 on:
@@ -72,8 +74,11 @@ jobs:
     concurrency:
       group: mason-build-${{ github.repository }}
       cancel-in-progress: false
+      queue: max
     outputs:
       since: ${{ steps.since.outputs.at }}
+    env:
+      LEAD_MINUTES: "120"
     steps:
       - name: Note when the run began
         id: since
@@ -100,6 +105,14 @@ jobs:
       - name: Keep that folder out of the work's git
         run: echo "/mason-foundations/" >> .git/info/exclude
 
+      # One build runs at a time, so a ticket still marked as building here lost its lead, and
+      # with it the machine that would have put the ticket back.
+      - name: Put back any ticket an earlier lead left building
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 -I mason-foundations/.github/scripts/mason_stop.py
+
       # The build job has waited its turn, and what was ready when the event came may be built
       # by now. The same script decides again, from the issues as they are now: the repo's own
       # lowest-numbered blueprint with work ready, else one in another repo. When none is ready,
@@ -112,6 +125,15 @@ jobs:
           REPO: ${{ github.repository }}
           HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
         run: python3 -I mason-foundations/.github/scripts/mason_gate.py
+
+      # Before the install, so that a run that fails there is counted too.
+      - name: Begin the lead's record
+        if: steps.recheck.outputs.start == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BLUEPRINT: ${{ steps.recheck.outputs.blueprint }}
+        run: python3 -I mason-foundations/.github/scripts/mason_begin.py
 
       # The build's own Claude Code, at one exact version, in a folder outside the work's
       # checkout. In it the name "sonnet", which the lead, the builders and the reviewer run on,
@@ -137,8 +159,9 @@ jobs:
           echo "path=$path" >> "$GITHUB_OUTPUT"
 
       - name: Lead the build
+        id: lead
         if: steps.recheck.outputs.start == 'true'
-        timeout-minutes: 120
+        timeout-minutes: ${{ fromJSON(env.LEAD_MINUTES) }}
         # Claude Code starts a subagent in the background unless told otherwise, and a headless
         # run ends when the lead's turn does, builder and all. With this set, the lead waits for
         # every subagent it starts (platform: code.claude.com, sub-agents and env-vars pages).
@@ -165,22 +188,26 @@ jobs:
             You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of Mason blueprint ${{ steps.recheck.outputs.blueprint }}, which the gate found ready a moment ago: the lowest-numbered blueprint of this repo that has work ready or, where this repo has none, the first one in another repo. Follow the mason skill and its build reference. A blueprint written owner/repo#N lives in that other repo: its tickets are issues here, labelled mason-ticket, whose first line names it, and the build step says where its branch and pull request go. This is a headless run with no one to come back to. Start every builder and the reviewer with the Agent tool in the foreground, never in the background, and wait for each to finish. Do not end your turn while any ticket is building. Your turn ends only when the pull request is open and its checks are dealt with as the build step says, or when everything left is on the bench. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
 
       # The scripts below are plain scripts, with no agent, from that same checkout.
-      # However the agent's step ended, green included: each ticket the run left building goes
-      # on the bench, and the owner is named. A build that finished leaves none, and this does
-      # nothing. It runs before the end step, so that the bench is settled before the next run
-      # starts and before any repo that waits is signalled.
-      - name: Put the tickets the run left building on the bench
+      # However the agent's step ended, green included: what the builder of a ticket left
+      # building had committed is pushed on the ticket's branch, the ticket goes back to
+      # unstarted, and the lead's record is filled in. The push uses the lead's newest sign-in,
+      # in the file MASON_SIGNIN_FILE names, and the workflow's own where that is missing or refused.
+      - name: Save the lead's work and fill in its record
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.repository }}
+          BLUEPRINT: ${{ steps.recheck.outputs.blueprint }}
+          LEAD: ${{ steps.lead.outcome }}
+          STATUS: ${{ job.status }}
         run: python3 -I mason-foundations/.github/scripts/mason_stop.py
 
-      # The run is over, however it ended. Start the workflow again here if more work is
-      # ready, and signal each repo that waits on an issue this run closed. A start needs
-      # the owner's token, MASON_START_TOKEN; without it the step says so and passes.
-      - name: Start the next build and the repos that wait
+      # The run is over, however it ended. Start the lead again where its blueprint has work
+      # ready, or put the blueprint on the bench where no restart follows; start the next build
+      # if other work is ready; and signal each repo that waits on an issue this run closed. A
+      # start needs the owner's token, MASON_START_TOKEN; without it the step says so and passes.
+      # A run that failed before it chose its work again is counted against the gate's choice.
+      - name: Decide what follows, and start it
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -188,4 +215,8 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.repository }}
           SINCE: ${{ steps.since.outputs.at }}
+          SIGNAL: ${{ github.event.inputs.closed }}
+          BLUEPRINT: ${{ steps.recheck.outputs.start == 'false' && 'none' || steps.recheck.outputs.blueprint || needs.gate.outputs.blueprint }}
+          LEAD: ${{ steps.lead.outcome }}
+          STATUS: ${{ job.status }}
         run: python3 -I mason-foundations/.github/scripts/mason_end.py
