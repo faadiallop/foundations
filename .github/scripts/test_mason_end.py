@@ -1633,6 +1633,26 @@ class T230C29RefusedBeforeALead(Run):
             self.assertIn(word, said[0])
         self.assertNotIn("@", said[0])
 
+    def test_c29_whichever_read_is_refused_for_good_no_blueprint_is_benched_in_silence(self):
+        def gate(refused):
+            self.setUp()
+            self.github.blueprint(10, cap=None)
+            self.reads = 0
+
+            def refuse(method, path):
+                self.reads += method == "GET"
+                return method == "GET" and self.reads == refused
+            self.github.refuse = refuse
+            try:
+                self.run_script(G, payload={"sender": {"login": OWNER}}, HAS_TOKEN="true")
+            except subprocess.CalledProcessError:
+                pass
+            return self.benched(), len(self.github.bodies(10))
+        self.assertEqual(gate(None), (True, 1))
+        for refused in range(1, self.reads + 1):
+            with self.subTest(read=refused):
+                self.assertIn(gate(refused), ((True, 1), (False, 0)))
+
     def test_c29_with_no_pull_request_the_blueprints_issue_carries_the_message_alone(self):
         self.github.blueprint(10, cap=None)
         self.gate()

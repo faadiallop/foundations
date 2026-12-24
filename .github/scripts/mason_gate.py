@@ -288,14 +288,14 @@ def refuse(repo, owner, refused, issues, pulls, elsewhere_closed):
     import mason_message as M  # mason_message imports this module
     import mason_record as R
     for issue, bp, why, can in refused:
-        gh("-X", "POST", "repos/%s/issues/%d/labels" % (repo, issue), "-f", "labels[]=" + BENCH)
         records, abroad = records_of(bp, repo), isinstance(bp, str)
         pull = None if abroad else M.pull_to_tell(bp, pulls)
         said = "waits for your answer: no lead was started, since %s" % why
         restarts = R.restarts_used(records) if records and records[-1]["next"] else 0
         cap = None if abroad else C.number(next(i for i in issues if i["number"] == bp))
-        where, place = M.tell(repo, issue, pull, M.write(owner, bp, said, can, issues, pull, records, restarts, cap,
-                                                         elsewhere_closed))
+        text = M.write(owner, bp, said, can, issues, pull, records, restarts, cap, elsewhere_closed)
+        gh("-X", "POST", "repos/%s/issues/%d/labels" % (repo, issue), "-f", "labels[]=" + BENCH)
+        where, place = M.tell(repo, issue, pull, text)
         if place != issue:
             M.post(repo, [issue], M.on_the_bench(owner, said, can) + " Told in full: %s" % where)
 
