@@ -30,8 +30,10 @@ on:
 
 permissions: {}
 
+# The most minutes one lead may work. The build job's own limit below is 35 minutes more: up to 15
+# for the steps before the lead, and 20 to save the work. GitHub allows a job 360.
 env:
-  LEAD_MINUTES: "120"
+  LEAD_MINUTES: "180"
 
 jobs:
   gate:
@@ -76,7 +78,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.start == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 130
+    timeout-minutes: 215
     permissions:
       contents: write
       pull-requests: write
