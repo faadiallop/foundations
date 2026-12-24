@@ -194,5 +194,13 @@ def open_new(repo, blueprint, run, seen):
     return {**record, "comment": json.loads(made)["id"]}
 
 
+def cancelled_before_the_lead():
+    return os.environ.get("STATUS") == "cancelled" and os.environ.get("LEAD", "") in ("", "skipped")
+
+
+def withdraw(repo, record):
+    G.gh("-X", "DELETE", "repos/%s/issues/comments/%d" % (repo, record["comment"]))
+
+
 def rewrite(repo, record):
     G.gh("-X", "PATCH", "repos/%s/issues/comments/%d" % (repo, record["comment"]), "-f", "body=" + body(record))

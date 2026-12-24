@@ -86,6 +86,9 @@ def fill(repo, blueprint, unsaved):
     record = R.of_run(R.read(seen["comments"]), os.environ["GITHUB_RUN_ID"])
     if record is None:
         return
+    if R.cancelled_before_the_lead():
+        R.withdraw(repo, record)
+        return
     result = R.last_result(os.path.join(os.environ["RUNNER_TEMP"], "claude-execution-output.json"))
     how = R.how_ended(os.environ.get("LEAD"), R.minutes_since(record["began"]), int(os.environ["LEAD_MINUTES"]), result)
     R.rewrite(repo, R.measure(repo, blueprint, {**R.ended(record, how, result), "unsaved": unsaved}, seen))

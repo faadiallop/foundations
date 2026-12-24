@@ -507,5 +507,48 @@ class T228C15WaitsOnHim(Run):
         self.assertEqual(self.ended(setup), 1)
 
 
+class T228C16Cancelled(Run):
+
+    def test_c16_a_build_cancelled_while_its_lead_is_at_work_goes_on_the_bench_and_is_not_restarted(self):
+        self.github.ticket(12)
+        self.lead(self.close(11), outcome="cancelled", status="cancelled")
+        self.assertEqual(self.starts(), 0)
+        self.assertTrue(self.benched())
+        self.assertEqual(self.records()[0]["how"], "cancelled")
+        self.assertIn("@" + OWNER, self.github.bodies(10)[-1])
+        self.assertIn("cancelled", self.github.bodies(10)[-1])
+
+    def test_c16_it_goes_on_the_bench_though_all_that_is_left_waits(self):
+        self.lead(lambda at: self.github.ticket(11, labels=["mason-bench"]), outcome="cancelled", status="cancelled")
+        self.assertTrue(self.benched())
+
+    def test_c16_a_blueprint_that_was_closed_or_benched_already_is_left_as_it_is(self):
+        self.lead(lambda at: self.github.blueprint(10, state="closed"), outcome="cancelled", status="cancelled")
+        self.assertFalse(self.benched())
+        self.github.blueprint(10)
+        self.lead(lambda at: self.github.blueprint(10, ["mason-bench"]), outcome="cancelled", status="cancelled")
+        self.assertEqual(len(self.github.bodies(10)), 2)
+
+    def test_c16_a_run_cancelled_before_its_lead_began_benches_nothing_posts_nothing_and_starts_nothing(self):
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+        self.lead(outcome="skipped", status="cancelled")
+        self.assertEqual(self.github.comments.get(10, []), [])
+        self.assertEqual(self.github.labels(10), {"mason-blueprint"})
+        self.assertEqual(self.starts(), 0)
+
+    def test_c16_nor_does_a_run_cancelled_before_it_chose_its_work(self):
+        for outcome in ("", "skipped"):
+            self.end(LEAD=outcome, STATUS="cancelled")
+        self.assertEqual((self.github.comments, self.github.starts), ({}, []))
+        self.assertFalse(self.benched())
+
+    def test_c16_a_restart_cancelled_before_its_lead_began_leaves_the_count_as_it_was(self):
+        self.lead()
+        self.lead(outcome="skipped", status="cancelled")
+        self.lead()
+        self.assertEqual([r["restart"] for r in self.records()], [0, 1])
+
+
 if __name__ == "__main__":
     unittest.main()

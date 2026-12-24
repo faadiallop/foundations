@@ -85,7 +85,21 @@ def dispatch(target, closed, call):
     call(*args)
 
 
+WHY = {
+    "cancelled": "the build was cancelled while its lead was at work",
+    "restarts": "the third restart ended with work left",
+    "nothing": "the last restart finished nothing new",
+}
+
+
+def benched_because(why):
+    return ("%s, so no lead follows by itself. What is done is saved; the record above says how the last lead ended. "
+            "Take `%s` off this issue to start the build again, with three restarts anew." % (WHY[why], G.BENCH))
+
+
 def decide(blueprint, record, issues, pulls, elsewhere_closed):
+    if record["how"] == "cancelled":
+        return {"restart": 0, "bench": "cancelled" if blueprint in G.waiting_blueprints(issues) else None}
     if not G.has_work(blueprint, issues, pulls, elsewhere_closed):
         return {"restart": 0, "bench": None}
     if record["restart"] >= R.RESTARTS:
@@ -108,6 +122,9 @@ def main():
     repo, owner = os.environ["REPO"], os.environ["OWNER"]
     since, token = os.environ.get("SINCE", ""), os.environ.get("MASON_START_TOKEN", "")
     signal = os.environ.get("SIGNAL", "").lower() or None
+    if R.cancelled_before_the_lead():
+        log("end: sent nothing: the run was cancelled before its lead began")
+        return 0
     issues = G.pages("repos/%s/issues?state=all&per_page=100" % repo)
     pulls = G.pages("repos/%s/pulls?state=all&per_page=100" % repo)
     closed = []
@@ -137,6 +154,9 @@ def main():
         record = judge(repo, blueprint, R.look(repo, blueprint), os.environ["GITHUB_RUN_ID"])
         decision = decide(blueprint, record, issues, pulls, elsewhere_closed)
         R.rewrite(repo, {**record, "next": decision["restart"]})
+        if decision["bench"]:
+            gh("-X", "POST", "repos/%s/issues/%d/labels" % (repo, blueprint), "-f", "labels[]=" + G.BENCH)
+            comment(blueprint, "@%s: %s" % (owner, benched_because(decision["bench"])))
         if decision["restart"]:
             start(repo, signal, send, time.sleep, say)
         return finish(repo, owner, closed, None, bool(token), send, comment, say=say)
