@@ -137,6 +137,7 @@ jobs:
           echo "path=$path" >> "$GITHUB_OUTPUT"
 
       - name: Lead the build
+        id: lead
         if: steps.recheck.outputs.start == 'true'
         timeout-minutes: 120
         # Claude Code starts a subagent in the background unless told otherwise, and a headless
@@ -158,9 +159,36 @@ jobs:
             thought-and-word@foundations
             domain-principles@foundations
             mason@foundations
-          claude_args: --model ${{ needs.gate.outputs.model }}
+          claude_args: --model ${{ needs.gate.outputs.model }} --max-budget-usd 3
           prompt: |
             You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of Mason blueprint ${{ steps.recheck.outputs.blueprint }}, which the gate found ready a moment ago: the lowest-numbered blueprint of this repo that has work ready or, where this repo has none, the first one in another repo. Follow the mason skill and its build reference. A blueprint written owner/repo#N lives in that other repo: its tickets are issues here, labelled mason-ticket, whose first line names it, and the build step says where its branch and pull request go. This is a headless run with no one to come back to. Start every builder and the reviewer with the Agent tool in the foreground, never in the background, and wait for each to finish. Do not end your turn while any ticket is building. Your turn ends only when the pull request is open and its checks are dealt with as the build step says, or when everything left is on the bench. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
+
+      # For the live test only: each model's use and cost, and the version, from the result file.
+      # It prints those named fields and nothing else, so nothing the agent said or read.
+      - name: Show each model's use and cost
+        if: always()
+        env:
+          RESULT_FILE: ${{ steps.lead.outputs.execution_file }}
+        run: |
+          python3 -I - <<'EOF'
+          import json, os
+          path = os.environ["RESULT_FILE"] or os.path.join(os.environ["RUNNER_TEMP"], "claude-execution-output.json")
+          try:
+              with open(path, encoding="utf-8") as f:
+                  messages = json.load(f)
+          except OSError:
+              raise SystemExit("No result file: the lead's step did not run, or ended before Claude Code did.")
+          init = next((m for m in messages if m.get("type") == "system" and m.get("subtype") == "init"), {})
+          print("Claude Code version:", init.get("claude_code_version"))
+          results = [m for m in messages if m.get("type") == "result"]
+          if not results:
+              raise SystemExit("The result file holds no result message.")
+          for model, use in results[-1].get("modelUsage", {}).items():
+              print("model:", model)
+              for field in ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens",
+                            "costUSD", "costBasis"):
+                  print("  %s: %s" % (field, use.get(field)))
+          EOF
 
       # The scripts below are plain scripts, with no agent, from that same checkout.
       # However the agent's step ended, green included: each ticket the run left building goes
