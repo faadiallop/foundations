@@ -652,7 +652,7 @@ class T230C31AsksAgain(unittest.TestCase):
         self.assertEqual(self.ask(["repos/o/r"], subprocess.TimeoutExpired("gh", 60), "{}"), "{}")
         self.assertTrue(0 < (self.limit or 0) <= 60)
 
-    def test_c31_it_gives_up_after_a_few_tries_and_within_half_a_minute(self):
+    def test_c31_it_gives_up_after_a_few_tries_and_pauses_for_less_than_half_a_minute_in_all(self):
         for error in (self.error(self.PASSING[0]), subprocess.TimeoutExpired("gh", 60)):
             with self.assertRaises(subprocess.CalledProcessError):
                 self.ask(["repos/o/r"], error)
