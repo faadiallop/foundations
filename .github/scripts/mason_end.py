@@ -108,6 +108,8 @@ def decide(blueprint, run, records, issues, pulls, elsewhere_closed, has_token):
         return none
     if cap_is_reached(record, records):
         return {**none, "bench": "cap"}
+    if record["restart"] and record["how"] == "error" and not record["limit"]:
+        return {**none, "bench": "failed"}
     if record["restart"] >= R.RESTARTS:
         return {**none, "bench": "restarts"}
     if record["restart"] and not any(record["finished"].values()):
@@ -117,22 +119,31 @@ def decide(blueprint, run, records, issues, pulls, elsewhere_closed, has_token):
     return {**none, "restart": record["restart"] + 1}
 
 
-def judged(repo, blueprint, run, seen):
+def judged(repo, blueprint, run, seen, build):
     """The blueprint's records, with this run's filled in where the build's machine did not do it, and begun where a
     step failed before it was."""
     records = R.read(seen["comments"])
     record = R.of_run(records, run)
     if record and record["how"]:
         return records
-    how = "machine lost" if record else "error"
+    how = "error" if not record else "cancelled" if build == "cancelled" else "machine lost"
     whole = record or R.open_new(repo, blueprint, run, seen)
-    whole = R.measure(repo, blueprint, R.ended(whole, how), seen)
+    whole = R.measure(repo, blueprint, R.ended(whole, how, longest=int(os.environ["LEAD_MINUTES"])), seen)
     return [whole if r is record else r for r in records] if record else records + [whole]
 
 
-def follow(repo, owner, blueprint, run, seen, elsewhere_closed, has_token, send_start, bench):
+def taken_up(records, run, gate_failed):
+    """Whether another run has the blueprint of a run that began no record of its own."""
+    if not records or R.of_run(records, run):
+        return False
+    return int(records[-1]["run"]) > int(run) or gate_failed and records[-1]["how"] is None
+
+
+def follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, has_token, send_start, bench):
     """Carry the build of one blueprint on, or end it. True when this repository needs no other start from this run."""
-    records = judged(repo, blueprint, run, seen)
+    if taken_up(R.read(seen["comments"]), run, build == "skipped"):
+        return True
+    records = judged(repo, blueprint, run, seen, build)
     issues, pulls = seen["issues"], seen["pulls"]
     if records[-1]["run"] == run:
         left = S.building(G.tickets_of(blueprint, issues))
@@ -171,24 +182,50 @@ def ticket_that_stalled(ref, closed, work, cancelled):
     return work["number"] if cancelled or not moved else None
 
 
+def meant(work, owner):
+    """The blueprint of this repository that a run whose gate failed would have started, or None."""
+    with open(os.environ["GITHUB_EVENT_PATH"]) as f:
+        event = json.load(f)
+    if not work or not G.owner_started(os.environ["GITHUB_EVENT_NAME"], event, owner):
+        return None
+    return R.number_of("#%s" % work["blueprint"])
+
+
 def main():
-    repo, owner = os.environ["REPO"], os.environ["OWNER"]
-    since, token = os.environ.get("SINCE", ""), os.environ.get("MASON_START_TOKEN", "")
+    """What follows a build, from GitHub and the records alone: BLUEPRINT and LEAD, which the build job passes on where it
+    can, serve only a run that began no record."""
+    repo, owner, run = os.environ["REPO"], os.environ["OWNER"], os.environ["GITHUB_RUN_ID"]
+    token, build = os.environ.get("MASON_START_TOKEN", ""), os.environ.get("BUILD", "")
     signal, ref = os.environ.get("SIGNAL", "").lower() or None, os.environ.get("BLUEPRINT", "")
-    if R.cancelled_before_the_lead():
+    recorded = R.since(repo, os.environ.get("SINCE", ""))
+    mine = next(((n, R.of_run(found, run)) for n, found in recorded.items() if R.of_run(found, run)), None)
+    blueprint = mine[0] if mine else R.number_of(ref)
+    abroad = not mine and "/" in ref
+    if not mine and build == "cancelled" and not (abroad and os.environ.get("LEAD", "") not in ("", "skipped")):
         log("end: sent nothing: the run was cancelled before its lead began")
         return 0
     issues = G.pages("repos/%s/issues?state=all&per_page=100" % repo)
     pulls = G.pages("repos/%s/pulls?state=all&per_page=100" % repo)
-    shut = [i for i in issues if "pull_request" not in i and i["state"] == "closed" and since
-            and (i.get("closed_at") or "") >= since]
+    elsewhere_closed = G.closed_elsewhere(signal, G.read_other_repos(issues))
+    blueprints = G.read_blueprints(issues)
+
+    def next_work():
+        return G.ready_work(issues, pulls, elsewhere_closed, blueprints)
+
+    if os.environ.get("GATE") == "failure":
+        blueprint = meant(next_work(), owner)
+        if blueprint is None:
+            log("end: sent nothing: the gate failed on a run that would have started no blueprint of this repository")
+            return 0
+    began = mine[1]["began"] if mine else os.environ.get("SINCE") if abroad else None
+    shut = [i for i in issues if "pull_request" not in i and i["state"] == "closed" and began
+            and (i.get("closed_at") or "") >= began]
     closed = []
     for i in shut:
         found = waiters([c["body"] for c in G.pages("repos/%s/issues/%d/comments?per_page=100" % (repo, i["number"]))])
         match = G.OF_BLUEPRINT.search(i.get("body") or "")
         closed.append({"number": i["number"], "blueprint": int(match.group(1)) if match else i["number"],
                        "waiters": found})
-    elsewhere_closed = G.closed_elsewhere(signal, G.read_other_repos(issues))
 
     def send(target, closed):
         dispatch(target, closed, lambda *args: gh(*args, token=token))
@@ -203,19 +240,15 @@ def main():
     def say(line):
         log(line.replace(token, "***") if token else line)
 
-    def next_work():
-        return G.ready_work(issues, pulls, elsewhere_closed, blueprints)
-
-    blueprint, blueprints, settled = R.number_of(ref), G.read_blueprints(issues), False
+    settled = any(r["how"] is None and int(r["run"]) > int(run) for found in recorded.values() for r in found)
     if blueprint is not None:
         seen = {"issues": issues, "pulls": pulls,
                 "comments": G.pages("repos/%s/issues/%d/comments?per_page=100" % (repo, blueprint))}
-        run = os.environ["GITHUB_RUN_ID"]
-        if R.of_run(R.read(seen["comments"]), run) or G.has_work(blueprint, issues, pulls, elsewhere_closed):
-            settled = follow(repo, owner, blueprint, run, seen, elsewhere_closed, bool(token),
-                             lambda: start(repo, signal, send, time.sleep, say), bench)
-    elif "/" in ref:
-        stalled = ticket_that_stalled(ref, shut, next_work(), os.environ.get("LEAD") == "cancelled")
+        if mine or G.has_work(blueprint, issues, pulls, elsewhere_closed):
+            settled |= follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, bool(token),
+                              lambda: start(repo, signal, send, time.sleep, say), bench)
+    elif abroad:
+        stalled = ticket_that_stalled(ref, shut, next_work(), build == "cancelled")
         if stalled:
             bench(stalled)
             comment(stalled, "@%s: the last lead of blueprint %s was cancelled or closed no ticket here, so no other follows "

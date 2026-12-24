@@ -52,6 +52,14 @@ def read(comments):
     return out
 
 
+def since(repo, at):
+    """The records written or changed since that time, by the number of the issue they stand on."""
+    out = {}
+    for c in G.pages("repos/%s/issues/comments?since=%s&per_page=100" % (repo, at)) if at else []:
+        out.setdefault(int(c["issue_url"].rsplit("/", 1)[1]), []).append(c)
+    return {number: found for number, comments in out.items() if (found := read(comments))}
+
+
 def of_run(records, run):
     return next((r for r in reversed(records) if r["run"] == run), None)
 

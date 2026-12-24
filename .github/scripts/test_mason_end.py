@@ -212,7 +212,7 @@ class C12WorkInAnotherRepo(unittest.TestCase):
 
     def end(self, blueprint):
         fake = FakeGitHub([waiting_ticket()], blueprint)
-        env = {"REPO": REPO, "OWNER": OWNER, "SINCE": "", "MASON_START_TOKEN": "token"}
+        env = {"REPO": REPO, "OWNER": OWNER, "SINCE": "", "GITHUB_RUN_ID": "501", "MASON_START_TOKEN": "token"}
         with mock.patch.dict(os.environ, env), mock.patch.object(E, "gh", fake), \
                 mock.patch.object(E.G, "gh", fake):
             self.assertEqual(E.main(), 0)
@@ -296,7 +296,7 @@ class C2SaysWhatItSent(unittest.TestCase):
         import io
         from contextlib import redirect_stderr, redirect_stdout
         buf = io.StringIO()
-        env = {"REPO": REPO, "OWNER": OWNER, "SINCE": "", "MASON_START_TOKEN": secret}
+        env = {"REPO": REPO, "OWNER": OWNER, "SINCE": "", "GITHUB_RUN_ID": "501", "MASON_START_TOKEN": secret}
         fake = FakeGitHub([waiting_ticket()], {"state": "open", "labels": []})
         real = fake.__call__
 
@@ -324,8 +324,8 @@ class Run(Build):
 
     def end(self, minutes=30, **env):
         with mock.patch.object(E, "gh", self.github), mock.patch.object(E.time, "sleep"):
-            return self.run_script(E, minutes=minutes, **{"SINCE": "", "MASON_START_TOKEN": "token", "LEAD": "success",
-                                                          "STATUS": "success", **env})
+            return self.run_script(E, minutes=minutes, **{"SINCE": self.stamp(0), "MASON_START_TOKEN": "token",
+                                                          "GATE": "success", "BUILD": "success", "LEAD": "", **env})
 
     def lead(self, work=lambda at: None, outcome="success", status="success", event="workflow_dispatch",
              payload=None, blueprint="#10", **env):
@@ -340,8 +340,18 @@ class Run(Build):
         if outcome != "skipped":
             work(self.stamp(start + 10))
         self.run_script(S, minutes=start + 20, LEAD=outcome, STATUS=status, **env)
-        self.end(minutes=start + 20, SINCE=self.stamp(start), LEAD=outcome, STATUS=status,
+        self.end(minutes=start + 21, SINCE=self.stamp(start), BUILD=status, LEAD=outcome,
                  SIGNAL=((payload or {}).get("inputs") or {}).get("closed", ""), **env)
+
+    def lose(self, work=lambda at: None, blueprint="#10", minutes=15, **more):
+        """A lead whose machine is lost: nothing after it runs there, and the build job passes nothing on."""
+        start = 60 * self.runs
+        self.runs += 1
+        run = str(500 + self.runs)
+        self.run_script(B, minutes=start, GITHUB_RUN_ID=run, BLUEPRINT=blueprint)
+        work(self.stamp(start + 10))
+        self.end(minutes=start + minutes, **{"SINCE": self.stamp(start), "BUILD": "failure", "GITHUB_RUN_ID": run,
+                                             "BLUEPRINT": blueprint, **more})
 
     def close(self, number, reason=None):
         def work(at):
@@ -481,7 +491,7 @@ class T228C14NothingNew(Run):
 
     def test_c14_a_run_that_died_before_its_record_was_begun_is_counted_too(self):
         for run in ("501", "502"):
-            self.end(GITHUB_RUN_ID=run, LEAD="skipped", STATUS="failure")
+            self.end(GITHUB_RUN_ID=run, BUILD="failure")
         self.assertEqual(self.starts(), 1)
         self.assertEqual([(r["run"], r["how"]) for r in self.records()], [("501", "error"), ("502", "error")])
 
@@ -564,7 +574,7 @@ class T228C16Cancelled(Run):
 
     def test_c16_nor_does_a_run_cancelled_before_it_chose_its_work(self):
         for outcome in ("", "skipped"):
-            self.end(LEAD=outcome, STATUS="cancelled")
+            self.end(LEAD=outcome, BUILD="cancelled")
         self.assertEqual((self.github.comments, self.github.starts), ({}, []))
         self.assertFalse(self.benched())
 
@@ -605,9 +615,9 @@ class T228C18BenchOrLeave(Run):
 
     def test_c18_so_is_one_that_dies_each_time_before_its_record_is_begun(self):
         for run in ("501", "502", "503"):
-            self.end(GITHUB_RUN_ID=run, LEAD="skipped", STATUS="failure")
+            self.end(GITHUB_RUN_ID=run, BUILD="failure")
         self.assertEqual(self.starts(), 1)
-        self.assert_benched_saying("finished nothing new")
+        self.assert_benched_saying("failed before its lead began")
 
     def test_c18_a_restart_that_cannot_be_sent_for_want_of_the_token_benches_the_blueprint(self):
         self.lead(MASON_START_TOKEN="")
@@ -829,7 +839,7 @@ class T229C24RefusedAtItsTurn(Run):
     def test_c24_a_blueprint_refused_when_its_turn_comes_is_told_of_once_and_not_started_again(self):
         self.github.edited(10, "claude")
         self.refuse()
-        self.end(BLUEPRINT="none", LEAD="skipped")
+        self.end(BLUEPRINT="none")
         self.assertEqual(self.starts(), 0)
         self.assertEqual(len(self.github.bodies(10)), 1)
 
@@ -872,7 +882,7 @@ class T229C26Estimates(Run):
 
     def test_c26_a_run_whose_lead_never_began_used_nothing(self):
         self.lead(outcome="skipped", status="failure")
-        self.end(GITHUB_RUN_ID="502", LEAD="skipped", STATUS="failure", minutes=50)
+        self.end(GITHUB_RUN_ID="502", BUILD="failure", minutes=50)
         self.assertEqual(len(self.records()), 2)
         self.assertEqual(self.used(), (0, 0))
 
@@ -1148,6 +1158,184 @@ class T230C29OneMessage(Run):
         self.lead(outcome="cancelled", status="cancelled")
         self.end(minutes=30)
         self.told("was cancelled while its lead was at work", benched=True)
+
+
+class T230C30NoRestart(Run):
+
+    def setUp(self):
+        super().setUp()
+        self.github.ticket(12)
+        self.github.pull("mason/b10", draft=True)
+
+    def told(self, *words, used):
+        self.assertTrue(self.benched())
+        self.assertEqual(self.records()[-1]["next"], 0)
+        said = [b for n in (10, 90) for b in self.github.bodies(n) if b.startswith("@")]
+        self.assertEqual(len(said), 1)
+        for word in ("stopped with work left", "- Restarts: %d of 3 used" % used, *words):
+            self.assertIn(word, said[0])
+
+    def test_c30_a_restart_that_could_not_be_sent_counts_as_none(self):
+        for name, setup, env, word in (
+                ("refused", lambda: setattr(self.github, "refuse_starts", True), {}, "GitHub refused the start"),
+                ("no token", lambda: None, {"MASON_START_TOKEN": ""}, "add that secret, then take `mason-bench` off #10")):
+            with self.subTest(name=name):
+                self.setUp()
+                self.lead(self.close(11))
+                setup()
+                self.lead(self.close(12), **env)
+                self.told(word, used=1)
+
+    def test_c30_a_restart_that_failed_before_its_lead_began_counts_as_none_and_is_not_followed(self):
+        self.lead(self.close(11))
+        self.lead(outcome="skipped", status="failure")
+        self.assertEqual(self.starts(), 1)
+        self.told("the last restart failed before its lead began", "Actions tab", used=0)
+
+    def test_c30_nor_is_the_third(self):
+        for number in range(13, 20):
+            self.github.ticket(number)
+        for number in (11, 12, 13):
+            self.lead(self.close(number))
+        self.lead(outcome="skipped", status="failure")
+        self.told("the last restart failed before its lead began", used=2)
+
+    def test_c30_so_does_one_that_died_before_its_record_was_begun(self):
+        self.lead(self.close(11))
+        self.end(minutes=62, GITHUB_RUN_ID="502", BUILD="failure")
+        self.assertEqual(self.starts(), 1)
+        self.told("the last restart failed before its lead began", used=0)
+
+
+class T230C31NothingPassedOn(Run):
+
+    def setUp(self):
+        super().setUp()
+        self.github.ticket(12)
+        self.github.pull("mason/b10", draft=True)
+
+    def building(self, number, blueprint=10):
+        return lambda at: self.github.ticket(number, blueprint, labels=["mason-building"])
+
+    def messages(self):
+        return [b for n in (10, 20, 90) for b in self.github.bodies(n) if b.startswith("@")]
+
+    def test_c31_when_the_machine_is_lost_the_ticket_goes_back_the_restart_follows_and_the_message_still_comes(self):
+        self.lose(self.building(11))
+        self.assertEqual(self.github.labels(11), {"mason-ticket"})
+        self.assertEqual((self.starts(), self.messages()), (1, []))
+        self.assertEqual((self.records()[0]["how"], self.records()[0]["next"]), ("machine lost", 1))
+        self.lose(self.building(11))
+        self.assertEqual(self.github.labels(11), {"mason-ticket"})
+        self.assertEqual((self.starts(), len(self.messages())), (1, 1))
+        for word in ("stopped with work left: the last restart finished nothing new. Its last lead: its machine was lost",
+                     "- Restarts: 1 of 3 used"):
+            self.assertIn(word, self.github.bodies(90)[0])
+
+    def test_c31_the_blueprint_is_the_one_whose_record_this_run_began_whatever_the_gate_chose(self):
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+        for named in ("#20", ""):
+            self.setUp()
+            self.lose(self.building(11), BLUEPRINT=named)
+            self.assertEqual(self.github.labels(11), {"mason-ticket"})
+            self.assertEqual(self.records()[0]["next"], 1)
+
+    def test_c31_a_ticket_that_another_build_marked_is_left_alone(self):
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+
+        def work(at):
+            self.building(11)(at)
+            self.run_script(B, minutes=12, GITHUB_RUN_ID="502", BLUEPRINT="#20")
+            self.building(21, 20)(at)
+        self.lose(work)
+        self.assertEqual(self.github.labels(11), {"mason-ticket"})
+        self.assertEqual(self.github.labels(21), {"mason-ticket", "mason-building"})
+
+    def test_c31_so_is_one_that_a_later_build_of_the_same_blueprint_marked(self):
+        def work(at):
+            self.run_script(B, minutes=12, GITHUB_RUN_ID="502")
+            self.building(11)(at)
+        self.lose(work)
+        self.assertIn("mason-building", self.github.labels(11))
+        self.assertEqual((self.starts(), self.messages(), self.benched()), (0, [], False))
+
+    def test_c31_and_where_the_lost_run_had_not_begun_its_record(self):
+        self.run_script(B, minutes=12, GITHUB_RUN_ID="502")
+        self.building(11)(self.stamp(13))
+        self.end(minutes=15, BUILD="failure")
+        self.assertIn("mason-building", self.github.labels(11))
+        self.assertEqual((self.starts(), self.messages(), len(self.records())), (0, [], 1))
+
+    def test_c31_no_start_is_sent_for_other_work_while_a_later_build_is_at_work(self):
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+        self.github.ticket(22, 20)
+
+        def work(at):
+            for number in (11, 12):
+                self.github.ticket(number, labels=["mason-bench"])
+            self.run_script(B, minutes=12, GITHUB_RUN_ID="502", BLUEPRINT="#20")
+        self.lose(work)
+        self.assertEqual((self.starts(), len(self.messages())), (0, 1))
+
+    def test_c31_other_repositories_that_wait_on_an_issue_this_lead_closed_are_still_started(self):
+        self.github.comment(12, "Waited on by: faadiallop/third#2")
+        self.close(12)("2026-12-24T09:50:00Z")
+        self.github.ticket(13, labels=["mason-bench"])
+
+        def work(at):
+            self.close(11)(at)
+            self.github.comment(11, "Waited on by: faadiallop/other#7")
+        self.lose(work, SINCE="2026-12-24T09:40:00Z")
+        self.assertEqual(self.github.starts, [("faadiallop/other", REPO + "#11")])
+
+    def test_c31_a_run_cancelled_as_its_machine_went_is_a_cancelled_one(self):
+        self.lose(self.building(11), BUILD="cancelled")
+        self.assertEqual((self.starts(), self.records()[0]["how"], self.benched()), (0, "cancelled", True))
+        self.assertIn("was cancelled while its lead was at work", self.messages()[0])
+
+    def test_c31_a_lost_lead_is_counted_for_no_longer_than_it_could_have_run(self):
+        self.github.blueprint(10, cap="$60")
+        self.lose(minutes=400)
+        self.assertEqual((self.records()[0]["minutes"], R.used(self.records())[0]), (120, 19.2))
+
+
+class T230C30TheGateFailed(Run):
+
+    HAND = {"sender": {"login": OWNER}}
+
+    def no_gate(self, run="502", payload=None):
+        return self.end(minutes=62, GITHUB_RUN_ID=run, GATE="failure", BUILD="skipped", BLUEPRINT="", SINCE="",
+                        payload=payload or self.HAND)
+
+    def test_c30_a_restart_whose_gate_failed_counts_as_none_and_the_message_is_sent(self):
+        self.github.ticket(12)
+        self.lead(self.close(11))
+        self.no_gate()
+        self.assertEqual((self.starts(), self.benched()), (1, True))
+        self.assertIn("the last restart failed before its lead began", self.github.bodies(10)[-1])
+        self.assertIn("- Restarts: 0 of 3 used", self.github.bodies(10)[-1])
+
+    def test_c30_a_run_that_nobody_meant_as_a_start_or_that_has_no_work_says_nothing(self):
+        self.no_gate(payload={"action": "labeled", "sender": {"login": "claude[bot]"}, "label": {"name": "mason-building"}})
+        self.github.ticket(11, labels=["mason-bench"])
+        self.no_gate()
+        self.assertEqual((self.github.comments, self.github.starts), ({}, []))
+
+    def test_c30_nor_does_one_that_failed_while_a_lead_is_at_work(self):
+        self.github.ticket(12)
+        self.run_script(B)
+        self.no_gate()
+        self.assertEqual((self.starts(), self.benched(), len(self.github.bodies(10))), (0, False, 1))
+
+    def test_c30_a_blueprint_of_another_repository_is_not_started_over_and_over(self):
+        self.github.issues = {}
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "Building cap: $60"}
+        self.github.ticket(11, "faadiallop/bootcamp#5")
+        self.no_gate()
+        self.assertEqual(self.github.starts, [])
 
 
 class T230C29RefusedBeforeALead(Run):
