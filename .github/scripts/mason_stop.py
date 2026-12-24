@@ -91,6 +91,10 @@ def fill(repo, blueprint, unsaved):
     if R.cancelled_before_the_lead():
         R.withdraw(repo, record)
         return
+    if record["how"]:
+        return
+    if os.environ.get("LEAD") == "skipped":
+        record = {**record, "limit": 0}
     result = R.last_result(os.path.join(os.environ["RUNNER_TEMP"], "claude-execution-output.json"))
     how = R.how_ended(os.environ.get("LEAD"), os.environ.get("STATUS") == "cancelled", R.minutes_since(record["began"]),
                       int(os.environ["LEAD_MINUTES"]), result)

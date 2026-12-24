@@ -25,14 +25,15 @@ class GitHub:
         self.repo = repo
         self.issues, self.comments, self.pulls, self.refs, self.elsewhere = {}, {}, [], {}, {}
         self.starts, self.writes, self.refuse_starts, self.refuse = [], [], False, None
+        self.hands, self.no_graphql = {}, False
         self.ids = itertools.count(1)
 
     def issue(self, number, labels=(), body="", state="open", closed_at=None, reason=None):
         self.issues[number] = {"number": number, "state": state, "body": body, "closed_at": closed_at,
                                "state_reason": reason, "labels": [{"name": n} for n in labels]}
 
-    def blueprint(self, number, labels=(), state="open"):
-        self.issue(number, ["mason-blueprint", *labels], state=state)
+    def blueprint(self, number, labels=(), state="open", cap="$60"):
+        self.issue(number, ["mason-blueprint", *labels], "Building cap: %s\n" % cap if cap else "No number.\n", state)
 
     def ticket(self, number, blueprint=10, labels=(), blockers="none", **more):
         ref = "#%d" % blueprint if isinstance(blueprint, int) else blueprint
@@ -52,7 +53,23 @@ class GitHub:
     def bodies(self, number):
         return [c["body"] for c in self.comments.get(number, [])]
 
+    def edited(self, number, editor, author="faadiallop"):
+        self.hands[number] = {"author": author and {"login": author}, "lastEditedAt": "2026-12-24T09:00:00Z",
+                              "editor": editor and {"login": editor}}
+
+    def graphql(self, args):
+        fields = dict(a.split("=", 1) for a in args if re.match(r"\w+=", a))
+        repo, number = "%s/%s" % (fields["owner"], fields["name"]), int(fields["number"])
+        found = self.issues.get(number) if repo == self.repo else self.elsewhere.get("%s#%d" % (repo, number))
+        if self.no_graphql or found is None:
+            raise subprocess.CalledProcessError(1, "gh", stderr="gh: Could not resolve to an Issue")
+        untouched = {"author": {"login": "faadiallop"}, "lastEditedAt": None, "editor": None}
+        source = {"body": found.get("body", ""), **untouched, **self.hands.get(number, {})}
+        return json.dumps({"data": {"repository": {"issue": source}}})
+
     def __call__(self, *args, token=None):
+        if args[0] == "graphql":
+            return self.graphql(args)
         args = [a for a in args if a not in ("--paginate", "--slurp")]
         method = args[args.index("-X") + 1] if "-X" in args else "GET"
         fields = dict(a.split("=", 1) for a in args if re.match(r"[\w\[\]]+=", a))
@@ -128,14 +145,18 @@ class Build(unittest.TestCase):
 
     def run_script(self, script, minutes=0, event="workflow_dispatch", payload=None, **env):
         (self.temp / "event.json").write_text(json.dumps(payload or {}))
+        (self.temp / "output").write_text("")
         env = {"REPO": REPO, "OWNER": OWNER["login"], "BLUEPRINT": "#10", "GITHUB_RUN_ID": "501", "LEAD_MINUTES": "120",
                "RUNNER_TEMP": str(self.temp), "GITHUB_WORKSPACE": str(self.temp / "work"),
-               "GITHUB_EVENT_NAME": event, "GITHUB_EVENT_PATH": str(self.temp / "event.json"),
+               "GITHUB_OUTPUT": str(self.temp / "output"), "GITHUB_EVENT_NAME": event, "GITHUB_EVENT_PATH": str(self.temp / "event.json"),
                "GH_TOKEN": "workflow-token", "MASON_SIGNIN_FILE": "", **env}
         at = BEGAN + datetime.timedelta(minutes=minutes)
         with mock.patch.dict(os.environ, env), mock.patch.object(G, "gh", self.github), \
                 mock.patch.object(R, "now", lambda: at):
             return script.main()
+
+    def outputs(self):
+        return dict(line.split("=", 1) for line in (self.temp / "output").read_text().splitlines())
 
     def keep(self, messages):
         (self.temp / "claude-execution-output.json").write_text(json.dumps(messages))

@@ -42,6 +42,8 @@ Blocked by: none
 ## What and why
 %(field)s has no reference file in the domain principles. A session worked it from three seats (%(seats)s). This builds its seated file in one pull request for the owner's yes.
 
+Building cap: $14
+
 ## Slices
 
 %(slice)s""" % {"title": title_of(field), "field": field, "seats": seat_list, "slice": slice_text}

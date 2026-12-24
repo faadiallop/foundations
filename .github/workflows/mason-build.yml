@@ -3,14 +3,16 @@ name: Mason build
 # Every run begins with a gate (.github/scripts/mason_gate.py, a plain script with no
 # agent). It starts a build only at the owner's own hand and only when there is work,
 # so an idle queue costs no usage. When work is ready and the secret
-# CLAUDE_CODE_OAUTH_TOKEN is missing, it puts the blueprint on the bench and names him.
+# CLAUDE_CODE_OAUTH_TOKEN is missing, it puts the blueprint on the bench and names him. So
+# it does where the blueprint has no building cap of his (.github/scripts/mason_cap.py).
 # When the gate says yes, one lead agent runs on his Claude subscription with the Mason
 # plugin loaded. One build runs at a time in a repository: later ones wait their turn, up to
 # 100 of them, and none is cut off. Each lead has one record, a comment on the blueprint's
 # issue that only these scripts write (.github/scripts/mason_record.py). A lead that ends
-# with work ready is started again from the work saved, three times at most. The scripts and the
-# plugins come from one ref of faadiallop/foundations, main unless the caller names
-# another in foundations_ref; never from the calling repository's own pull request.
+# with work ready is started again from the work saved, three times at most. Together
+# the leads of one blueprint may use its building cap. The scripts and the plugins come from
+# one ref of faadiallop/foundations, main unless the caller names another in foundations_ref;
+# never from the calling repository's own pull request.
 on:
   workflow_call:
     inputs:
@@ -126,11 +128,16 @@ jobs:
           HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
         run: python3 -I mason-foundations/.github/scripts/mason_gate.py
 
-      # Before the install, so that a run that fails there is counted too.
-      - name: Begin the lead's record
+      # Before the install, so that a run that fails there is counted too. It gives "limit", what
+      # this lead may use: what is left of the blueprint's building cap, less $1, or the whole
+      # number where the blueprint lives in another repo and has no records here. It gives none where
+      # less than $2 is left: then no lead starts, and the record says that the cap is reached.
+      - name: Begin the lead's record, and work out what the lead may use
+        id: begin
         if: steps.recheck.outputs.start == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.repository }}
           BLUEPRINT: ${{ steps.recheck.outputs.blueprint }}
         run: python3 -I mason-foundations/.github/scripts/mason_begin.py
@@ -141,7 +148,7 @@ jobs:
       # package's install script is run by name, since npm 12 no longer runs it by itself.
       - name: Install Claude Code
         id: claude
-        if: steps.recheck.outputs.start == 'true'
+        if: steps.begin.outputs.limit != ''
         timeout-minutes: 5
         env:
           VERSION: "2.1.357"
@@ -160,7 +167,7 @@ jobs:
 
       - name: Lead the build
         id: lead
-        if: steps.recheck.outputs.start == 'true'
+        if: steps.begin.outputs.limit != ''
         timeout-minutes: ${{ fromJSON(env.LEAD_MINUTES) }}
         # Claude Code starts a subagent in the background unless told otherwise, and a headless
         # run ends when the lead's turn does, builder and all. With this set, the lead waits for
@@ -182,8 +189,9 @@ jobs:
             domain-principles@foundations
             mason@foundations
           # The action asks for auto mode by itself only when it installs Claude Code. Without it a
-          # headless lead is refused most commands.
-          claude_args: --permission-mode auto --model ${{ needs.gate.outputs.model }}
+          # headless lead is refused most commands. Claude Code stops the session, its helpers' use
+          # counted, once it has used --max-budget-usd.
+          claude_args: --permission-mode auto --model ${{ needs.gate.outputs.model }} --max-budget-usd ${{ steps.begin.outputs.limit }}
           prompt: |
             You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of Mason blueprint ${{ steps.recheck.outputs.blueprint }}, which the gate found ready a moment ago: the lowest-numbered blueprint of this repo that has work ready or, where this repo has none, the first one in another repo. Follow the mason skill and its build reference. A blueprint written owner/repo#N lives in that other repo: its tickets are issues here, labelled mason-ticket, whose first line names it, and the build step says where its branch and pull request go. This is a headless run with no one to come back to. Start every builder and the reviewer with the Agent tool in the foreground, never in the background, and wait for each to finish. Do not end your turn while any ticket is building. Your turn ends only when the pull request is open and its checks are dealt with as the build step says, or when everything left is on the bench. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
 

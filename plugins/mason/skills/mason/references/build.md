@@ -29,7 +29,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 
 **A run cleans up the scratch things it made for itself,** such as a throwaway branch or a temporary file, without asking, and reports what it removed. Nobody misses them, so the rule on steps that cannot be undone does not hold them. It does not reach what the owner or the repo made: a branch the work needs, a file the repo tracks, or a `mason/prototypes-<N>` branch, which is never removed.
 
-**No criterion is reworded or dropped by Mason or a builder.** A criterion judged to need a change goes on the bench with the answer Mason recommends, while the rest of the work carries on.
+**No criterion is reworded or dropped by Mason or a builder.** A criterion judged to need a change goes on the bench with the answer Mason recommends, while the rest of the work carries on. The lead comments on the blueprint's issue and never edits its text: the workflow starts no lead on a blueprint that any account but the owner's edited last.
 
 **A step that cannot be undone, or that might break something that works today outside the work's own branch, goes on the bench before it is taken.**
 
