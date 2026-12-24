@@ -984,6 +984,13 @@ class T229C27ReachesTheCap(Run):
         self.stopped(self.close(11), dollars=20.5, subtype="success")
         self.told("$20.50", "Building cap: $28.50")
 
+    def test_c27_that_no_lead_starts_with_so_little_left_is_said_only_where_so_little_is_left(self):
+        for dollars, said in ((21.04, True), (19.5, False)):
+            with self.subTest(dollars=dollars):
+                self.setUp()
+                self.stopped(self.close(11), dollars=dollars)
+                self.assertEqual("No lead starts with less than $2 of it left." in self.told("stopped with work left"), said)
+
     def test_c27_two_dollars_left_is_no_end(self):
         self.stopped(self.close(11), dollars=20.0, subtype="success")
         self.assertEqual(self.starts(), 1)
