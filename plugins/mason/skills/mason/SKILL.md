@@ -45,7 +45,7 @@ The tickets carry the whole state, so read nothing else to find it:
 | On the bench | open, labelled `mason-bench`, with a comment naming the owner by his GitHub login, saying what happened and the answer Mason recommends. Taking the label off starts a new run |
 | Reopened | open, with a comment giving the finding or the failed check, until its builder reports the mend with its tests passing |
 
-A ticket that has been building for more than 3 hours has failed: its builder is gone.
+Where the workflow builds, a ticket marked as building while no build is at work is abandoned, however long ago it was marked, and the next build puts it back to unstarted. Only where a session leads the build without the workflow does time tell: a ticket building for more than 3 hours has failed, since its builder is gone.
 
 Reach GitHub through its REST API (`gh api`). Cloud sessions refuse the `gh` commands built on GraphQL, such as `gh issue list` and `gh pr create`. Create a Mason label where a repo lacks it.
 
