@@ -1,6 +1,6 @@
 # Build
 
-In a workflow run, a lead agent leads, and asks nothing of the owner: where a step needs his word, it puts the work on the bench and stops. Every bench comment it writes names him by his GitHub login, so that he is notified. In a repo that lacks the caller file, a Mason session leads instead (the blueprint step says when). The lead starts the builders, accepts and merges their work, has the whole reviewed, and opens one pull request. The lead writes none of the change itself. Mason runs no test itself: a ticket is accepted on its builder's report, as step 4 says.
+In a workflow run, a lead agent leads, and asks nothing of the owner: where a step needs his word, it puts the work on the bench and stops. Every bench comment it writes names him by his GitHub login, so that he is notified. In a repo that lacks the caller file, a Mason session leads instead (the blueprint step says when). The lead starts the builders, accepts and merges their work, has the whole reviewed, and carries one pull request, a draft until the work is reviewed and its checks have passed. The lead writes none of the change itself. Mason runs no test itself: a ticket is accepted on its builder's report, as step 4 says.
 
 Each ticket has one builder, who mends its own work.
 
@@ -15,6 +15,9 @@ None of the three is tried again on a stronger model. To change one, the owner t
 1. **Read the tickets** of the work in hand: the issues labelled `mason-ticket` that name its blueprint.
 2. **Sort what is in flight.** In a workflow run nothing is: before the lead starts, the workflow puts back to unstarted any ticket an earlier lead left building. In a build that a session leads, a ticket building for more than 3 hours has lost its builder: put it on the bench as When a builder stops, below says. One building for less, which this session did not start, may belong to a lead still at work: leave the whole work alone and tell the owner.
 3. **Find or open the work's branch:** `mason/b<blueprint number>`, cut from the branch the repo's own instructions name for changes, or else from its default branch, as it stands on the remote, never from the branch checked out. Push it. Check that no prototypes branch is in it: `git merge-base --is-ancestor mason/prototypes-<N> mason/b<blueprint number>` must fail for each.
+4. **Find or open the pull request.** There is one, a draft from before the first builder: use the open one from that branch (`gh api "repos/OWNER/REPO/pulls?state=open&head=OWNER:mason/b<N>"`). Where there is none, open it as a draft, into the branch step 3 names, with the blueprint's title: `gh api repos/OWNER/REPO/pulls -f title=... -f head=mason/b<N> -f base=... -f body=... -F draft=true`. GitHub opens none for a branch with no commit beyond its base, so push an empty commit first where there is none (`git commit --allow-empty`). Where the open one is marked ready though work is left, make it a draft again (`gh pr ready <number> --undo`).
+
+**In a workflow run, write no comment on the pull request.** When the build is over, however it ended, the workflow sends the owner one message there, and none before. What the lead has to say goes in the pull request's body, and what it puts on the bench is commented on that issue.
 
 ## Each ticket, one after another
 
@@ -61,7 +64,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 
 ## When a builder stops
 
-When a builder stops after its third attempt, reports that a criterion cannot be tested as its line names, or reports that a criterion changes a behaviour an existing test guards, put the ticket on the bench: add `mason-bench`, take off `mason-building`, and comment what happened, with the command that shows it and the answer you recommend: retry, change the ticket, or drop it. For an existing test, set out the changed test as it would read, for his yes. Leave its branch as it stands. Hold every ticket it blocks, and carry on with the tickets it does not block. Then, when all that can be built is built, stop: the review and the pull request wait until the bench is clear.
+When a builder stops after its third attempt, reports that a criterion cannot be tested as its line names, or reports that a criterion changes a behaviour an existing test guards, put the ticket on the bench: add `mason-bench`, take off `mason-building`, and comment what happened, with the command that shows it and the answer you recommend: retry, change the ticket, or drop it. For an existing test, set out the changed test as it would read, for his yes. Leave its branch as it stands. Hold every ticket it blocks, and carry on with the tickets it does not block. Then, when all that can be built is built, stop: the review waits until the bench is clear, and the pull request stays a draft.
 
 When he answers, in a conversation, a Mason session puts the item back as the bench section of `SKILL.md` says: his answer on the issue as a comment, the ticket edited or closed as not planned if that is the answer, and `mason-bench` taken off last. The next run's lead then carries it out.
 
@@ -80,7 +83,7 @@ When every ticket is closed, start one reviewer: a fresh agent on the reviewer m
 - Findings that must be mended: a criterion not met, a test that would not fail if the behaviour broke, a broken rule of the repo, something built that no criterion asked for. Every other finding is set aside with a one-line reason and listed in the pull request.
 - **A finding is a comment on the ticket it belongs to.** Mason reopens that ticket and sends the mend to its builder, as step 6 says. The ticket closes when the builder reports the mend with its tests passing, as step 4 says. No issue is filed for a finding. Mason no longer runs a finding's command itself.
 - **When a review raised a finding that must be mended,** and mending is done, start a new review of the whole work with a fresh reviewer.
-- **After a third review that still raises a finding that must be mended,** put the work on the bench: add `mason-bench` to the blueprint's issue and comment what remains, with the answer you recommend. Stop there: the pull request waits until the bench is clear.
+- **After a third review that still raises a finding that must be mended,** put the work on the bench: add `mason-bench` to the blueprint's issue and comment what remains, with the answer you recommend. Stop there: the pull request stays a draft until the bench is clear.
 - **No builder and no Mason session runs a paid check.** Only the reviewer does, as its brief says.
 
 ### The reviewer's brief
@@ -99,15 +102,17 @@ When every ticket is closed, start one reviewer: a fresh agent on the reviewer m
 
 ## The pull request
 
-Mason opens one pull request when the last review raised nothing that must be mended. It covers the whole work, from the work's branch into its base.
+One pull request covers the whole work, from the work's branch into its base. It is a draft from before the first builder, and an open draft says that the build is not done: a lead that ends before it is ready is followed by one that carries on.
+
+When the last review raised nothing that must be mended, write its title and body, wait until every CI check on its newest commit has finished, and only when all have passed mark it ready (`gh pr ready <number>`).
 
 - **Title:** the blueprint's.
 - **Body:** say first whether it changes CI files, dependencies, Mason or `foundations`. Then what changed; for each criterion, the test that proves it and the command; the review's result; every finding set aside, with its one-line reason; what is still weak or unchecked; and `Closes #N` for the blueprint and for each ticket.
 
-Mason waits until every CI check on the pull request has finished, and merges only when all have passed. Then it tells the owner what was merged, what was set aside, and what is still weak or unchecked.
+Then merge it, if the merge rule and the repo's own rules let an agent merge it, and the work ends there. Otherwise leave it ready, and the work ends there too: the workflow's message asks him for his yes. A session that leads the build tells him itself what was merged or waits, what was set aside, and what is still weak or unchecked.
 
-It waits on the bench for his yes when it holds meaning under the merge rule in the `domain-principles` skill: among it, a change to the CI configuration (what decides which checks run and what counts as passing) or to an existing test, except in the repo that the rule counts as machinery in full. New tests and changes to dependencies are machinery, and are not held.
+It waits for his yes when it holds meaning under the merge rule in the `domain-principles` skill: among it, a change to the CI configuration (what decides which checks run and what counts as passing) or to an existing test, except in the repo that the rule counts as machinery in full. New tests and changes to dependencies are machinery, and are not held.
 
 In a repo with no check that runs its tests, the pull request adds one.
 
-A failed CI check goes to the builder of the ticket at fault: reopen the ticket, comment the failure on it, and send the mend to its builder (step 6).
+A failed CI check goes to the builder of the ticket at fault: reopen the ticket, comment the failure on it, and send the mend to its builder (step 6). The pull request stays a draft meanwhile.

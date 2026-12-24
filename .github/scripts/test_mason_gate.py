@@ -27,7 +27,8 @@ def ticket(number, bp, blockers=(), labels=(), state="open"):
 
 def his_number(*args):
     source = {"body": "Building cap: $22", "author": {"login": OWNER}, "lastEditedAt": None, "editor": None}
-    return json.dumps({"data": {"repository": {"issue": source}}}) if args[0] == "graphql" else ""
+    return json.dumps({"data": {"repository": {"issue": source}}}) if args[0] == "graphql" else (
+        json.dumps({"html_url": ""}))
 
 
 READY = [blueprint(10), ticket(11, 10)]
@@ -160,8 +161,8 @@ class C4Token(unittest.TestCase):
         decision = run("workflow_dispatch", self.HAND, READY, token=False)
         self.assertFalse(decision["start"])
         self.assertEqual(decision["bench"], 10)
-        self.assertIn("@" + OWNER, decision["comment"])
-        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["comment"])
+        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["why"])
+        self.assertIn("off #10", decision["can"])
 
     def test_c4_token_missing_benches_the_lowest_numbered_blueprint_with_work(self):
         issues = [blueprint(10), ticket(11, 10, state="closed"), blueprint(30), ticket(31, 30)]
@@ -172,7 +173,7 @@ class C4Token(unittest.TestCase):
         decision = run("workflow_dispatch", self.HAND, IDLE, IDLE_PRS, token=False)
         self.assertFalse(decision["start"])
         self.assertIsNone(decision["bench"])
-        self.assertIsNone(decision["comment"])
+        self.assertIsNone(decision["why"])
 
     def test_c4_token_present_benches_nothing(self):
         decision = run("workflow_dispatch", self.HAND, READY, token=True)
@@ -299,8 +300,8 @@ class C3BlueprintInAnotherRepo(unittest.TestCase):
         decision = self.go([abroad_ticket(116)], token=False)
         self.assertFalse(decision["start"])
         self.assertEqual(decision["bench"], 116)
-        self.assertIn("@" + OWNER, decision["comment"])
-        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["comment"])
+        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["why"])
+        self.assertIn("off #116", decision["can"])
 
     def test_c3_the_output_names_the_blueprint_as_a_reference(self):
         self.assertEqual(G.outputs(self.go([abroad_ticket(116)])), "start=true\nblueprint=%s\n" % BP_REF)
@@ -552,6 +553,37 @@ class T229C24Cap(Build):
         self.assertEqual(said.getvalue().count("\n"), 1)
         self.assertIn("benched #10", said.getvalue())
         self.assertIn("building cap", said.getvalue())
+
+
+class T230C33DraftIsWork(unittest.TestCase):
+
+    HAND = {"sender": {"login": OWNER}}
+
+    def starts(self, *pulls):
+        return run("workflow_dispatch", self.HAND, IDLE, pulls)["start"]
+
+    def pull(self, state="open", draft=True, head="faadiallop/x"):
+        return {"number": 20, "state": state, "draft": draft, "head": {"ref": "mason/b10", "repo": head and {"full_name": head}},
+                "base": {"repo": {"full_name": "faadiallop/x"}}}
+
+    def test_c33_with_every_ticket_closed_an_open_draft_is_work(self):
+        self.assertTrue(self.starts(self.pull()))
+
+    def test_c33_one_that_is_ready_or_closed_is_not(self):
+        self.assertFalse(self.starts(self.pull(draft=False)))
+        self.assertFalse(self.starts(self.pull(state="closed")))
+        self.assertFalse(self.starts(self.pull(state="closed", draft=False)))
+
+    def test_c33_an_open_draft_beside_an_earlier_one_that_was_closed_is(self):
+        self.assertTrue(self.starts(self.pull(state="closed", draft=False), self.pull()))
+
+    def test_c33_an_open_draft_is_no_work_while_a_ticket_waits_on_him(self):
+        issues = [*IDLE, ticket(12, 10, labels=["mason-bench"])]
+        self.assertFalse(run("workflow_dispatch", self.HAND, issues, [self.pull()])["start"])
+
+    def test_c33_a_strangers_branch_of_the_same_name_is_not_the_builds(self):
+        for head in ("stranger/x", None):
+            self.assertTrue(self.starts(self.pull(draft=False, head=head)))
 
 
 if __name__ == "__main__":

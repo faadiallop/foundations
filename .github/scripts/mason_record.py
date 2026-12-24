@@ -52,6 +52,14 @@ def read(comments):
     return out
 
 
+def since(repo, at):
+    """The records written or changed since that time, by the number of the issue they stand on."""
+    out = {}
+    for c in G.pages("repos/%s/issues/comments?since=%s&per_page=100" % (repo, at)) if at else []:
+        out.setdefault(int(c["issue_url"].rsplit("/", 1)[1]), []).append(c)
+    return {number: found for number, comments in out.items() if (found := read(comments))}
+
+
 def of_run(records, run):
     return next((r for r in reversed(records) if r["run"] == run), None)
 
@@ -84,10 +92,17 @@ def used(records):
     return round(sum(d for d, _ in parts), 2), round(sum(d for d, estimate in parts if estimate), 2)
 
 
+def restarts_used(records):
+    """The restarts of this build whose lead began: one that failed before that counts as none."""
+    last = records[-1]
+    return last["restart"] if last["limit"] or not last["restart"] else last["restart"] - 1
+
+
 def new(run, restart, heads, ready, cap=None, limit=0):
     return {"run": run, "restart": restart, "began": now().strftime(STAMP), "ended": None, "how": None,
             "minutes": None, "turns": None, "cost": None, "models": [], "refused": None, "finished": None,
-            "unsaved": [], "cap": cap, "limit": limit, "next": None, "before": {"heads": heads, "ready": ready}}
+            "unsaved": [], "cap": cap, "limit": limit, "next": None, "told": None,
+            "bench": None, "before": {"heads": heads, "ready": ready}}
 
 
 def minutes_since(began):
@@ -137,7 +152,7 @@ def finished(record, blueprint, issues, pulls, comments, saved):
 
 
 def pull_is_ready(blueprint, pulls):
-    return any(p["head"]["ref"] == "mason/b%d" % blueprint and not p.get("draft") for p in pulls)
+    return any(not p.get("draft") and (p["state"] == "open" or p.get("merged_at")) for p in G.pulls_of(blueprint, pulls))
 
 
 def listed(numbers):
@@ -188,6 +203,8 @@ def body(record):
     if record["next"] is not None:
         lines += ["- Next: %s" % ("restart %d of %d" % (record["next"], RESTARTS) if record["next"]
                                   else "no restart follows")]
+    lines += ["- The build is over. The message: %s" % record["told"]] if record.get("told") else []
+    lines += ["- %s" % record["bench"]] if record.get("bench") else []
     kept = {k: v for k, v in record.items() if k != "comment"}
     return "\n".join(lines + ["", "<!-- mason-lead: %s -->" % json.dumps(kept)])
 

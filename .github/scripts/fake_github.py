@@ -40,12 +40,15 @@ class GitHub:
         self.issue(number, ["mason-ticket", *labels],
                    "Blueprint: %s\n\n## What to build\nx\n\n## Blocked by\n\n%s\n" % (ref, blockers), **more)
 
-    def pull(self, branch, draft=False, state="open"):
-        self.pulls.append({"number": 90 + len(self.pulls), "state": state, "draft": draft, "head": {"ref": branch}})
+    def pull(self, branch, draft=False, state="open", merged_at=None):
+        self.pulls.append({"number": 90 + len(self.pulls), "state": state, "draft": draft, "merged_at": merged_at,
+                           "head": {"ref": branch}})
 
     def comment(self, number, body, user=LEAD, at="2026-12-24T10:10:00Z"):
+        one, home = next(self.ids), "https://github.com/%s/issues/%d" % (self.repo, number)
         self.comments.setdefault(number, []).append(
-            {"id": next(self.ids), "user": user, "body": body, "created_at": at})
+            {"id": one, "user": user, "body": body, "created_at": at, "updated_at": at, "issue_url": home,
+             "html_url": "%s#issuecomment-%d" % (home, one)})
 
     def labels(self, number):
         return {l["name"] for l in self.issues[number]["labels"]}
@@ -113,14 +116,17 @@ class GitHub:
             if method == "DELETE":
                 self.comments[home].remove(one)
             else:
-                one["body"] = fields["body"]
+                one.update(body=fields["body"], updated_at=R.now().strftime(R.STAMP))
             return one
+        if path == "issues/comments":
+            since = dict(q.split("=") for q in query.split("&"))["since"]
+            return [[c for cs in self.comments.values() for c in cs if c["updated_at"] >= since]]
         found = re.fullmatch(r"issues/(\d+)/comments", path)
         if found:
             number = int(found.group(1))
             if method == "GET":
                 return [self.comments.get(number, [])]
-            self.comment(number, fields["body"], WORKFLOW)
+            self.comment(number, fields["body"], WORKFLOW, R.now().strftime(R.STAMP))
             return self.comments[number][-1]
         found = re.fullmatch(r"issues/(\d+)/labels(?:/([\w-]+))?", path)
         issue = self.issues[int(found.group(1))]
