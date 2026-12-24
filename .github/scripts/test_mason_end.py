@@ -1454,6 +1454,68 @@ class T230C31ACallThatFailsOnce(Run):
                     self.assertEqual(stop(at, lost), whole)
 
 
+class T230C31AReadRefusedForGood(Run):
+    """What a lead saved cannot be read, so it counts as nothing saved, and the start, the bench and the message still come."""
+
+    READS = ("/git/matching-refs/", "/compare/")
+
+    def setUp(self):
+        super().setUp()
+        self.github.ticket(12)
+        self.github.ticket(13)
+        self.github.refs = {"mason/b10": "base", "mason/t12": "old"}
+
+    def refuse(self, *words):
+        self.github.refuse = lambda method, path: any(word in path for word in words)
+
+    def saves(self, sha):
+        return lambda at: self.github.refs.update({"mason/t12": sha})
+
+    def saved(self):
+        return [r["finished"]["saved"] for r in self.records()]
+
+    def test_c31_a_lead_is_followed_and_a_restart_benched_with_its_message(self):
+        for read in self.READS:
+            with self.subTest(read=read):
+                self.setUp()
+                self.refuse(read)
+                self.lead(self.saves("one"))
+                self.assertEqual((self.starts(), self.benched()), (1, False))
+                self.lead(self.saves("two"))
+                self.assertEqual((self.saved(), self.starts(), self.benched()), ([[], []], 1, True))
+                self.assertIn("the last restart finished nothing new", self.github.bodies(10)[-1])
+
+    def test_c31_so_is_a_lead_whose_machine_was_lost_by_the_end_job_or_the_next_begin(self):
+        for read in self.READS:
+            with self.subTest(read=read):
+                self.setUp()
+                self.refuse(read)
+                self.lose(self.saves("one"))
+                self.assertEqual((self.saved(), self.starts()), ([[]], 1))
+                self.setUp()
+                self.run_script(B, GITHUB_RUN_ID="400")
+                self.saves("one")(None)
+                self.refuse(read)
+                self.run_script(B, minutes=30)
+                self.assertEqual((self.records()[0]["how"], self.outputs()["limit"]), ("machine lost", "54.20"))
+
+    def test_c31_one_branch_that_cannot_be_compared_hides_no_other(self):
+        self.refuse("...orphan")
+
+        def work(at):
+            self.saves("orphan")(at)
+            self.github.refs["mason/t13"] = "new"
+        self.lead(work)
+        self.assertEqual(self.saved(), [[13]])
+
+    def test_c31_where_the_branches_were_not_read_before_the_lead_none_counts_as_saved_by_it(self):
+        self.refuse("/git/matching-refs/")
+        self.run_script(B)
+        self.github.refuse = None
+        self.run_script(S, minutes=20, LEAD="success", STATUS="success")
+        self.assertEqual(self.saved(), [[]])
+
+
 class T230C29AStepRefusedForGood(Run):
 
     def setUp(self):
