@@ -498,6 +498,12 @@ class T229C24Cap(Build):
         self.github.edited(10, OWNER, author="stranger")
         self.assert_refused("written", "`stranger`", "Building cap: $6.00")
 
+    def test_c24_one_written_from_another_account_is_to_be_filed_again_and_the_old_one_closed(self):
+        self.github.edited(10, OWNER, author="stranger")
+        said = self.assert_refused("File the blueprint again, its tickets with it, from your own account",
+                                   "`Building cap: $6.00`", "mark the new one `mason-ready`, and close the old one")
+        self.assertNotIn("take `mason-bench` off", said)
+
     def test_c24_nor_does_one_whose_last_editor_github_cannot_say(self):
         def no_answer():
             self.github.no_graphql = True

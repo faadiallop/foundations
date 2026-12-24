@@ -178,8 +178,9 @@ def decide_with_caps(event_name, event, owner, issues, pulls, has_token, remote,
         why = C.refusal(found, owner)
         if why is None:
             return decision, refused
-        refused.append((issue, bp, why[0], C.asked(why[1], still_open(bp, issues), used(bp), "#%d" % issue, BENCH,
-                                                   "start the build")))
+        said, remedy, label_starts_it = why
+        refused.append((issue, bp, said, C.asked(remedy, still_open(bp, issues), used(bp), C.unbench(
+            BENCH, "#%d" % issue, "start the build") if label_starts_it else "")))
         if found is None:
             return {**decision, "start": False, "blueprint": None}, refused
         issues, blueprints = set_aside(bp, issue, issues, blueprints)
