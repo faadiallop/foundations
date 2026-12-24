@@ -699,5 +699,36 @@ class T228C21OnlyTheWorkflowsRecords(Run):
         self.assertEqual(self.records()[-1]["restart"], 0)
 
 
+class T228C20LostMachine(Run):
+
+    def test_c20_a_lead_whose_record_nothing_filled_in_lost_its_machine(self):
+        self.github.ticket(12)
+        self.run_script(B)
+        self.close(11)(self.stamp(5))
+        self.end(minutes=25)
+        record = self.records()[0]
+        self.assertEqual((record["how"], record["minutes"], record["cost"], record["finished"]["closed"], record["next"]),
+                         ("machine lost", 25, None, [11], 1))
+        self.assertIn("its machine was lost", self.github.bodies(10)[0])
+
+    def test_c12_a_ticket_the_stop_script_could_not_put_back_is_put_back_and_started_again(self):
+        self.github.ticket(11, labels=["mason-building"])
+        self.github.refuse = lambda method, path: method == "DELETE"
+        self.run_script(B)
+        self.run_script(S, minutes=20, LEAD="success", STATUS="success")
+        self.github.refuse = None
+        self.end()
+        self.assertEqual(self.github.labels(11), {"mason-ticket"})
+        self.assertEqual(self.starts(), 1)
+
+    def test_c12_other_work_that_only_the_start_signal_made_ready_is_started_with_that_signal(self):
+        self.github.blueprint(20)
+        self.github.ticket(21, 20, blockers="- faadiallop/private#7")
+        self.github.elsewhere["faadiallop/private#7"] = None
+        self.lead(lambda at: self.github.ticket(11, labels=["mason-bench"]),
+                  payload={"inputs": {"closed": "faadiallop/private#7"}})
+        self.assertEqual(self.github.starts, [(REPO, "faadiallop/private#7")])
+
+
 if __name__ == "__main__":
     unittest.main()

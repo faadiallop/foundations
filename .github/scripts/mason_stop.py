@@ -75,7 +75,9 @@ def put_back(repo, tickets):
         try:
             G.gh("-X", "DELETE", "repos/%s/issues/%d/labels/%s" % (repo, n, BUILDING))
             print("stop: #%d is unstarted again" % n)
-        except subprocess.CalledProcessError:
+        except subprocess.CalledProcessError as e:
+            if "HTTP 404" in (e.stderr or ""):
+                continue
             failed += 1
             print("stop: GitHub refused to put #%d back" % n)
     return failed

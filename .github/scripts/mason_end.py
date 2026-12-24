@@ -9,6 +9,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mason_gate as G  # noqa: E402
 import mason_record as R  # noqa: E402
+import mason_stop as S  # noqa: E402
 
 WAITED = re.compile(r"^Waited on by:\s*([\w.-]+/[\w.-]+)#(\d+)\s*$", re.M)
 ATTEMPTS = 3
@@ -39,7 +40,8 @@ def start(target, closed, send, sleep, say=log):
     return False
 
 
-def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.sleep, say=log, settled=False):
+def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.sleep, say=log, settled=False,
+           signal=None):
     attempted = settled
     notify = "@%s: " % owner
     for issue in closed:
@@ -64,7 +66,7 @@ def finish(repo, owner, closed, ready, has_token, send, comment, sleep=time.slee
             say("end: sent nothing for the next build in %s: no MASON_START_TOKEN" % repo)
             comment(ready, notify + "more work is ready, but the next build was not started, since this repository has "
                     "no Actions secret `MASON_START_TOKEN`. Add the secret, then start the workflow by hand.")
-        elif not start(repo, None, send, sleep, say):
+        elif not start(repo, signal, send, sleep, say):
             comment(ready, notify + "the next build was not started: GitHub refused the start three times. "
                     "Start the workflow by hand.")
     if not attempted:
@@ -136,6 +138,12 @@ def judged(repo, blueprint, run, seen):
 def follow(repo, owner, blueprint, run, seen, elsewhere_closed, has_token, send_start, bench):
     """Carry the build of one blueprint on, or end it. True when this repository needs no other start from this run."""
     records = judged(repo, blueprint, run, seen)
+    if records[-1]["run"] == run:
+        left = S.building(G.tickets_of(blueprint, seen["issues"]))
+        S.put_back(repo, left)
+        for t in seen["issues"]:
+            if t["number"] in left:
+                t["labels"] = [l for l in t["labels"] if l["name"] != S.BUILDING]
     decision = decide(blueprint, run, records, seen["issues"], seen["pulls"], elsewhere_closed, has_token)
     record = {**R.of_run(records, run), "next": decision["restart"]}
     R.rewrite(repo, record)
@@ -211,7 +219,7 @@ def main():
             blueprints[ref.lower()] = False
     work = None if settled else next_work()
     return finish(repo, owner, closed, work["number"] if work else None, bool(token), send, comment, say=say,
-                  settled=settled)
+                  settled=settled, signal=signal)
 
 
 if __name__ == "__main__":

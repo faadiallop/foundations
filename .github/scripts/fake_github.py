@@ -106,6 +106,8 @@ class GitHub:
         found = re.fullmatch(r"issues/(\d+)/labels(?:/([\w-]+))?", path)
         issue = self.issues[int(found.group(1))]
         if method == "DELETE":
+            if found.group(2) not in self.labels(issue["number"]):
+                raise subprocess.CalledProcessError(1, "gh", stderr="gh: Label does not exist (HTTP 404)")
             issue["labels"] = [l for l in issue["labels"] if l["name"] != found.group(2)]
         else:
             issue["labels"].append({"name": fields["labels[]"]})
