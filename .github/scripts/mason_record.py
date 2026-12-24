@@ -3,6 +3,7 @@ import datetime
 import json
 import os
 import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -209,23 +210,44 @@ def body(record):
     return "\n".join(lines + ["", "<!-- mason-lead: %s -->" % json.dumps(kept)])
 
 
+def refused(what, error):
+    print("record: GitHub refused %s, so nothing counts as saved there: %s" % (what, " ".join((error.stderr or "").split())),
+          file=sys.stderr)
+
+
 def branches(repo):
-    found = G.pages("repos/%s/git/matching-refs/heads/mason" % repo)
+    """Mason's branches and their commits, or None where GitHub refuses to list them."""
+    try:
+        found = G.pages("repos/%s/git/matching-refs/heads/mason" % repo)
+    except subprocess.CalledProcessError as e:
+        refused("the list of branches", e)
+        return None
     return {ref["ref"][len("refs/heads/"):]: ref["object"]["sha"] for ref in found}
 
 
 def heads_of(blueprint, issues, found):
+    if found is None:
+        return None
     return {str(t["number"]): found["mason/t%d" % t["number"]] for t in G.tickets_of(blueprint, issues)
             if "mason/t%d" % t["number"] in found}
 
 
+def has_new_commits(repo, base, sha):
+    try:
+        return json.loads(G.gh("repos/%s/compare/%s...%s?per_page=1" % (repo, base, sha)))["ahead_by"] > 0
+    except subprocess.CalledProcessError as e:
+        refused("to compare %s with %s" % (sha, base), e)
+        return False
+
+
 def saved_since(repo, blueprint, record, issues):
-    found = branches(repo)
+    found, before = branches(repo), record["before"]["heads"]
+    if found is None or before is None:
+        return []
     base = found.get("mason/b%d" % blueprint) or json.loads(G.gh("repos/%s" % repo))["default_branch"]
     changed = [(int(n), sha) for n, sha in heads_of(blueprint, issues, found).items()
-               if record["before"]["heads"].get(n) != sha]
-    return sorted(n for n, sha in changed
-                  if json.loads(G.gh("repos/%s/compare/%s...%s?per_page=1" % (repo, base, sha)))["ahead_by"])
+               if before.get(n) != sha]
+    return sorted(n for n, sha in changed if has_new_commits(repo, base, sha))
 
 
 def look(repo, blueprint):

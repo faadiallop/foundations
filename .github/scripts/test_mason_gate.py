@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -594,6 +595,22 @@ class T230C33DraftIsWork(unittest.TestCase):
             self.assertTrue(self.starts(self.pull(draft=False, head=head)))
 
 
+class T230C29AGateThatHangs(unittest.TestCase):
+    """GitHub calls a job `cancelled` at the job's own limit, as when a person cancels it, but `failure` at a step's limit,
+    and the end job tells him of a gate that failed."""
+
+    WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "mason-build.yml"
+
+    def test_c29_each_step_that_calls_github_ends_at_its_own_limit_before_the_jobs(self):
+        gate = self.WORKFLOW.read_text().split("\n  gate:\n")[1].split("\n  build:\n")[0]
+        job, *steps = gate.split("\n      - name: ")
+        limit = re.compile(r"^ +timeout-minutes: (\d+)$", re.M)
+        limits = [limit.search(s) for s in steps if "uses:" in s or "GH_TOKEN:" in s]
+        self.assertEqual(len(limits), 2)
+        self.assertTrue(all(limits), "a step that calls GitHub has no limit of its own")
+        self.assertLess(sum(int(found.group(1)) for found in limits), int(limit.search(job).group(1)))
+
+
 class T230C31AsksAgain(unittest.TestCase):
     """The one helper through which every script here asks GitHub, down to the program it runs."""
 
@@ -635,7 +652,7 @@ class T230C31AsksAgain(unittest.TestCase):
         self.assertEqual(self.ask(["repos/o/r"], subprocess.TimeoutExpired("gh", 60), "{}"), "{}")
         self.assertTrue(0 < (self.limit or 0) <= 60)
 
-    def test_c31_it_gives_up_after_a_few_tries_and_within_half_a_minute(self):
+    def test_c31_it_gives_up_after_a_few_tries_and_pauses_for_less_than_half_a_minute_in_all(self):
         for error in (self.error(self.PASSING[0]), subprocess.TimeoutExpired("gh", 60)):
             with self.assertRaises(subprocess.CalledProcessError):
                 self.ask(["repos/o/r"], error)

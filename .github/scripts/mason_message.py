@@ -64,10 +64,11 @@ def ending(blueprint, why, records, issues, pulls, elsewhere_closed):
     still_open = [t for t in G.tickets_of(blueprint, issues) if t["state"] == "open"]
     go_on = "take `%s` off %s to go on from the work saved, with three restarts anew" % (G.BENCH, here)
     if why == "cap":
-        return ("reached its building cap of %s and stopped with work left. No lead starts with less than $%d of it left" % (
-            C.money(last["cap"]), C.LEAST), C.asked(
-                "Change the line in the text of %s to that, or to your own number, from your own account." % here,
-                len(still_open), R.used(records)[0], C.unbench(G.BENCH, here, "go on from what is done")))
+        used = R.used(records)[0]
+        too_little = ". No lead starts with less than $%d of it left" % C.LEAST if C.reached(last["cap"], used) else ""
+        return "reached its building cap of %s and stopped with work left%s" % (C.money(last["cap"]), too_little), C.asked(
+            "Change the line in the text of %s to that, or to your own number, from your own account." % here,
+            len(still_open), used, C.unbench(G.BENCH, here, "go on from what is done"))
     if why in LEFT:
         said = "stopped with work left: %s" % LEFT[why]
         first = {"token": "add that secret, then ", "failed": "read in the Actions tab why the run failed, then "}.get(why, "")

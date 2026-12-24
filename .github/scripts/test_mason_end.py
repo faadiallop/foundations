@@ -984,6 +984,13 @@ class T229C27ReachesTheCap(Run):
         self.stopped(self.close(11), dollars=20.5, subtype="success")
         self.told("$20.50", "Building cap: $28.50")
 
+    def test_c27_that_no_lead_starts_with_so_little_left_is_said_only_where_so_little_is_left(self):
+        for dollars, said in ((21.04, True), (19.5, False)):
+            with self.subTest(dollars=dollars):
+                self.setUp()
+                self.stopped(self.close(11), dollars=dollars)
+                self.assertEqual("No lead starts with less than $2 of it left." in self.told("stopped with work left"), said)
+
     def test_c27_two_dollars_left_is_no_end(self):
         self.stopped(self.close(11), dollars=20.0, subtype="success")
         self.assertEqual(self.starts(), 1)
@@ -1454,6 +1461,68 @@ class T230C31ACallThatFailsOnce(Run):
                     self.assertEqual(stop(at, lost), whole)
 
 
+class T230C31AReadRefusedForGood(Run):
+    """What a lead saved cannot be read, so it counts as nothing saved, and the start, the bench and the message still come."""
+
+    READS = ("/git/matching-refs/", "/compare/")
+
+    def setUp(self):
+        super().setUp()
+        self.github.ticket(12)
+        self.github.ticket(13)
+        self.github.refs = {"mason/b10": "base", "mason/t12": "old"}
+
+    def refuse(self, *words):
+        self.github.refuse = lambda method, path: any(word in path for word in words)
+
+    def saves(self, sha):
+        return lambda at: self.github.refs.update({"mason/t12": sha})
+
+    def saved(self):
+        return [r["finished"]["saved"] for r in self.records()]
+
+    def test_c31_a_lead_is_followed_and_a_restart_benched_with_its_message(self):
+        for read in self.READS:
+            with self.subTest(read=read):
+                self.setUp()
+                self.refuse(read)
+                self.lead(self.saves("one"))
+                self.assertEqual((self.starts(), self.benched()), (1, False))
+                self.lead(self.saves("two"))
+                self.assertEqual((self.saved(), self.starts(), self.benched()), ([[], []], 1, True))
+                self.assertIn("the last restart finished nothing new", self.github.bodies(10)[-1])
+
+    def test_c31_so_is_a_lead_whose_machine_was_lost_by_the_end_job_or_the_next_begin(self):
+        for read in self.READS:
+            with self.subTest(read=read):
+                self.setUp()
+                self.refuse(read)
+                self.lose(self.saves("one"))
+                self.assertEqual((self.saved(), self.starts()), ([[]], 1))
+                self.setUp()
+                self.run_script(B, GITHUB_RUN_ID="400")
+                self.saves("one")(None)
+                self.refuse(read)
+                self.run_script(B, minutes=30)
+                self.assertEqual((self.records()[0]["how"], self.outputs()["limit"]), ("machine lost", "54.20"))
+
+    def test_c31_one_branch_that_cannot_be_compared_hides_no_other(self):
+        self.refuse("...orphan")
+
+        def work(at):
+            self.saves("orphan")(at)
+            self.github.refs["mason/t13"] = "new"
+        self.lead(work)
+        self.assertEqual(self.saved(), [[13]])
+
+    def test_c31_where_the_branches_were_not_read_before_the_lead_none_counts_as_saved_by_it(self):
+        self.refuse("/git/matching-refs/")
+        self.run_script(B)
+        self.github.refuse = None
+        self.run_script(S, minutes=20, LEAD="success", STATUS="success")
+        self.assertEqual(self.saved(), [[]])
+
+
 class T230C29AStepRefusedForGood(Run):
 
     def setUp(self):
@@ -1570,6 +1639,26 @@ class T230C29RefusedBeforeALead(Run):
         for word in ("`%s`" % OWNER, "no building cap", "Building cap: $6.00", self.github.comments[90][0]["html_url"]):
             self.assertIn(word, said[0])
         self.assertNotIn("@", said[0])
+
+    def test_c29_whichever_read_is_refused_for_good_no_blueprint_is_benched_in_silence(self):
+        def gate(refused):
+            self.setUp()
+            self.github.blueprint(10, cap=None)
+            self.reads = 0
+
+            def refuse(method, path):
+                self.reads += method == "GET"
+                return method == "GET" and self.reads == refused
+            self.github.refuse = refuse
+            try:
+                self.run_script(G, payload={"sender": {"login": OWNER}}, HAS_TOKEN="true")
+            except subprocess.CalledProcessError:
+                pass
+            return self.benched(), len(self.github.bodies(10))
+        self.assertEqual(gate(None), (True, 1))
+        for refused in range(1, self.reads + 1):
+            with self.subTest(read=refused):
+                self.assertIn(gate(refused), ((True, 1), (False, 0)))
 
     def test_c29_with_no_pull_request_the_blueprints_issue_carries_the_message_alone(self):
         self.github.blueprint(10, cap=None)
