@@ -118,6 +118,44 @@ class Renewing(Case):
         self.assertEqual(self.used, [("fresh-1", 3), ("fresh-2", 6), ("fresh-3", 9)])
         self.assertEqual(self.service.cancelled, [("first", 4), ("fresh-1", 7)])
 
+    def test_c8_a_sign_in_that_github_does_not_accept_yet_is_never_put_in_use(self):
+        with mock.patch.object(Standin, "check", side_effect=[K.Refused("GitHub answered 401"), None]):
+            self.run_for(40)
+        self.assertEqual(self.used, [("fresh-2", 35)])
+
+    def test_c8_the_same_sign_in_again_is_no_renewal(self):
+        with mock.patch.object(Standin, "fresh", return_value="first"):
+            self.run_for(60)
+        self.assertEqual((self.used, self.stopped), ([], [50]))
+
+    def test_c8_a_refused_renewal_is_tried_every_few_minutes_and_the_lead_goes_on_when_one_works(self):
+        self.run_for(75, refuse=lambda minute: minute < 40)
+        self.assertEqual(self.service.asked, [30, 35, 40, 70])
+        self.assertEqual(self.used, [("fresh-3", 40), ("fresh-4", 70)])
+        self.assertEqual(self.stopped, [])
+
+    def test_c8_when_none_has_worked_ten_minutes_before_it_runs_out_the_lead_is_stopped_and_nothing_more_is_asked(self):
+        self.run_for(180, refuse=lambda minute: True)
+        self.assertEqual(self.service.asked, [30, 35, 40, 45])
+        self.assertEqual(self.stopped, [50])
+
+    def test_c8_the_hour_counts_from_the_last_renewal_that_worked(self):
+        self.run_for(180, refuse=lambda minute: minute > 60)
+        self.assertEqual(self.stopped, [110])
+
+    def test_c8_an_error_of_any_kind_counts_as_a_refusal(self):
+        self.run_for(180, refuse=lambda minute: ValueError("fresh-9 is in this text"))
+        self.assertEqual(self.stopped, [50])
+        self.assertNotIn("fresh-9", "\n".join(self.said))
+
+    def test_c8_a_lead_that_is_not_found_is_looked_for_again(self):
+        found = iter([False, False, True])
+        clock = Clock(180)
+        K.keep(Standin(clock, lambda minute: True), self.store(), "first", 0, 30, None, lambda: next(found), clock,
+               clock.sleep, lambda line: None)
+        self.assertLess(clock(), 60 * MINUTE)
+        self.assertEqual(list(found), [])
+
 
 def git(folder, *args, **env):
     named = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "init.defaultBranch=main"]
@@ -212,6 +250,33 @@ class GhUsesTheNewest(Case):
         for name in ("newest", "all"):
             (self.folder / name).unlink()
         self.assertEqual(self.gh("x", GH_TOKEN="first"), "first none x")
+
+
+class StoppingTheLead(Case):
+
+    def lead(self, script):
+        path = self.temp / "claude"
+        path.write_text("#!/bin/sh\n" + script)
+        path.chmod(0o755)
+        lead = subprocess.Popen([str(path), "-p"], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(lead.stdout.close)
+        self.addCleanup(lead.wait)
+        self.addCleanup(lead.kill)
+        return path, lead, int(lead.stdout.readline())
+
+    def test_c8_claude_code_and_what_it_started_are_stopped_and_nothing_else(self):
+        for script in ("sleep 60 & echo $!; wait", "trap '' TERM; sleep 60 & echo $!; wait; sleep 60"):
+            path, lead, child = self.lead(script)
+            other = subprocess.Popen(["sleep", "60"])
+            self.addCleanup(other.wait)
+            self.addCleanup(other.kill)
+            self.assertTrue(K.stop_lead(str(path), sleep=lambda seconds: time.sleep(0.002)))
+            self.assertLess(lead.wait(5), 0)
+            self.assertNotIn(child, K.processes())
+            self.assertIsNone(other.poll())
+
+    def test_c8_it_says_when_there_is_no_lead_to_stop(self):
+        self.assertFalse(K.stop_lead(str(self.temp / "claude")))
 
 
 class Service(http.server.ThreadingHTTPServer):

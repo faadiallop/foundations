@@ -25,6 +25,9 @@ EXCHANGE = "https://api.anthropic.com/api/github/github-app-token-exchange"
 AUDIENCE = "claude-code-github-action"
 MINUTE = 60
 LIFE = 60 * MINUTE
+SPARE = 10 * MINUTE
+RETRY = 5 * MINUTE
+LOOK_AGAIN = 15
 FIRST_WAITS = (5, 15, 30)
 
 GIT = """[url "{server}/"]
@@ -162,12 +165,31 @@ def renewed(service, store, current):
     return token
 
 
+def why(error):
+    return str(error) if isinstance(error, Refused) else type(error).__name__
+
+
 def keep(service, store, current, got, every, cancel_after, stop_lead, clock, sleep, say):
-    """Renew the sign-in `current`, got at `got`, every `every` minutes, until something ends this program."""
+    """Renew the sign-in `current`, asked for at `got`, every `every` minutes, until something ends this program. When no
+    renewal has worked SPARE before it runs out, stop the lead."""
     while True:
         sleep(max(0, got + every * MINUTE - clock()))
-        asked = clock()
-        old, current, got = current, renewed(service, store, current), asked
+        last, fresh = got + LIFE - SPARE, None
+        while fresh is None:
+            asked = clock()
+            if asked >= last:
+                say("no renewal worked, and the sign-in in use runs out within %d minutes: stopping the lead" % (
+                    SPARE / MINUTE))
+                while not stop_lead():
+                    sleep(LOOK_AGAIN)
+                say("the lead was stopped")
+                return
+            try:
+                fresh = renewed(service, store, current)
+            except Exception as e:
+                say("a fresh sign-in was refused: %s" % why(e))
+                sleep(max(0, min(RETRY, last - clock())))
+        old, current, got = current, fresh, asked
         say("a fresh sign-in is in use")
         if cancel_after is not None:
             sleep(cancel_after * MINUTE)
@@ -187,6 +209,37 @@ def processes():
         if words:
             found[int(pid)] = (parent, words)
     return found
+
+
+def under(pids, running):
+    found = {pid for pid in pids if pid in running}
+    while more := {pid for pid, (parent, _) in running.items() if parent in found} - found:
+        found |= more
+    return found
+
+
+def signal_all(pids, name):
+    for pid in pids:
+        try:
+            os.kill(pid, name)
+        except ProcessLookupError:
+            pass
+
+
+def stop_lead(claude, sleep=time.sleep):
+    """Stop Claude Code and all it started, with ten seconds to end by itself. False when it is not running."""
+    running = processes()
+    lead = {pid for pid, (_, words) in running.items() if claude in words[:2]}
+    started = under(lead, running)
+    signal_all(lead, signal.SIGTERM)
+    for _ in range(20):
+        running = processes()
+        started |= under(started, running)
+        if not lead & running.keys():
+            break
+        sleep(0.5)
+    signal_all(started & processes().keys(), signal.SIGKILL)
+    return bool(lead)
 
 
 def renewing(folder):
@@ -242,7 +295,7 @@ def renew(folder):
     signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
     given = json.load(sys.stdin)
     keep(Service(**given["service"]), Store(folder), given["current"], given["got"], given["every"],
-         given["cancel_after"], None, time.monotonic, sleep_until_closed,
+         given["cancel_after"], lambda: stop_lead(given["claude"]), time.monotonic, sleep_until_closed,
          lambda line: print(time.strftime("%H:%M:%S"), line, flush=True))
     return 0
 
