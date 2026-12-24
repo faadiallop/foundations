@@ -474,5 +474,38 @@ class T228C14NothingNew(Run):
         self.assertEqual([(r["run"], r["how"]) for r in self.records()], [("501", "error"), ("502", "error")])
 
 
+class T228C15WaitsOnHim(Run):
+
+    def ended(self, setup):
+        self.lead(lambda at: setup())
+        return self.starts()
+
+    def test_c15_a_ticket_put_on_the_bench_causes_no_restart(self):
+        self.assertEqual(self.ended(lambda: self.github.ticket(11, labels=["mason-bench"])), 0)
+
+    def test_c15_a_blueprint_put_on_the_bench_causes_no_restart(self):
+        self.assertEqual(self.ended(lambda: self.github.blueprint(10, ["mason-bench"])), 0)
+
+    def test_c15_a_ticket_whose_blocker_is_open_causes_no_restart(self):
+        def setup():
+            self.github.ticket(11, labels=["mason-bench"])
+            self.github.ticket(12, blockers="- #11")
+            self.github.ticket(13, blockers="- faadiallop/other#7")
+            self.github.elsewhere["faadiallop/other#7"] = {"state": "open"}
+        self.assertEqual(self.ended(setup), 0)
+
+    def test_c15_a_pull_request_marked_ready_causes_no_restart(self):
+        def setup():
+            self.close(11)(self.stamp(5))
+            self.github.pull("mason/b10")
+        self.assertEqual(self.ended(setup), 0)
+
+    def test_c15_a_ready_ticket_beside_one_that_waits_on_him_still_does(self):
+        def setup():
+            self.github.ticket(11, labels=["mason-bench"])
+            self.github.ticket(12)
+        self.assertEqual(self.ended(setup), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

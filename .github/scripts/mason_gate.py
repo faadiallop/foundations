@@ -90,7 +90,14 @@ def tickets_of(blueprint, issues):
     return out
 
 
+def waiting_blueprints(issues):
+    return sorted(i["number"] for i in issues if "pull_request" not in i
+                  and "mason-blueprint" in names(i) and i["state"] == "open" and BENCH not in names(i))
+
+
 def has_work(blueprint, issues, pulls, elsewhere_closed=lambda ref: False):
+    if blueprint not in waiting_blueprints(issues):
+        return False
     state = {i["number"]: i["state"] for i in issues if "pull_request" not in i}
     mine = tickets_of(blueprint, issues)
     if any(ticket_is_ready(t, state, elsewhere_closed) for t in mine):
@@ -100,9 +107,7 @@ def has_work(blueprint, issues, pulls, elsewhere_closed=lambda ref: False):
 
 
 def lowest_blueprint_with_work(issues, pulls, elsewhere_closed=lambda ref: False):
-    waiting = sorted(i["number"] for i in issues if "pull_request" not in i
-                     and "mason-blueprint" in names(i) and i["state"] == "open" and BENCH not in names(i))
-    return next((bp for bp in waiting if has_work(bp, issues, pulls, elsewhere_closed)), None)
+    return next((bp for bp in waiting_blueprints(issues) if has_work(bp, issues, pulls, elsewhere_closed)), None)
 
 
 def decide(event_name, event, owner, issues, pulls, has_token, remote=None, blueprints=None):
