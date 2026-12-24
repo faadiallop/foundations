@@ -36,6 +36,10 @@ class FilingStep(unittest.TestCase):
         blueprint, ticket = F.draft(FIELD, SEATS)
         self.assertEqual([], check_tickets.check(blueprint, {"T1": ticket}))
 
+    def test_t229_c22_the_blueprint_it_files_carries_a_building_cap_by_the_rule_for_one_ticket_of_an_hour(self):
+        blueprint, _ = F.draft(FIELD, SEATS)
+        self.assertIn("Building cap: $14", blueprint.splitlines())
+
     def test_c7_dry_run_prints_the_calls_with_the_ready_label(self):
         status, out, _ = run(args(), issues=[])
         self.assertEqual(0, status)
