@@ -71,5 +71,5 @@ After his yes, ask nothing more:
    - Add the label `mason-ready` to the blueprint's issue. That starts the build workflow, `.github/workflows/mason.yml`, in the repo.
    - Check that a run has begun, or is waiting its turn behind another build: `gh api "repos/OWNER/REPO/actions/runs?event=issues&per_page=5"`.
    - If none began, try one start by hand: `gh api -X POST repos/OWNER/REPO/actions/workflows/mason.yml/dispatches -f ref=BRANCH`, with the repo's default branch. If that fails too, tell him no run started and why.
-   - Otherwise tell him the workflow has the build, and stop.
+   - Otherwise tell him that the workflow has the build and will name him in one message on GitHub when it is over, and stop.
    - **A repo without the caller file** (`.github/workflows/mason.yml`): say so, then read `references/build.md` and lead the build in the session. The pull request adds the caller file (the short file in the README of `foundations`, which calls `faadiallop/foundations/.github/workflows/mason-build.yml@main`) and names the secret he must save in the repo: `CLAUDE_CODE_OAUTH_TOKEN`.
