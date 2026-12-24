@@ -1,0 +1,61 @@
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "plugins", "mason", "skills", "mason", "scripts"))
+from check_tickets import building_cap  # noqa: E402
+
+A_BUILD, A_TICKET, AN_HOUR = 4, 2, 10
+RULE = "$%d a build plus $%d for each ticket still open" % (A_BUILD, A_TICKET)
+LONG = "Count a ticket you expect to take over 15 minutes at $%d an hour instead" % AN_HOUR
+QUERY = ("query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { "
+         "issue(number: $number) { body author { login } lastEditedAt editor { login } } } }")
+
+
+def source(gh, repo, number):
+    """The blueprint's text with who wrote it and who edited it last, in one answer, or None where GitHub gives none."""
+    owner, name = repo.split("/")
+    try:
+        answer = gh("graphql", "-f", "query=" + QUERY, "-f", "owner=" + owner, "-f", "name=" + name,
+                    "-F", "number=%d" % number)
+        return json.loads(answer)["data"]["repository"]["issue"]
+    except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+        return None
+
+
+def number(found):
+    cap = building_cap(found["body"] or "")
+    return cap if isinstance(cap, float) else None
+
+
+def refusal(found, owner):
+    """Why no lead may start on this blueprint and what he can do about it, or None where one may."""
+    writer = found and (found["author"] or {}).get("login")
+    editor = found and (found["editor"] or {}).get("login")
+    if not writer or found["lastEditedAt"] and not editor:
+        return ("GitHub could not say who wrote it and who edited it last",
+                "Where its text and its number are as you want them, leave them.")
+    if writer != owner:
+        return ("it was written from the account `%s`, not from yours" % writer,
+                "File it again from your own account, with that line, or your own number, in it.")
+    if editor and editor != owner:
+        return ("it was last edited from the account `%s`, not from yours" % editor,
+                "Read it through, then save it from your own account with that line, or your own number, in it.")
+    if number(found) is None:
+        said = building_cap(found["body"] or "")
+        return ("it has no building cap that a build here can go by" + (": it says %s" % said if said else ""),
+                "Put that line, or your own number, into its text from your own account.")
+    return None
+
+
+def recommended(still_open, used=0):
+    return round(used + A_BUILD + A_TICKET * still_open, 2)
+
+
+def refused(owner, what, why, remedy, still_open, used, bench):
+    return ("@%s: no build started on %s, since %s. I recommend the line `Building cap: $%.2f`: %s, with %d ticket%s "
+            "open%s. %s. %s Then take `%s` off this issue to start the build." % (
+                owner, what, why, recommended(still_open, used), RULE, still_open, "" if still_open == 1 else "s",
+                ", added to the $%.2f already used" % used if used else "", LONG, remedy, bench))
