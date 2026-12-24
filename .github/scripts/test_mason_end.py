@@ -9,6 +9,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_begin as B  # noqa: E402
 import mason_end as E  # noqa: E402
+import mason_gate as G  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
 from fake_github import Build, LEAD, OWNER as PERSON  # noqa: E402
@@ -405,6 +406,7 @@ class T228C13StartedAnew(Run):
         for number in range(11, 15):
             self.lead(self.close(number))
         self.assertEqual(self.starts(), 3)
+        self.github.blueprint(10)
         for number in range(15, 19):
             self.lead(self.close(number))
         self.assertEqual([r["restart"] for r in self.records()], [0, 1, 2, 3] * 2)
@@ -548,6 +550,121 @@ class T228C16Cancelled(Run):
         self.lead(outcome="skipped", status="cancelled")
         self.lead()
         self.assertEqual([r["restart"] for r in self.records()], [0, 1])
+
+
+class T228C18BenchOrLeave(Run):
+
+    def assert_benched_saying(self, *words):
+        self.assertTrue(self.benched())
+        said = [b for b in self.github.bodies(10) if "mason-lead:" not in b]
+        self.assertEqual(len(said), 1)
+        for word in ("@" + OWNER, *words):
+            self.assertIn(word, said[0])
+        self.assertEqual(self.records()[-1]["next"], 0)
+
+    def test_c18_after_the_third_restart_ends_with_work_left_the_blueprint_goes_on_the_bench(self):
+        for number in range(12, 20):
+            self.github.ticket(number)
+        for number in range(11, 15):
+            self.assertFalse(self.benched())
+            self.lead(self.close(number))
+        self.assert_benched_saying("third restart")
+
+    def test_c18_a_lead_that_ends_at_once_with_nothing_done_is_started_again_once_and_then_benched(self):
+        waiting = 1
+        while waiting and self.runs < 9:
+            before = self.starts()
+            if G.has_work(10, list(self.github.issues.values()), self.github.pulls):
+                self.lead()
+            waiting += self.starts() - before - 1
+        self.assertEqual(self.runs, 2)
+        self.assert_benched_saying("finished nothing new")
+
+    def test_c18_so_is_one_that_dies_each_time_before_its_record_is_begun(self):
+        for run in ("501", "502", "503"):
+            self.end(GITHUB_RUN_ID=run, LEAD="skipped", STATUS="failure")
+        self.assertEqual(self.starts(), 1)
+        self.assert_benched_saying("finished nothing new")
+
+    def test_c18_a_restart_that_cannot_be_sent_for_want_of_the_token_benches_the_blueprint(self):
+        self.lead(MASON_START_TOKEN="")
+        self.assertEqual(self.starts(), 0)
+        self.assert_benched_saying("MASON_START_TOKEN")
+
+    def test_c18_a_restart_that_github_refuses_benches_the_blueprint(self):
+        self.github.refuse_starts = True
+        self.lead()
+        self.assert_benched_saying("refused")
+
+    def test_c18_when_all_that_is_left_waits_the_blueprint_is_not_benched(self):
+        def work(at):
+            self.github.ticket(11, labels=["mason-bench"])
+            self.github.ticket(12, blockers="- #11")
+        for _ in range(2):
+            self.lead(work)
+        self.assertFalse(self.benched())
+        self.assertEqual(len(self.github.bodies(10)), len(self.records()))
+        self.assertEqual(self.starts(), 0)
+
+    def test_c18_a_blueprint_that_another_run_has_taken_up_gets_no_start_and_no_bench(self):
+        self.run_script(B)
+        self.run_script(S, minutes=20, LEAD="success", STATUS="success")
+        self.run_script(B, minutes=21, GITHUB_RUN_ID="502")
+        self.end(minutes=22)
+        self.assertEqual(self.starts(), 0)
+        self.assertFalse(self.benched())
+        self.assertEqual([r["next"] for r in self.records()], [0, None])
+
+    def test_c18_the_next_blueprint_is_started_when_this_one_goes_on_the_bench_or_waits(self):
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+        self.lead(outcome="cancelled", status="cancelled")
+        self.assertEqual(self.starts(), 1)
+        self.github.blueprint(10)
+        self.lead(lambda at: self.github.ticket(11, labels=["mason-bench"]))
+        self.assertEqual(self.starts(), 2)
+
+    def test_c18_a_restart_is_the_one_start_sent_here(self):
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+        self.lead()
+        self.assertEqual(self.starts(), 1)
+
+
+class T228AnotherReposBlueprint(Run):
+
+    def setUp(self):
+        super().setUp()
+        self.github.issues = {}
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": []}
+        for number in (11, 12):
+            self.github.ticket(number, "faadiallop/bootcamp#5")
+
+    def run_abroad(self, work=lambda at: None, **more):
+        self.lead(work, blueprint="faadiallop/bootcamp#5", **more)
+
+    def test_c12_a_lead_that_closed_a_ticket_of_it_is_followed_by_another(self):
+        self.run_abroad(self.close(11))
+        self.assertEqual(self.starts(), 1)
+        self.assertEqual(self.github.comments.get(12, []), [])
+
+    def test_c18_a_lead_that_closed_none_is_not_and_its_ticket_here_goes_on_the_bench(self):
+        self.run_abroad()
+        self.assertEqual(self.starts(), 0)
+        self.assertIn("mason-bench", self.github.labels(11))
+        self.assertIn("@" + OWNER, self.github.bodies(11)[0])
+
+    def test_c18_another_blueprint_is_still_started_then(self):
+        self.github.elsewhere["faadiallop/other#3"] = {"state": "open", "labels": []}
+        self.github.ticket(13, "faadiallop/other#3")
+        self.run_abroad()
+        self.assertEqual(self.starts(), 1)
+        self.assertNotIn("mason-bench", self.github.labels(12))
+
+    def test_c16_nor_is_one_that_was_cancelled(self):
+        self.run_abroad(self.close(11), outcome="cancelled", status="cancelled")
+        self.assertEqual(self.starts(), 0)
+        self.assertIn("mason-bench", self.github.labels(12))
 
 
 if __name__ == "__main__":
