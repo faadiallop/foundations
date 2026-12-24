@@ -27,7 +27,8 @@ def ticket(number, bp, blockers=(), labels=(), state="open"):
 
 def his_number(*args):
     source = {"body": "Building cap: $22", "author": {"login": OWNER}, "lastEditedAt": None, "editor": None}
-    return json.dumps({"data": {"repository": {"issue": source}}}) if args[0] == "graphql" else ""
+    return json.dumps({"data": {"repository": {"issue": source}}}) if args[0] == "graphql" else (
+        json.dumps({"html_url": ""}))
 
 
 READY = [blueprint(10), ticket(11, 10)]
@@ -160,8 +161,8 @@ class C4Token(unittest.TestCase):
         decision = run("workflow_dispatch", self.HAND, READY, token=False)
         self.assertFalse(decision["start"])
         self.assertEqual(decision["bench"], 10)
-        self.assertIn("@" + OWNER, decision["comment"])
-        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["comment"])
+        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["why"])
+        self.assertIn("off #10", decision["can"])
 
     def test_c4_token_missing_benches_the_lowest_numbered_blueprint_with_work(self):
         issues = [blueprint(10), ticket(11, 10, state="closed"), blueprint(30), ticket(31, 30)]
@@ -172,7 +173,7 @@ class C4Token(unittest.TestCase):
         decision = run("workflow_dispatch", self.HAND, IDLE, IDLE_PRS, token=False)
         self.assertFalse(decision["start"])
         self.assertIsNone(decision["bench"])
-        self.assertIsNone(decision["comment"])
+        self.assertIsNone(decision["why"])
 
     def test_c4_token_present_benches_nothing(self):
         decision = run("workflow_dispatch", self.HAND, READY, token=True)
@@ -299,8 +300,8 @@ class C3BlueprintInAnotherRepo(unittest.TestCase):
         decision = self.go([abroad_ticket(116)], token=False)
         self.assertFalse(decision["start"])
         self.assertEqual(decision["bench"], 116)
-        self.assertIn("@" + OWNER, decision["comment"])
-        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["comment"])
+        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["why"])
+        self.assertIn("off #116", decision["can"])
 
     def test_c3_the_output_names_the_blueprint_as_a_reference(self):
         self.assertEqual(G.outputs(self.go([abroad_ticket(116)])), "start=true\nblueprint=%s\n" % BP_REF)

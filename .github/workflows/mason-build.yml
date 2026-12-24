@@ -36,7 +36,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-      pull-requests: read
+      pull-requests: write
     outputs:
       start: ${{ steps.gate.outputs.start }}
       blueprint: ${{ steps.gate.outputs.blueprint }}

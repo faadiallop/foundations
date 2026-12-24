@@ -552,7 +552,7 @@ class T228C16Cancelled(Run):
         self.assertFalse(self.benched())
         self.github.blueprint(10)
         self.lead(lambda at: self.github.blueprint(10, ["mason-bench"]), outcome="cancelled", status="cancelled")
-        self.assertEqual(len(self.github.bodies(10)), 2)
+        self.assertNotIn(("POST", "repos/%s/issues/10/labels" % REPO), self.github.writes)
 
     def test_c16_a_run_cancelled_before_its_lead_began_benches_nothing_posts_nothing_and_starts_nothing(self):
         self.github.blueprint(20)
@@ -626,7 +626,8 @@ class T228C18BenchOrLeave(Run):
         for _ in range(2):
             self.lead(work)
         self.assertFalse(self.benched())
-        self.assertEqual(len(self.github.bodies(10)), len(self.records()))
+        self.assertEqual(len(self.github.bodies(10)), 2 * len(self.records()))
+        self.assertIn("waits for your answer on #11", self.github.bodies(10)[-1])
         self.assertEqual(self.starts(), 0)
 
     def test_c18_a_blueprint_that_another_run_has_taken_up_gets_no_start_and_no_bench(self):
@@ -899,7 +900,7 @@ class T229C27ReachesTheCap(Run):
         self.assertTrue(self.benched())
         said = [b for b in self.github.bodies(10) if "mason-lead:" not in b]
         self.assertEqual(len(said), 1)
-        for word in ("@" + OWNER, "building cap of $22.00", *words):
+        for word in ("@" + OWNER, "building cap of $22 ", *words):
             self.assertIn(word, said[0])
         return said[0]
 
@@ -911,9 +912,10 @@ class T229C27ReachesTheCap(Run):
         self.github.refs = {"mason/b10": "base"}
         self.stopped(work)
         said = self.told("$21.04", "Building cap: $29.04", "$10 an hour")
-        done, left = said.split("Left:")
+        left, done = said.split("- Unfinished:")[1].split("- Done:")
         self.assertIn("#11", done)
         self.assertNotIn("#12", done)
+        self.assertNotIn("#11", left)
         self.assertIn("#12 (its saved work is kept)", left)
         self.assertIn("#13", left)
         self.assertNotIn("estimate", said)
@@ -950,7 +952,7 @@ class T229C27ReachesTheCap(Run):
                 self.close(number)(at)
         self.stopped(work)
         said = self.told("Building cap: $25.04")
-        self.assertIn("the review and the pull request", said.split("Left:")[1])
+        self.assertIn("- Unfinished: the last review and the merge\n", said)
 
     def test_c27_a_ticket_he_dropped_is_neither_done_nor_left(self):
         self.github.ticket(12, state="closed", reason="not_planned")
@@ -985,6 +987,212 @@ class T229C27ReachesTheCap(Run):
         self.github.edited(10, OWNER)
         self.lead(self.close(12))
         self.assertEqual(self.given, "7.00")
+
+
+class T230C29OneMessage(Run):
+
+    def setUp(self):
+        super().setUp()
+        self.github.blueprint(10, cap="$22")
+        self.github.ticket(12)
+
+    def messages(self, number):
+        return [b for b in self.github.bodies(number) if b.startswith("@" + OWNER)]
+
+    def told(self, first, *words, on=90, benched=False):
+        """The one message of the build: its first sentence, then what else it says."""
+        self.assertEqual({n: len(self.messages(n)) for n in (10, 90) if self.messages(n)}, {on: 1})
+        said = self.messages(on)[0]
+        self.assertEqual(said.split("\n")[0].split(". ")[0].rstrip("."),
+                         "@%s: the build of blueprint #10 %s" % (OWNER, first))
+        for word in words:
+            self.assertIn(word, said)
+        self.assertEqual(self.benched(), benched)
+        return said
+
+    def costs(self, dollars, subtype="success"):
+        self.keep([{"type": "result", "subtype": subtype, "is_error": subtype != "success", "num_turns": 9,
+                    "total_cost_usd": dollars, "modelUsage": {}, "permission_denials": []}])
+
+    def merges(self, at):
+        for number in (11, 12):
+            self.close(number)(at)
+        self.github.issues[10].update(state="closed")
+        self.github.pulls[0].update(state="closed", draft=False, merged_at=at)
+
+    def test_c29_a_build_that_merged_says_so_on_the_pull_request_it_merged(self):
+        def work(at):
+            self.costs(3.37)
+            self.merges(at)
+        self.github.pull("mason/b10", draft=True)
+        self.lead(work)
+        self.told("is merged, in pull request #90", "- Unfinished: nothing", "- Restarts: 0 of 3 used",
+                  "$3.37 of its $22 building cap", "- What you can do: nothing is needed")
+
+    def test_c29_a_pull_request_merged_in_an_earlier_build_is_not_this_ones(self):
+        self.github.pull("mason/b10", state="closed", merged_at="2026-12-23T10:00:00Z")
+        self.lead(lambda at: self.github.ticket(11, labels=["mason-bench"]) or self.close(12)(at))
+        self.told("waits for your answer on #11", on=10)
+
+    def test_c29_a_build_that_is_ready_waits_for_his_yes(self):
+        def work(at):
+            for number in (11, 12):
+                self.close(number)(at)
+            self.github.pulls[0].update(draft=False)
+        self.github.pull("mason/b10", draft=True)
+        self.lead(work)
+        self.told("is ready and waits for your yes: pull request #90 is marked ready", "- Unfinished: the merge",
+                  "merge pull request #90")
+
+    def test_c29_a_build_whose_ticket_is_on_the_bench_waits_for_his_answer(self):
+        def work(at):
+            self.github.ticket(11, labels=["mason-bench"])
+            self.github.ticket(12, blockers="- #11")
+        self.github.pull("mason/b10", draft=True)
+        self.lead(work)
+        self.told("waits for your answer on #11", "#11 (on the bench)", "#12 (waits on #11)", "the last review and the merge",
+                  "take `mason-bench` off #11, last")
+
+    def test_c29_so_does_one_whose_lead_put_the_blueprint_itself_there(self):
+        self.github.pull("mason/b10", draft=True)
+        self.lead(lambda at: self.github.issues[10]["labels"].append({"name": "mason-bench"}))
+        self.told("waits for your answer on #10", "take `mason-bench` off #10, last", benched=True)
+
+    def test_c29_a_build_that_waits_on_an_issue_elsewhere_names_it(self):
+        self.github.elsewhere["faadiallop/other#7"] = {"state": "open"}
+
+        def work(at):
+            self.close(11)(at)
+            self.github.ticket(12, blockers="- faadiallop/other#7")
+        self.github.pull("mason/b10", draft=True)
+        self.lead(work)
+        self.told("waits on another issue: faadiallop/other#7", "#12 (waits on faadiallop/other#7)", "- Done: #11")
+
+    def test_c29_a_build_that_reached_its_cap_says_what_was_used_and_what_would_finish_it(self):
+        def work(at):
+            self.costs(21.04, "error_max_budget_usd")
+            self.close(11)(at)
+        self.github.pull("mason/b10", draft=True)
+        self.lead(work, outcome="failure", status="failure")
+        self.told("reached its building cap of $22 and stopped with work left", "$21.04 of its $22 building cap",
+                  "Building cap: $27.04", benched=True)
+
+    def test_c29_a_build_that_was_cancelled_says_so(self):
+        self.github.pull("mason/b10", draft=True)
+        self.lead(self.close(11), outcome="cancelled", status="cancelled")
+        self.told("was cancelled while its lead was at work", "- Unfinished: #12", "take `mason-bench` off #10", benched=True)
+
+    def test_c29_one_that_was_cancelled_with_only_his_answer_left_says_both(self):
+        self.github.pull("mason/b10", draft=True)
+        self.lead(lambda at: [self.github.ticket(n, labels=["mason-bench"]) for n in (11, 12)], outcome="cancelled",
+                  status="cancelled")
+        self.told("waits for your answer on #11 and #12", "It was cancelled while its lead was at work", "off #10",
+                  benched=True)
+
+    def test_c29_a_cancelled_build_that_had_merged_ends_as_merged(self):
+        self.github.pull("mason/b10", draft=True)
+        self.lead(self.merges, outcome="cancelled", status="cancelled")
+        self.assertNotIn("cancelled", self.told("is merged, in pull request #90"))
+
+    def test_c29_a_build_that_stopped_with_work_left_says_why_and_what_every_lead_used(self):
+        self.github.pull("mason/b10", draft=True)
+        self.lead(lambda at: self.costs(3.0))
+        self.assertEqual((self.messages(10), self.messages(90)), ([], []))
+        self.lead(outcome="failure", status="failure")
+        self.told("stopped with work left: the last restart finished nothing new", "it met an error", "- Restarts: 1 of 3 used",
+                  "$6.20 of its $22 building cap", "$3.20 of it is an estimate", "take `mason-bench` off #10", benched=True)
+
+    def test_c29_nothing_is_said_while_a_restart_follows(self):
+        for number in range(13, 20):
+            self.github.ticket(number)
+        self.github.pull("mason/b10", draft=True)
+        for number in range(11, 14):
+            self.lead(self.close(number))
+            self.assertEqual((self.messages(10), self.messages(90)), ([], []))
+        self.lead(self.close(14))
+        self.told("stopped with work left: the third restart ended before the work was done", "- Restarts: 3 of 3 used",
+                  benched=True)
+
+    def test_c29_with_no_pull_request_the_message_goes_on_the_blueprints_issue(self):
+        self.lead(lambda at: self.github.ticket(11, labels=["mason-bench"]) or self.close(12)(at))
+        self.told("waits for your answer on #11", on=10)
+
+    def test_c29_nor_does_it_go_on_a_pull_request_that_was_closed(self):
+        self.github.pull("mason/b10", state="closed")
+        self.lead(lambda at: [self.close(n)(at) for n in (11, 12)])
+        self.told("stopped with work left: pull request #90 was closed without a merge", on=10)
+
+    def test_c29_a_blueprint_that_was_closed_without_a_merge_says_so(self):
+        self.github.pull("mason/b10", draft=True)
+        self.lead(lambda at: self.github.issues[10].update(state="closed"))
+        self.told("stopped with work left: its blueprint's issue was closed")
+
+    def test_c29_a_pull_request_that_takes_no_comment_sends_the_message_to_the_blueprints_issue(self):
+        self.github.pull("mason/b10", draft=True)
+        self.github.refuse = lambda method, path: path.endswith("/issues/90/comments")
+        self.lead(outcome="cancelled", status="cancelled")
+        self.told("was cancelled while its lead was at work", on=10, benched=True)
+
+    def test_c29_an_issue_on_the_bench_names_him_and_says_why_in_the_leads_record_and_calls_him_only_once(self):
+        self.github.pull("mason/b10", draft=True)
+        self.lead(outcome="cancelled", status="cancelled")
+        self.assertEqual(len(self.github.bodies(10)), 1)
+        record = self.github.bodies(10)[0].split("<!--")[0]
+        for word in ("`%s`" % OWNER, "was cancelled while its lead was at work", "`mason-bench` off #10",
+                     self.github.comments[90][0]["html_url"]):
+            self.assertIn(word, record)
+        self.assertNotIn("@", self.github.bodies(10)[0])
+
+    def test_c29_the_message_is_sent_once_though_the_job_is_run_again(self):
+        self.github.pull("mason/b10", draft=True)
+        self.lead(outcome="cancelled", status="cancelled")
+        self.end(minutes=30)
+        self.told("was cancelled while its lead was at work", benched=True)
+
+
+class T230C29RefusedBeforeALead(Run):
+
+    def gate(self, **env):
+        self.run_script(G, payload={"sender": {"login": OWNER}}, **{"HAS_TOKEN": "true", **env})
+        self.assertEqual(self.outputs()["start"], "false")
+        self.assertTrue(self.benched())
+
+    def test_c29_a_start_refused_for_its_building_cap_sends_the_same_message_on_the_pull_request(self):
+        self.github.pull("mason/b10", draft=True)
+        self.github.blueprint(10, cap=None)
+        self.gate()
+        said = self.github.bodies(90)
+        self.assertEqual(len(said), 1)
+        self.assertTrue(said[0].startswith(
+            "@faadiallop: the build of blueprint #10 waits for your answer: no lead was started, since it has no building cap"))
+        for word in ("- Unfinished: #11, the last review and the merge", "- Restarts: 0 of 3 used", "$0.00",
+                     "Building cap: $6.00", "take `mason-bench` off #10, last"):
+            self.assertIn(word, said[0])
+
+    def test_c29_so_does_one_refused_for_want_of_the_claude_secret(self):
+        self.github.pull("mason/b10", draft=True)
+        self.past(cost=3.37, next=0)
+        self.gate(HAS_TOKEN="false")
+        said = self.github.bodies(90)
+        self.assertEqual(len(said), 1)
+        for word in ("@faadiallop: the build of blueprint #10 waits for your answer: no lead was started", "CLAUDE_CODE_OAUTH_TOKEN", "$3.37 of its $60 building cap"):
+            self.assertIn(word, said[0])
+
+    def test_c29_the_issue_on_the_bench_then_carries_a_comment_that_names_him_without_calling_him_again(self):
+        self.github.pull("mason/b10", draft=True)
+        self.github.blueprint(10, cap=None)
+        self.gate()
+        said = self.github.bodies(10)
+        self.assertEqual(len(said), 1)
+        for word in ("`%s`" % OWNER, "no building cap", "Building cap: $6.00", self.github.comments[90][0]["html_url"]):
+            self.assertIn(word, said[0])
+        self.assertNotIn("@", said[0])
+
+    def test_c29_with_no_pull_request_the_blueprints_issue_carries_the_message_alone(self):
+        self.github.blueprint(10, cap=None)
+        self.gate()
+        self.assertEqual(len(self.github.bodies(10)), 1)
+        self.assertTrue(self.github.bodies(10)[0].startswith("@faadiallop: the build of blueprint #10 waits for your answer"))
 
 
 if __name__ == "__main__":

@@ -122,27 +122,30 @@ def lowest_blueprint_with_work(issues, pulls, elsewhere_closed=lambda ref: False
     return next((bp for bp in waiting_blueprints(issues) if has_work(bp, issues, pulls, elsewhere_closed)), None)
 
 
+def signal_of(event):
+    return ((event.get("inputs") or {}).get("closed") or "").lower()
+
+
+def closed_elsewhere(signal, remote):
+    """Whether an issue in another repo counts as closed: it was read closed, or the start signal names it."""
+    read = {ref.lower(): state for ref, state in remote.items()}
+    return lambda ref: ref == signal or read.get(ref) == "closed"
+
+
 def decide(event_name, event, owner, issues, pulls, has_token, remote=None, blueprints=None):
-    none = {"start": False, "blueprint": None, "issue": None, "bench": None, "comment": None}
+    none = {"start": False, "blueprint": None, "issue": None, "bench": None, "why": None, "can": None}
     if not owner_started(event_name, event, owner):
         return none
-    signal = ((event.get("inputs") or {}).get("closed") or "").lower()
-    read = {ref.lower(): state for ref, state in (remote or {}).items()}
-    work = ready_work(issues, pulls, lambda ref: ref == signal or read.get(ref) == "closed", blueprints)
+    work = ready_work(issues, pulls, closed_elsewhere(signal_of(event), remote or {}), blueprints)
     if work is None:
         return none
     bp = work["blueprint"]
     if has_token:
         return {**none, "start": True, "blueprint": bp, "issue": work["number"]}
-    what = called(bp)
-    comment = ("@%s: work is ready on %s, but this repository has no Actions secret "
-               "`CLAUDE_CODE_OAUTH_TOKEN`, so no build started. Add the secret (made with "
-               "`claude setup-token`), then take `%s` off this issue to start it." % (owner, what, BENCH))
-    return {**none, "blueprint": bp, "bench": work["number"], "comment": comment}
-
-
-def called(bp):
-    return "this blueprint" if isinstance(bp, int) else "blueprint %s (this issue is its ticket here)" % bp
+    return {**none, "blueprint": bp, "bench": work["number"],
+            "why": "this repository has no Actions secret `CLAUDE_CODE_OAUTH_TOKEN`",
+            "can": "add the secret (made with `claude setup-token`), then take `%s` off #%d, last, to start the build" % (
+                BENCH, work["number"])}
 
 
 def still_open(bp, issues):
@@ -158,10 +161,12 @@ def set_aside(bp, issue, issues, blueprints):
 
 
 def decide_with_caps(event_name, event, owner, issues, pulls, has_token, remote, blueprints, source, used):
-    """The decision, and each blueprint set aside before it, as the issue to bench, why, and the comment that tells him."""
+    """The decision, and each start refused before it, as the issue to bench, its blueprint, why, and what he can do."""
     refused = []
     while True:
         decision = decide(event_name, event, owner, issues, pulls, has_token, remote, blueprints)
+        if decision["bench"]:
+            refused.append((decision["bench"], decision["blueprint"], decision["why"], decision["can"]))
         if not decision["start"]:
             return decision, refused
         bp, issue = decision["blueprint"], decision["issue"]
@@ -169,7 +174,8 @@ def decide_with_caps(event_name, event, owner, issues, pulls, has_token, remote,
         why = C.refusal(found, owner)
         if why is None:
             return decision, refused
-        refused.append((issue, why[0], C.refused(owner, called(bp), *why, still_open(bp, issues), used(bp), BENCH)))
+        refused.append((issue, bp, why[0], C.asked(why[1], still_open(bp, issues), used(bp), "#%d" % issue, BENCH,
+                                                   "start the build")))
         if found is None:
             return {**decision, "start": False, "blueprint": None}, refused
         issues, blueprints = set_aside(bp, issue, issues, blueprints)
@@ -224,11 +230,31 @@ def home_of(bp, repo):
     return where, int(number)
 
 
+def records_of(bp, repo):
+    import mason_record as R  # mason_record imports this module
+    return [] if isinstance(bp, str) else R.read(pages("repos/%s/issues/%d/comments?per_page=100" % (repo, bp)))
+
+
 def used_already(bp, repo):
-    from mason_record import read, used  # mason_record imports this module
-    if isinstance(bp, str):
-        return 0
-    return used(read(pages("repos/%s/issues/%d/comments?per_page=100" % (repo, bp))))[0]
+    import mason_record as R  # mason_record imports this module
+    return R.used(records_of(bp, repo))[0]
+
+
+def refuse(repo, owner, refused, issues, pulls, elsewhere_closed):
+    """Put each blueprint refused a start on the bench, and tell him so in the message that ends a build."""
+    import mason_message as M  # mason_message imports this module
+    import mason_record as R
+    for issue, bp, why, can in refused:
+        gh("-X", "POST", "repos/%s/issues/%d/labels" % (repo, issue), "-f", "labels[]=" + BENCH)
+        records, abroad = records_of(bp, repo), isinstance(bp, str)
+        pull = None if abroad else M.pull_to_tell(bp, pulls)
+        said = "waits for your answer: no lead was started, since %s" % why
+        restarts = R.restarts_used(records) if records and records[-1]["next"] else 0
+        cap = None if abroad else C.number(next(i for i in issues if i["number"] == bp))
+        where, place = M.tell(repo, issue, pull, M.write(owner, bp, said, can, issues, pull, records, restarts, cap,
+                                                         elsewhere_closed))
+        if place != issue:
+            M.post(repo, [issue], M.on_the_bench(owner, said, can) + " Told in full: %s" % where)
 
 
 def describe(event_name, event, owner, decision, refused=()):
@@ -247,7 +273,8 @@ def describe(event_name, event, owner, decision, refused=()):
         said = "starts nothing (not an event that starts a build)"
     else:
         said = "nothing is ready"
-    said += "".join("; benched #%d, since %s" % (issue, why) for issue, why, _ in refused)
+    said += "".join("; benched #%d, since %s" % (issue, why) for issue, _, why, _ in refused
+                    if issue != decision["bench"])
     return "gate: event=%s owner=%s decided: %s" % (what, sent, said)
 
 
@@ -257,19 +284,14 @@ def main():
         event = json.load(f)
     event_name = os.environ["GITHUB_EVENT_NAME"]
     if not owner_started(event_name, event, owner):
-        decision, refused = {"start": False, "blueprint": None, "bench": None, "comment": None}, []
+        decision, refused = {"start": False, "blueprint": None, "bench": None}, []
     else:
         issues = pages("repos/%s/issues?state=all&per_page=100" % repo)
+        pulls, remote = pages("repos/%s/pulls?state=all&per_page=100" % repo), read_other_repos(issues)
         decision, refused = decide_with_caps(
-            event_name, event, owner, issues, pages("repos/%s/pulls?state=all&per_page=100" % repo),
-            os.environ.get("HAS_TOKEN") == "true", read_other_repos(issues), read_blueprints(issues),
+            event_name, event, owner, issues, pulls, os.environ.get("HAS_TOKEN") == "true", remote, read_blueprints(issues),
             lambda bp: C.source(gh, *home_of(bp, repo)), lambda bp: used_already(bp, repo))
-    to_bench = [(issue, comment) for issue, _, comment in refused]
-    if decision["bench"]:
-        to_bench.append((decision["bench"], decision["comment"]))
-    for n, comment in to_bench:
-        gh("-X", "POST", "repos/%s/issues/%d/labels" % (repo, n), "-f", "labels[]=" + BENCH)
-        gh("-X", "POST", "repos/%s/issues/%d/comments" % (repo, n), "-f", "body=" + comment)
+        refuse(repo, owner, refused, issues, pulls, closed_elsewhere(signal_of(event), remote))
     lines = outputs(decision)
     with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as out:
         out.write(lines)

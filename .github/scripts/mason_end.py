@@ -9,6 +9,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mason_cap as C  # noqa: E402
 import mason_gate as G  # noqa: E402
+import mason_message as M  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
 
@@ -88,44 +89,8 @@ def dispatch(target, closed, call):
     call(*args)
 
 
-WHY = {
-    "cancelled": "the build was cancelled while its lead was at work",
-    "restarts": "the third restart ended with work left",
-    "nothing": "the last restart finished nothing new, and work is left",
-    "token": "work is left, and the next lead could not be started, since this repository has no Actions secret "
-             "`MASON_START_TOKEN`; add it first",
-    "refused": "work is left, and GitHub refused the start of the next lead three times",
-}
-
-
-def on_the_bench(owner, why):
-    return ("@%s: %s. The last lead's record on this issue says how it ended and what it finished. Take `%s` off this "
-            "issue to start the build again, with three restarts anew." % (owner, WHY[why], G.BENCH))
-
-
 def cap_is_reached(record, records):
     return record["how"] == "building cap" or bool(record["cap"]) and C.reached(record["cap"], R.used(records)[0])
-
-
-def at_the_cap(owner, blueprint, records, issues):
-    """The comment that asks him for a new number: what was used, what is done, what is left and what would finish it."""
-    tickets = G.tickets_of(blueprint, issues)
-    still_open = sorted(t["number"] for t in tickets if t["state"] == "open")
-    done = sorted(t["number"] for t in tickets if t["state"] == "closed" and t.get("state_reason") != "not_planned")
-    saved = {n for r in records for n in (r["finished"] or {}).get("saved", [])}
-    left = ["#%d%s" % (n, " (its saved work is kept)" if n in saved else "") for n in still_open]
-    used, estimate = R.used(records)
-    guessed = ("; $%.2f of it is an estimate, at %d cents a minute, for a lead that left no cost" % (
-        estimate, R.DEAREST_CENTS_A_MINUTE) if estimate else "")
-    return "\n".join([
-        "@%s: this build reached its building cap of $%.2f and stopped with work left. No lead starts with less than $%d "
-        "of it left." % (owner, records[-1]["cap"], C.LEAST), "",
-        "- Used: $%.2f%s" % (used, guessed),
-        "- Done: %s" % (R.listed(done) or "no ticket yet"),
-        "- Left: %s" % ", ".join([*left, "the review and the pull request"]), "",
-        "To finish it I recommend the line `Building cap: $%.2f`: what was used, plus %s. %s. Change the line in this issue's "
-        "text to that, or to your own number, from your own account. Then take `%s` off this issue, last, to go on from "
-        "what is done." % (C.recommended(len(still_open), used), C.RULE, C.LONG, G.BENCH)])
 
 
 def decide(blueprint, run, records, issues, pulls, elsewhere_closed, has_token):
@@ -136,7 +101,9 @@ def decide(blueprint, run, records, issues, pulls, elsewhere_closed, has_token):
     if records[-1]["run"] != run:
         return {**none, "taken": True}
     if record["how"] == "cancelled":
-        return {**none, "bench": "cancelled" if blueprint in G.waiting_blueprints(issues) else None}
+        pull = M.pull_to_tell(blueprint, pulls, records)
+        waits = blueprint in G.waiting_blueprints(issues) and not (pull and pull["state"] != "open")
+        return {**none, "bench": "cancelled" if waits else None}
     if not G.has_work(blueprint, issues, pulls, elsewhere_closed):
         return none
     if cap_is_reached(record, records):
@@ -166,22 +133,33 @@ def judged(repo, blueprint, run, seen):
 def follow(repo, owner, blueprint, run, seen, elsewhere_closed, has_token, send_start, bench):
     """Carry the build of one blueprint on, or end it. True when this repository needs no other start from this run."""
     records = judged(repo, blueprint, run, seen)
+    issues, pulls = seen["issues"], seen["pulls"]
     if records[-1]["run"] == run:
-        left = S.building(G.tickets_of(blueprint, seen["issues"]))
+        left = S.building(G.tickets_of(blueprint, issues))
         S.put_back(repo, left)
-        for t in seen["issues"]:
+        for t in issues:
             if t["number"] in left:
                 t["labels"] = [l for l in t["labels"] if l["name"] != S.BUILDING]
-    decision = decide(blueprint, run, records, seen["issues"], seen["pulls"], elsewhere_closed, has_token)
+    decision = decide(blueprint, run, records, issues, pulls, elsewhere_closed, has_token)
     record = {**R.of_run(records, run), "next": decision["restart"]}
     R.rewrite(repo, record)
     if decision["restart"] and not send_start():
-        R.rewrite(repo, {**record, "next": 0})
+        record["next"] = 0
         decision = {**decision, "restart": 0, "bench": "refused"}
-    if decision["bench"]:
-        why = decision["bench"]
-        bench(blueprint, at_the_cap(owner, blueprint, records, seen["issues"]) if why == "cap" else on_the_bench(owner, why))
-    return bool(decision["restart"]) or decision["taken"]
+    if decision["restart"] or decision["taken"]:
+        return True
+    if not record["told"]:
+        said, can = M.ending(blueprint, decision["bench"], records, issues, pulls, elsewhere_closed)
+        pull = M.pull_to_tell(blueprint, pulls, records)
+        cap = record["cap"] or C.number(next(i for i in issues if i["number"] == blueprint))
+        text = M.write(owner, blueprint, said, can, issues, pull, records, R.restarts_used(records), cap, elsewhere_closed)
+        if decision["bench"]:
+            bench(blueprint)
+        record["told"], place = M.tell(repo, blueprint, pull, text)
+        if decision["bench"] and place != blueprint:
+            record["bench"] = M.on_the_bench(owner, said, can)
+        R.rewrite(repo, record)
+    return False
 
 
 def ticket_that_stalled(ref, closed, work, cancelled):
@@ -210,10 +188,7 @@ def main():
         match = G.OF_BLUEPRINT.search(i.get("body") or "")
         closed.append({"number": i["number"], "blueprint": int(match.group(1)) if match else i["number"],
                        "waiters": found})
-    remote = {k.lower(): v for k, v in G.read_other_repos(issues).items()}
-
-    def elsewhere_closed(ref):
-        return ref == signal or remote.get(ref) == "closed"
+    elsewhere_closed = G.closed_elsewhere(signal, G.read_other_repos(issues))
 
     def send(target, closed):
         dispatch(target, closed, lambda *args: gh(*args, token=token))
@@ -221,9 +196,8 @@ def main():
     def comment(number, body):
         gh("-X", "POST", "repos/%s/issues/%d/comments" % (repo, number), "-f", "body=" + body)
 
-    def bench(number, body):
+    def bench(number):
         gh("-X", "POST", "repos/%s/issues/%d/labels" % (repo, number), "-f", "labels[]=" + G.BENCH)
-        comment(number, body)
         next(i for i in issues if i["number"] == number)["labels"].append({"name": G.BENCH})
 
     def say(line):
@@ -243,8 +217,9 @@ def main():
     elif "/" in ref:
         stalled = ticket_that_stalled(ref, shut, next_work(), os.environ.get("LEAD") == "cancelled")
         if stalled:
-            bench(stalled, "@%s: the last lead of blueprint %s was cancelled or closed no ticket here, so no other follows "
-                           "by itself. Take `%s` off this issue to start one." % (owner, ref, G.BENCH))
+            bench(stalled)
+            comment(stalled, "@%s: the last lead of blueprint %s was cancelled or closed no ticket here, so no other follows "
+                             "by itself. Take `%s` off this issue to start one." % (owner, ref, G.BENCH))
             blueprints[ref.lower()] = False
     work = None if settled else next_work()
     return finish(repo, owner, closed, work["number"] if work else None, bool(token), send, comment, say=say,

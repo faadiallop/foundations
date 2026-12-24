@@ -37,17 +37,17 @@ def refusal(found, owner):
     editor = found and (found["editor"] or {}).get("login")
     if not writer or found["lastEditedAt"] and not editor:
         return ("GitHub could not say who wrote it and who edited it last",
-                "Where its text and its number are as you want them, leave them.")
+                "Where the blueprint's text and its number are as you want them, leave them.")
     if writer != owner:
         return ("it was written from the account `%s`, not from yours" % writer,
-                "File it again from your own account, with that line, or your own number, in it.")
+                "File the blueprint again from your own account, with that line, or your own number, in it.")
     if editor and editor != owner:
         return ("it was last edited from the account `%s`, not from yours" % editor,
-                "Read it through, then save it from your own account with that line, or your own number, in it.")
+                "Read the blueprint through, then save it from your own account with that line, or your own number, in it.")
     if number(found) is None:
         said = building_cap(found["body"] or "")
         return ("it has no building cap that a build here can go by" + (": it says %s" % said if said else ""),
-                "Put that line, or your own number, into its text from your own account.")
+                "Put that line, or your own number, into the blueprint's text from your own account.")
     return None
 
 
@@ -60,12 +60,16 @@ def limit(cap, used):
     return 0 if reached(cap, used) else round(cap - used - KEPT_BACK, 2)
 
 
+def money(dollars):
+    return "$%d" % dollars if dollars == int(dollars) else "$%.2f" % dollars
+
+
 def recommended(still_open, used=0):
     return round(used + A_BUILD + A_TICKET * still_open, 2)
 
 
-def refused(owner, what, why, remedy, still_open, used, bench):
-    return ("@%s: no build started on %s, since %s. I recommend the line `Building cap: $%.2f`: %s, with %d ticket%s "
-            "open%s. %s. %s Then take `%s` off this issue to start the build." % (
-                owner, what, why, recommended(still_open, used), RULE, still_open, "" if still_open == 1 else "s",
-                ", added to the $%.2f already used" % used if used else "", LONG, remedy, bench))
+def asked(remedy, still_open, used, here, bench, to):
+    """What he can do where a build needs a number from him: the number recommended, and the steps in their order."""
+    return ("I recommend the line `Building cap: $%.2f`: %s, with %d ticket%s open%s. %s. %s Then take `%s` off %s, last, to "
+            "%s" % (recommended(still_open, used), RULE, still_open, "" if still_open == 1 else "s",
+                    ", added to the $%.2f already used" % used if used else "", LONG, remedy, bench, here, to))
