@@ -48,8 +48,12 @@ def of_run(records, run):
     return next((r for r in reversed(records) if r["run"] == run), None)
 
 
-def new(run, heads, ready):
-    return {"run": run, "restart": 0, "began": now().strftime(STAMP), "ended": None, "how": None,
+def restart_after(records):
+    return (records[-1]["next"] or 0) if records else 0
+
+
+def new(run, restart, heads, ready):
+    return {"run": run, "restart": restart, "began": now().strftime(STAMP), "ended": None, "how": None,
             "minutes": None, "turns": None, "cost": None, "models": [], "refused": None, "finished": None,
             "unsaved": [], "limit": None, "next": None, "before": {"heads": heads, "ready": ready}}
 
@@ -137,6 +141,9 @@ def body(record):
         lines += ["- Finished: %s" % told(record)]
         lines += ["- Not saved, since GitHub refused the push: %s" % ", ".join("`%s`" % b for b in record["unsaved"])
                   ] if record["unsaved"] else []
+    if record["next"] is not None:
+        lines += ["- Next: %s" % ("restart %d of %d" % (record["next"], RESTARTS) if record["next"]
+                                  else "no restart follows")]
     kept = {k: v for k, v in record.items() if k != "comment"}
     return "\n".join(lines + ["", "<!-- mason-lead: %s -->" % json.dumps(kept)])
 
@@ -172,7 +179,7 @@ def measure(repo, blueprint, record, seen):
 
 
 def open_new(repo, blueprint, run, seen):
-    record = new(run, heads_of(blueprint, seen["issues"], branches(repo)), pull_is_ready(blueprint, seen["pulls"]))
+    record = new(run, restart_after(read(seen["comments"])), heads_of(blueprint, seen["issues"], branches(repo)), pull_is_ready(blueprint, seen["pulls"]))
     made = G.gh("-X", "POST", "repos/%s/issues/%d/comments" % (repo, blueprint), "-f", "body=" + body(record))
     return {**record, "comment": json.loads(made)["id"]}
 

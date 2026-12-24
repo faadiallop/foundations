@@ -7,7 +7,11 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mason_begin as B  # noqa: E402
 import mason_end as E  # noqa: E402
+import mason_record as R  # noqa: E402
+import mason_stop as S  # noqa: E402
+from fake_github import Build, LEAD, OWNER as PERSON  # noqa: E402
 
 OWNER = "faadiallop"
 REPO = "faadiallop/foundations"
@@ -305,6 +309,87 @@ class C2SaysWhatItSent(unittest.TestCase):
         self.assertIn("refused", buf.getvalue())
         self.assertIn("Bad credentials", buf.getvalue())
         self.assertNotIn(secret, buf.getvalue())
+
+
+class Run(Build):
+
+    def setUp(self):
+        super().setUp()
+        self.runs = 0
+
+    def stamp(self, minutes):
+        return "2026-12-24T%02d:%02d:00Z" % (10 + minutes // 60, minutes % 60)
+
+    def end(self, minutes=30, **env):
+        with mock.patch.object(E, "gh", self.github), mock.patch.object(E.time, "sleep"):
+            return self.run_script(E, minutes=minutes, **{"SINCE": "", "MASON_START_TOKEN": "token", "LEAD": "success",
+                                                          "STATUS": "success", **env})
+
+    def lead(self, work=lambda at: None, outcome="success", status="success", event="workflow_dispatch",
+             payload=None, blueprint="#10", **env):
+        start = 60 * self.runs
+        self.runs += 1
+        env.update(GITHUB_RUN_ID=str(500 + self.runs), BLUEPRINT=blueprint)
+        self.run_script(B, minutes=start, event=event, payload=payload, **env)
+        if outcome != "skipped":
+            work(self.stamp(start + 10))
+        self.run_script(S, minutes=start + 20, LEAD=outcome, STATUS=status, **env)
+        self.end(minutes=start + 20, SINCE=self.stamp(start), LEAD=outcome, STATUS=status,
+                 SIGNAL=((payload or {}).get("inputs") or {}).get("closed", ""), **env)
+
+    def close(self, number, reason=None):
+        def work(at):
+            self.github.issues[number].update(state="closed", closed_at=at, state_reason=reason)
+        return work
+
+    def records(self):
+        return R.read(self.github.comments.get(10, []))
+
+    def starts(self):
+        return len(self.github.starts)
+
+    def benched(self):
+        return "mason-bench" in self.github.labels(10)
+
+
+class T228C12Restarts(Run):
+
+    def setUp(self):
+        super().setUp()
+        for number in range(12, 20):
+            self.github.ticket(number)
+
+    def test_c12_a_lead_that_ended_with_work_ready_is_started_again(self):
+        self.lead(self.close(11))
+        self.assertEqual(self.github.starts, [(REPO, None)])
+        self.assertFalse(self.benched())
+        self.assertEqual(self.records()[0]["next"], 1)
+        self.assertIn("restart 1 of 3", self.github.bodies(10)[0].split("<!--")[0])
+
+    def test_c12_there_are_three_restarts_and_no_fourth(self):
+        for number in range(11, 14):
+            self.lead(self.close(number))
+        self.assertEqual(self.starts(), 3)
+        self.lead(self.close(14))
+        self.assertEqual(self.starts(), 3)
+        self.assertEqual([r["restart"] for r in self.records()], [0, 1, 2, 3])
+        self.assertEqual([r["next"] for r in self.records()], [1, 2, 3, 0])
+
+    def test_c12_a_build_whose_work_is_done_is_not_started_again(self):
+        self.github.issues = {n: i for n, i in self.github.issues.items() if n in (10, 11)}
+
+        def work(at):
+            self.close(11)(at)
+            self.github.pull("mason/b10")
+        self.lead(work)
+        self.assertEqual(self.starts(), 0)
+
+    def test_c12_a_ticket_that_only_the_start_signal_made_ready_is_started_again_with_that_signal(self):
+        self.github.issues = {10: self.github.issues[10]}
+        self.github.ticket(11, blockers="- faadiallop/private#7")
+        self.github.elsewhere["faadiallop/private#7"] = None
+        self.lead(payload={"inputs": {"closed": "faadiallop/private#7"}})
+        self.assertEqual(self.github.starts, [(REPO, "faadiallop/private#7")])
 
 
 if __name__ == "__main__":

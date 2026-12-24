@@ -215,6 +215,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.repository }}
           SINCE: ${{ steps.since.outputs.at }}
+          SIGNAL: ${{ github.event.inputs.closed }}
           BLUEPRINT: ${{ steps.recheck.outputs.start == 'false' && 'none' || steps.recheck.outputs.blueprint || needs.gate.outputs.blueprint }}
           LEAD: ${{ steps.lead.outcome }}
           STATUS: ${{ job.status }}

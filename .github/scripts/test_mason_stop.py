@@ -1,14 +1,11 @@
-import datetime
 import io
 import json
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_begin as B  # noqa: E402
@@ -16,7 +13,7 @@ import mason_gate as G  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
 from fake_git_server import Server  # noqa: E402
-from fake_github import GitHub, OWNER as PERSON  # noqa: E402
+from fake_github import Build, OWNER as PERSON, REPO  # noqa: E402
 
 OWNER = "faadiallop"
 
@@ -52,8 +49,6 @@ class C8StopPutsBackBuilding(unittest.TestCase):
         self.assertEqual(S.building([pr]), [])
 
 
-REPO = "faadiallop/foundations"
-BEGAN = datetime.datetime(2026, 12, 24, 10, 0, tzinfo=datetime.timezone.utc)
 SAID = "PRIVATE words of the lead"
 
 
@@ -62,36 +57,6 @@ def result(**more):
             {"type": "result", "subtype": "success", "is_error": False, "num_turns": 42, "total_cost_usd": 3.456,
              "result": SAID, "modelUsage": {"claude-sonnet-5-6": {"costUSD": 3.456}},
              "permission_denials": [{"tool_name": "Bash", "tool_input": {"command": SAID}}] * 2, **more}]
-
-
-class Build(unittest.TestCase):
-
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.temp = Path(folder.name)
-        self.github = GitHub(REPO)
-        self.github.blueprint(10)
-        self.github.ticket(11)
-
-    def run_script(self, script, minutes=0, event="workflow_dispatch", payload=None, **env):
-        (self.temp / "event.json").write_text(json.dumps(payload or {}))
-        env = {"REPO": REPO, "OWNER": OWNER, "BLUEPRINT": "#10", "GITHUB_RUN_ID": "501", "LEAD_MINUTES": "120",
-               "RUNNER_TEMP": str(self.temp), "GITHUB_WORKSPACE": str(self.temp / "work"),
-               "GITHUB_EVENT_NAME": event, "GITHUB_EVENT_PATH": str(self.temp / "event.json"),
-               "GH_TOKEN": "workflow-token", "MASON_SIGNIN_FILE": "", **env}
-        at = BEGAN + datetime.timedelta(minutes=minutes)
-        with mock.patch.dict(os.environ, env), mock.patch.object(G, "gh", self.github), \
-                mock.patch.object(R, "now", lambda: at):
-            return script.main()
-
-    def keep(self, messages):
-        (self.temp / "claude-execution-output.json").write_text(json.dumps(messages))
-
-    def record(self):
-        found = R.read(self.github.comments.get(10, []))
-        self.assertEqual(len(found), 1)
-        return found[0]
 
 
 class T228C20Record(Build):

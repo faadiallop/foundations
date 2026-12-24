@@ -8,6 +8,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mason_gate as G  # noqa: E402
+import mason_record as R  # noqa: E402
 
 WAITED = re.compile(r"^Waited on by:\s*([\w.-]+/[\w.-]+)#(\d+)\s*$", re.M)
 ATTEMPTS = 3
@@ -84,9 +85,18 @@ def dispatch(target, closed, call):
     call(*args)
 
 
+def decide(blueprint, record, issues, pulls, elsewhere_closed):
+    if not G.has_work(blueprint, issues, pulls, elsewhere_closed):
+        return {"restart": 0, "bench": None}
+    if record["restart"] >= R.RESTARTS:
+        return {"restart": 0, "bench": "restarts"}
+    return {"restart": record["restart"] + 1, "bench": None}
+
+
 def main():
     repo, owner = os.environ["REPO"], os.environ["OWNER"]
     since, token = os.environ.get("SINCE", ""), os.environ.get("MASON_START_TOKEN", "")
+    signal = os.environ.get("SIGNAL", "").lower() or None
     issues = G.pages("repos/%s/issues?state=all&per_page=100" % repo)
     pulls = G.pages("repos/%s/pulls?state=all&per_page=100" % repo)
     closed = []
@@ -98,8 +108,9 @@ def main():
         closed.append({"number": i["number"], "blueprint": int(match.group(1)) if match else i["number"],
                        "waiters": found})
     remote = {k.lower(): v for k, v in G.read_other_repos(issues).items()}
-    work = G.ready_work(issues, pulls, lambda ref: remote.get(ref) == "closed", G.read_blueprints(issues))
-    ready = work["number"] if work else None
+
+    def elsewhere_closed(ref):
+        return ref == signal or remote.get(ref) == "closed"
 
     def send(target, closed):
         dispatch(target, closed, lambda *args: gh(*args, token=token))
@@ -110,6 +121,17 @@ def main():
     def say(line):
         log(line.replace(token, "***") if token else line)
 
+    blueprint = R.number_of(os.environ.get("BLUEPRINT"))
+    if blueprint is not None:
+        comments = G.pages("repos/%s/issues/%d/comments?per_page=100" % (repo, blueprint))
+        record = R.of_run(R.read(comments), os.environ["GITHUB_RUN_ID"])
+        decision = decide(blueprint, record, issues, pulls, elsewhere_closed)
+        R.rewrite(repo, {**record, "next": decision["restart"]})
+        if decision["restart"]:
+            start(repo, signal, send, time.sleep, say)
+        return finish(repo, owner, closed, None, bool(token), send, comment, say=say)
+    work = G.ready_work(issues, pulls, elsewhere_closed, G.read_blueprints(issues))
+    ready = work["number"] if work else None
     return finish(repo, owner, closed, ready, bool(token), send, comment, say=say)
 
 

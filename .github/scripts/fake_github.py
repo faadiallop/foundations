@@ -1,8 +1,19 @@
+import datetime
 import itertools
 import json
+import os
 import re
 import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
 
+import mason_gate as G
+import mason_record as R
+
+REPO = "faadiallop/foundations"
+BEGAN = datetime.datetime(2026, 12, 24, 10, 0, tzinfo=datetime.timezone.utc)
 WORKFLOW = {"login": "github-actions[bot]", "type": "Bot"}
 LEAD = {"login": "claude[bot]", "type": "Bot"}
 OWNER = {"login": "faadiallop", "type": "User"}
@@ -99,3 +110,33 @@ class GitHub:
         else:
             issue["labels"].append({"name": fields["labels[]"]})
         return []
+
+
+class Build(unittest.TestCase):
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.temp = Path(folder.name)
+        self.github = GitHub(REPO)
+        self.github.blueprint(10)
+        self.github.ticket(11)
+
+    def run_script(self, script, minutes=0, event="workflow_dispatch", payload=None, **env):
+        (self.temp / "event.json").write_text(json.dumps(payload or {}))
+        env = {"REPO": REPO, "OWNER": OWNER["login"], "BLUEPRINT": "#10", "GITHUB_RUN_ID": "501", "LEAD_MINUTES": "120",
+               "RUNNER_TEMP": str(self.temp), "GITHUB_WORKSPACE": str(self.temp / "work"),
+               "GITHUB_EVENT_NAME": event, "GITHUB_EVENT_PATH": str(self.temp / "event.json"),
+               "GH_TOKEN": "workflow-token", "MASON_SIGNIN_FILE": "", **env}
+        at = BEGAN + datetime.timedelta(minutes=minutes)
+        with mock.patch.dict(os.environ, env), mock.patch.object(G, "gh", self.github), \
+                mock.patch.object(R, "now", lambda: at):
+            return script.main()
+
+    def keep(self, messages):
+        (self.temp / "claude-execution-output.json").write_text(json.dumps(messages))
+
+    def record(self):
+        found = R.read(self.github.comments.get(10, []))
+        self.assertEqual(len(found), 1)
+        return found[0]
