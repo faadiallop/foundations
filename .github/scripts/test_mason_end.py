@@ -387,6 +387,10 @@ class T228C12Restarts(Run):
         self.assertEqual(self.records()[0]["next"], 1)
         self.assertIn("restart 1 of 3", self.github.bodies(10)[0].split("<!--")[0])
 
+    def test_t227_c8_a_lead_stopped_as_its_sign_in_ran_out_ended_early_and_is_started_again(self):
+        self.lead(self.close(11), outcome="failure", status="failure")
+        self.assertEqual((self.records()[0]["how"], self.records()[0]["next"], self.starts()), ("error", 1, 1))
+
     def test_c12_there_are_three_restarts_and_no_fourth(self):
         for number in range(11, 14):
             self.lead(self.close(number))

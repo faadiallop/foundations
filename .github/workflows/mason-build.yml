@@ -30,8 +30,10 @@ on:
 
 permissions: {}
 
+# The most minutes one lead may work. The build job's own limit below is 35 minutes more: up to 15
+# for the steps before the lead, and 20 to save the work. GitHub allows a job 360.
 env:
-  LEAD_MINUTES: "120"
+  LEAD_MINUTES: "180"
 
 jobs:
   gate:
@@ -76,7 +78,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.start == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 130
+    timeout-minutes: 215
     permissions:
       contents: write
       pull-requests: write
@@ -170,6 +172,21 @@ jobs:
           echo "Installed $found"
           echo "path=$path" >> "$GITHUB_OUTPUT"
 
+      # GitHub ends each sign-in after an hour, and a lead works longer. A program beside the lead
+      # (.github/scripts/mason_signin.py) gets the first one and a fresh one every 30 minutes. It is
+      # the only part that asks for one: the action is given the first and gets none of its own.
+      # "git" is a git config file: with it, git asks for the newest sign-in at each call, also where
+      # an address names an older one. The program puts a gh first on the PATH that does the same. Each
+      # leaves alone a token that is none of the lead's. An old one is left to run out by itself, so
+      # that a push under way does not break.
+      - name: Sign the lead in, and keep its sign-in good
+        id: signin
+        if: steps.begin.outputs.limit != ''
+        timeout-minutes: 5
+        env:
+          CLAUDE: ${{ steps.claude.outputs.path }}
+        run: python3 -I mason-foundations/.github/scripts/mason_signin.py start --claude "$CLAUDE" --every 30
+
       - name: Lead the build
         id: lead
         if: steps.begin.outputs.limit != ''
@@ -184,9 +201,13 @@ jobs:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           DISABLE_AUTOUPDATER: "1"
           MASON_START_TOKEN: ${{ secrets.MASON_START_TOKEN }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: include.path
+          GIT_CONFIG_VALUE_0: ${{ steps.signin.outputs.git }}
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.signin.outputs.token }}
           path_to_claude_code_executable: ${{ steps.claude.outputs.path }}
           plugin_marketplaces: ./mason-foundations
           plugins: |
@@ -200,7 +221,7 @@ jobs:
           prompt: |
             You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of Mason blueprint ${{ steps.recheck.outputs.blueprint }}, which the gate found ready a moment ago: the lowest-numbered blueprint of this repo that has work ready or, where this repo has none, the first one in another repo. Follow the mason skill and its build reference. A blueprint written owner/repo#N lives in that other repo: its tickets are issues here, labelled mason-ticket, whose first line names it, and the build step says where its branch and pull request go. This is a headless run with no one to come back to. Start every builder and the reviewer with the Agent tool in the foreground, never in the background, and wait for each to finish. Do not end your turn while any ticket is building. An open pull request does not end your turn: it is a draft from before the first builder. Use the one that is open, or open it as a draft before you start a builder. Your turn ends when the last review has raised nothing that must be mended, every check on the pull request has passed, and you have marked it ready and then merged it, or left it for his yes, as the build step says; or when everything left is on the bench or waits on an open blocker. Write no comment on the pull request: when the build is over, the workflow sends the owner one message there. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
 
-      # A plain script, with no agent, from that same checkout, and the last step on this machine.
+      # A plain script, with no agent, from that same checkout.
       # However the agent's step ended, green included: what the builder of a ticket left
       # building had committed is pushed on the ticket's branch, the ticket goes back to
       # unstarted, and the lead's record is filled in. The push uses the lead's newest sign-in,
@@ -213,7 +234,15 @@ jobs:
           BLUEPRINT: ${{ steps.recheck.outputs.blueprint }}
           LEAD: ${{ steps.lead.outcome }}
           STATUS: ${{ job.status }}
+          MASON_SIGNIN_FILE: ${{ steps.signin.outputs.file }}
         run: python3 -I mason-foundations/.github/scripts/mason_stop.py
+
+      # The last step on this machine, once the work is saved: it ends the program beside the lead,
+      # cancels every sign-in the program got that is still alive, and shows the program's log.
+      - name: End the lead's sign-ins
+        if: always()
+        timeout-minutes: 5
+        run: python3 -I mason-foundations/.github/scripts/mason_signin.py close
 
   # A job of its own, on another machine, so that it still runs when the build's machine is lost:
   # GitHub then marks the build failed, and its outputs are empty. It runs when the whole run is

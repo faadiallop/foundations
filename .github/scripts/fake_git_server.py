@@ -27,6 +27,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         sent = self.headers.get_all("Authorization") or []
         tokens = [base64.b64decode(s.split()[-1]).decode().partition(":")[2] for s in sent]
         self.server.asked += tokens
+        if not tokens:
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="GitHub"')
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if len(tokens) != 1 or tokens[0] not in self.server.good:
             self.send_response(403)
             self.send_header("Content-Length", "0")

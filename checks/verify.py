@@ -638,7 +638,8 @@ TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_ticket
 FILING_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_file_field\.py$')
 
 GATE_DIR = '.github/scripts'
-GATE_TESTS = ('test_mason_gate.py', 'test_mason_lead_model.py', 'test_mason_stop.py', 'test_mason_end.py', 'test_mason_digest.py')
+GATE_TESTS = ('test_mason_gate.py', 'test_mason_lead_model.py', 'test_mason_stop.py', 'test_mason_end.py', 'test_mason_digest.py',
+              'test_mason_signin.py')
 
 def script_problems(root, tree):
     tests = sorted(p for p in tree if TICKET_TEST.match(p))
