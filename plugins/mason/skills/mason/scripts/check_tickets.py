@@ -16,6 +16,7 @@ TESTED = re.compile(r"^\s*[-*]\s+(C[1-9]\d*):\s+(tested through\s+\S.*?)\s*$")
 PICK = re.compile(r"^\s*(Pick:\s+\S.*?)\s*$")
 PICK_LINK = re.compile(r"^Pick:\s+https?://\S+/(?:tree|blob)/mason/prototypes-[1-9]\d*(?:/\S*)?$")
 NONE = re.compile(r"\bnone\b", re.I)
+CAP = re.compile(r"^[^\w\n]*Building cap:(?:[^\w\n]*\$(\d+(?:\.\d{1,2})?)| *(none, built in Duet))[^\w\n]*$", re.M)
 GONE = ("Decisions", "Criteria", "Where each criterion is tested")
 
 
@@ -83,6 +84,15 @@ def read_slice(name, text):
     return decisions, wanted, faults
 
 
+def building_cap(text):
+    """The most dollars the building may use, "none, built in Duet", or None where no line, or more than one, says it."""
+    found = {match.groups() for match in CAP.finditer(text)}
+    if len(found) != 1:
+        return None
+    dollars, duet = found.pop()
+    return duet or float(dollars) or None
+
+
 def pick_lines(text):
     return {words(m.group(1)) for m in map(PICK.match, text.split("\n")) if m}
 
@@ -95,6 +105,9 @@ def blueprint_faults(blueprint):
         if section(blueprint, title) is not None:
             faults.append('blueprint: the "## %s" section is gone; write each slice as "### T1: title" with its '
                           'decisions, criteria and "tested through" lines under it (the slice form)' % title)
+    if building_cap(blueprint) is None:
+        faults.append('blueprint: no one building cap; write one line, "Building cap: $N" with the most its building may '
+                      'use, or "Building cap: none, built in Duet"')
     parts = slices(blueprint)
     if not parts:
         faults.append("blueprint: no slices; write each as \"### T1: title\" (the slice form)")

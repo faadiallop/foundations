@@ -45,7 +45,7 @@ The tickets carry the whole state, so read nothing else to find it:
 | On the bench | open, labelled `mason-bench`, with a comment naming the owner by his GitHub login, saying what happened and the answer Mason recommends. Taking the label off starts a new run |
 | Reopened | open, with a comment giving the finding or the failed check, until its builder reports the mend with its tests passing |
 
-A ticket that has been building for more than 3 hours has failed: its builder is gone.
+Where the workflow builds, a ticket marked as building while no build is at work is abandoned, however long ago it was marked, and the next build puts it back to unstarted. Only where a session leads the build without the workflow does time tell: a ticket building for more than 3 hours has failed, since its builder is gone.
 
 Reach GitHub through its REST API (`gh api`). Cloud sessions refuse the `gh` commands built on GraphQL, such as `gh issue list` and `gh pr create`. Create a Mason label where a repo lacks it.
 
@@ -70,12 +70,15 @@ The bench is everything that waits on the owner. When he starts Mason with no ne
 - steps that need his word, such as one that cannot be undone;
 - held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test (outside the repo that the merge rule counts as machinery in full), whatever a repo's own rules keep for him, and his papers and chapters. List a pull request that both searches find once.
 
-Group it by repo. Some bench items are work Duet is doing: in each repo with a bench item, list the open pull requests (`gh api "repos/OWNER/REPO/pulls?state=open"`). A bench item numbered N with an open draft pull request from the branch `duet/bN` is in progress with Duet, not waiting on him. List it as such in one line, with no question, and tell him to leave `mason-bench` on it, since taking the label off starts a paid build. Leave that draft out of the held pull requests, since it is the same work.
+Group it by repo. In each repo with a bench item or an open draft, list the open pull requests with their branches (`gh api "repos/OWNER/REPO/pulls?state=open"`). An open draft from one of these branches is work under way, never a held pull request:
 
-Put each other item in a message of its own, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. For his writing (a chapter or a paper, such as a held pull request from a scheduled writing run), one answer is to review it: when he chooses that, read `references/review.md`, which carries the item from there; the writing's open branch is the pull request's. Act on each other answer he gives in this order:
+- **`duet/bN`:** bench item N is in progress with Duet, not waiting on him. List it as such in one line, with no question, and tell him to leave `mason-bench` on it, since taking the label off starts a paid build.
+- **`mason/bN`:** the workflow's build of blueprint N. List it as under way in one line, with no question. Where that blueprint or one of its tickets is on the bench, put that bench item to him, and leave the draft out. Once the pull request is marked ready, it waits on him like any held one.
+
+Put each other item in a message of its own, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. For a build that reached its building cap, or whose blueprint has none the workflow can go by, the answer is a number for the whole build, what was used already included: say what was used, what is done and what is left, and recommend the number in the comment, with $10 an hour in place of the $2 for a ticket you expect to take over 15 minutes. Where the comment says that another account wrote or edited the blueprint, show him its text as it stands first. For his writing (a chapter or a paper, such as a held pull request from a scheduled writing run), one answer is to review it: when he chooses that, read `references/review.md`, which carries the item from there; the writing's open branch is the pull request's. Act on each other answer he gives in this order:
 
 1. Write his answer on the issue as a comment, first. The lead of the run that starts sees only the issue, nothing of this conversation.
-2. Do what only a session can: for a change, edit the ticket as he said; for a drop, close the ticket as not planned.
+2. Do what only a session can: for a change, edit the ticket as he said; for a new building cap, change the `Building cap: $N` line in the blueprint's issue to his number, or add it; for a drop, close the ticket as not planned.
 3. Take `mason-bench` off last, which starts a new run of the workflow. Lead nothing yourself.
 
 A session's part ends once the queue has the work: after it marks an approved blueprint ready, and after it puts a bench item back. A session closes no ticket and no blueprint, except a ticket he drops from the bench. The workflow's leads close the rest; an issue closed by hand outside a run wakes nothing, so work waiting on it would sit unstarted. Name any repo you could not read.

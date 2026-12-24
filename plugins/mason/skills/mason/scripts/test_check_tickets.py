@@ -32,6 +32,8 @@ HEAD = """# Dark mode
 ## What and why
 Readers asked for a dark page.
 
+Building cap: $8
+
 ## Slices
 
 """
@@ -207,6 +209,26 @@ class Check(unittest.TestCase):
             picked = BLUEPRINT.replace("Blocked by: none\n", line)
             t1 = ticket(SLICE1.replace("Blocked by: none\n", line), "none")
             self.assertEqual(faults(picked, T1=t1, T2=T2), [])
+
+    def test_t229_c22_a_blueprint_with_no_building_cap_is_a_fault_that_gives_both_forms(self):
+        found = faults(BLUEPRINT.replace("Building cap: $8\n", ""))
+        self.assertEqual(len(found), 1)
+        self.assertFault(found, "Building cap: $N")
+        self.assertFault(found, "Building cap: none, built in Duet")
+
+    def test_t229_c22_either_form_of_the_line_passes(self):
+        for good in ("Building cap: $22", "Building cap: $22.50", "`Building cap: $22`", "Building cap: none, built in Duet",
+                     "Building cap: $22\r", "Building cap: $22\n\nSpending cap: $18"):
+            with self.subTest(good=good):
+                self.assertEqual(faults(BLUEPRINT.replace("Building cap: $8", good)), [])
+
+    def test_t229_c22_no_other_line_stands_for_it(self):
+        for bad in ("Building cap: $N", "Building cap: 22", "Building cap: $0", "Building cap: none", "Building cap: $1,000",
+                    "Building cap: about $22", "Building cap: $22 or more", "Spending cap: $18",
+                    "The building stops at Building cap: $22", "Building cap: $22\nBuilding cap: $30",
+                    "Building cap: $22\nBuilding cap: none, built in Duet"):
+            with self.subTest(bad=bad):
+                self.assertFault(faults(BLUEPRINT.replace("Building cap: $8", bad)), "Building cap: $N")
 
     def test_C5_the_command_fails_a_criterion_without_its_line(self):
         bare = BLUEPRINT.replace("    - C2: tested through the browser, at the page.\n", "")

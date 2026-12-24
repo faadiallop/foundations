@@ -1,9 +1,14 @@
+import json
+import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_gate as G  # noqa: E402
+from fake_github import Build  # noqa: E402
 
 OWNER = "faadiallop"
 
@@ -21,6 +26,12 @@ def ticket(number, bp, blockers=(), labels=(), state="open"):
     refs = "\n".join("- #%d" % b for b in blockers) or "none"
     body = "Blueprint: #%d\n\n## What to build\nx\n\n## Blocked by\n\n%s\n" % (bp, refs)
     return issue(number, ["mason-ticket", *labels], body, state)
+
+
+def his_number(*args):
+    source = {"body": "Building cap: $22", "author": {"login": OWNER}, "lastEditedAt": None, "editor": None}
+    return json.dumps({"data": {"repository": {"issue": source}}}) if args[0] == "graphql" else (
+        json.dumps({"html_url": ""}))
 
 
 READY = [blueprint(10), ticket(11, 10)]
@@ -153,8 +164,8 @@ class C4Token(unittest.TestCase):
         decision = run("workflow_dispatch", self.HAND, READY, token=False)
         self.assertFalse(decision["start"])
         self.assertEqual(decision["bench"], 10)
-        self.assertIn("@" + OWNER, decision["comment"])
-        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["comment"])
+        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["why"])
+        self.assertIn("off #10", decision["can"])
 
     def test_c4_token_missing_benches_the_lowest_numbered_blueprint_with_work(self):
         issues = [blueprint(10), ticket(11, 10, state="closed"), blueprint(30), ticket(31, 30)]
@@ -165,7 +176,7 @@ class C4Token(unittest.TestCase):
         decision = run("workflow_dispatch", self.HAND, IDLE, IDLE_PRS, token=False)
         self.assertFalse(decision["start"])
         self.assertIsNone(decision["bench"])
-        self.assertIsNone(decision["comment"])
+        self.assertIsNone(decision["why"])
 
     def test_c4_token_present_benches_nothing(self):
         decision = run("workflow_dispatch", self.HAND, READY, token=True)
@@ -292,8 +303,8 @@ class C3BlueprintInAnotherRepo(unittest.TestCase):
         decision = self.go([abroad_ticket(116)], token=False)
         self.assertFalse(decision["start"])
         self.assertEqual(decision["bench"], 116)
-        self.assertIn("@" + OWNER, decision["comment"])
-        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["comment"])
+        self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", decision["why"])
+        self.assertIn("off #116", decision["can"])
 
     def test_c3_the_output_names_the_blueprint_as_a_reference(self):
         self.assertEqual(G.outputs(self.go([abroad_ticket(116)])), "start=true\nblueprint=%s\n" % BP_REF)
@@ -342,7 +353,7 @@ class C3ReadBlueprints(unittest.TestCase):
 class C3DecidesAfresh(unittest.TestCase):
 
     def run_main(self, issues):
-        import json, os, tempfile
+        import os, tempfile
         from unittest import mock
         with tempfile.TemporaryDirectory() as tmp:
             event, out = os.path.join(tmp, "event.json"), os.path.join(tmp, "out")
@@ -351,6 +362,7 @@ class C3DecidesAfresh(unittest.TestCase):
                    "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_OUTPUT": out, "HAS_TOKEN": "true"}
             pages = lambda path: issues if "/issues" in path else []
             with mock.patch.dict(os.environ, env), mock.patch.object(G, "pages", pages), \
+                    mock.patch.object(G, "gh", his_number), \
                     mock.patch.object(G, "read_other_repos", lambda i: {}), \
                     mock.patch.object(G, "read_blueprints", lambda i, *a: {}), \
                     mock.patch("builtins.print"):
@@ -372,7 +384,7 @@ class C3DecidesAfresh(unittest.TestCase):
 
 class C1SaysWhatItDecided(unittest.TestCase):
     def run_main(self, event_name, event, issues, token="true", extra_env=None):
-        import io, json, os, tempfile
+        import io, os, tempfile
         from contextlib import redirect_stderr, redirect_stdout
         from unittest import mock
         with tempfile.TemporaryDirectory() as tmp:
@@ -381,10 +393,9 @@ class C1SaysWhatItDecided(unittest.TestCase):
             env = {"REPO": "faadiallop/x", "OWNER": OWNER, "GITHUB_EVENT_PATH": path,
                    "GITHUB_EVENT_NAME": event_name, "GITHUB_OUTPUT": out, "HAS_TOKEN": token, **(extra_env or {})}
             pages = lambda p: issues if "/issues?" in p else []
-            posts = lambda *a: ""
             err, std = io.StringIO(), io.StringIO()
             with mock.patch.dict(os.environ, env), mock.patch.object(G, "pages", pages), \
-                    mock.patch.object(G, "gh", posts), \
+                    mock.patch.object(G, "gh", his_number), \
                     mock.patch.object(G, "read_other_repos", lambda i: {}), \
                     mock.patch.object(G, "read_blueprints", lambda i, *a: {}), \
                     redirect_stderr(err), redirect_stdout(std):
@@ -433,6 +444,250 @@ class C1SaysWhatItDecided(unittest.TestCase):
             log, std, _ = self.run_main("workflow_dispatch", {"sender": {"login": OWNER}}, READY, token, env)
             self.assertTrue(log)
             self.assertNotIn(secret, log + std)
+
+
+class T229C24Cap(Build):
+
+    HAND = {"sender": {"login": OWNER}}
+
+    def gate(self, **env):
+        self.assertEqual(self.run_script(G, payload=self.HAND, **{"HAS_TOKEN": "true", **env}), 0)
+        return self.outputs()
+
+    def assert_refused(self, *words, number=10):
+        self.assertEqual(self.gate(), {"start": "false", "blueprint": ""})
+        self.assertIn("mason-bench", self.github.labels(number))
+        said = self.github.bodies(number)
+        self.assertEqual(len(said), 1)
+        for word in ("@" + OWNER, *words):
+            self.assertIn(word, said[0])
+        return said[0]
+
+    def test_c24_a_blueprint_with_a_number_that_he_wrote_starts_and_nothing_is_said(self):
+        for cap in ("$22", "$22.50"):
+            self.github.blueprint(10, cap=cap)
+            self.assertEqual(self.gate(), {"start": "true", "blueprint": "#10"})
+        self.assertEqual(self.github.writes, [])
+
+    def test_c24_so_does_one_that_he_edited_last(self):
+        self.github.edited(10, OWNER)
+        self.assertEqual(self.gate()["start"], "true")
+
+    def test_c24_one_with_no_number_goes_on_the_bench_with_a_number_for_the_tickets_still_open(self):
+        self.github.blueprint(10, cap=None)
+        self.github.ticket(12)
+        self.github.ticket(13, state="closed")
+        self.assert_refused("no building cap", "Building cap: $8.00", "2 tickets", "$10 an hour")
+
+    def test_c24_one_whose_tickets_are_all_closed_is_counted_as_a_build_with_none(self):
+        self.github.blueprint(10, cap=None)
+        self.github.ticket(11, state="closed")
+        self.assert_refused("Building cap: $4.00")
+
+    def test_c24_one_that_duet_builds_gets_no_lead_here(self):
+        self.github.blueprint(10, cap="none, built in Duet")
+        self.assert_refused("built in Duet", "Building cap: $6.00")
+
+    def test_c24_one_last_edited_from_another_account_gets_no_lead(self):
+        for other in ("stranger", "claude", "github-actions"):
+            with self.subTest(other=other):
+                self.setUp()
+                self.github.edited(10, other)
+                self.assert_refused("last edited", "`%s`" % other, "Building cap: $6.00")
+
+    def test_c24_nor_does_one_written_from_another_account_though_he_edited_it_last(self):
+        self.github.edited(10, OWNER, author="stranger")
+        self.assert_refused("written", "`stranger`", "Building cap: $6.00")
+
+    def test_c24_one_written_from_another_account_is_to_be_filed_again_and_the_old_one_closed(self):
+        self.github.edited(10, OWNER, author="stranger")
+        said = self.assert_refused("File the blueprint again, its tickets with it, from your own account",
+                                   "`Building cap: $6.00`", "mark the new one `mason-ready`, and close the old one")
+        self.assertNotIn("take `mason-bench` off", said)
+
+    def test_c24_nor_does_one_whose_last_editor_github_cannot_say(self):
+        def no_answer():
+            self.github.no_graphql = True
+        for name, setup in (("no answer", no_answer), ("an account that is gone", lambda: self.github.edited(10, None)),
+                            ("a writer who is gone", lambda: self.github.edited(10, OWNER, author=None))):
+            with self.subTest(name=name):
+                self.setUp()
+                setup()
+                self.assert_refused("could not say", "Building cap: $6.00")
+
+    def test_c24_an_answer_github_does_not_give_benches_one_blueprint_and_not_each(self):
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+        self.github.no_graphql = True
+        self.assert_refused("could not say")
+        self.assertNotIn("mason-bench", self.github.labels(20))
+
+    def test_c24_he_is_told_once_however_often_the_gate_runs(self):
+        self.github.blueprint(10, cap=None)
+        self.gate()
+        self.assert_refused()
+
+    def test_c24_the_next_blueprint_that_may_start_is_not_held_up_by_it(self):
+        self.github.blueprint(10, cap=None)
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+        self.assertEqual(self.gate(), {"start": "true", "blueprint": "#20"})
+        self.assertIn("mason-bench", self.github.labels(10))
+        self.assertEqual(self.github.bodies(20), [])
+
+    def abroad(self, **more):
+        self.github.issues = {}
+        self.github.ticket(11, "faadiallop/bootcamp#5")
+        self.github.ticket(12, "faadiallop/bootcamp#5")
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], **more}
+
+    def test_c24_a_blueprint_in_another_repo_is_held_to_the_same(self):
+        self.abroad(body="Building cap: $22")
+        self.assertEqual(self.gate(), {"start": "true", "blueprint": "faadiallop/bootcamp#5"})
+        self.github.edited(5, "stranger")
+        self.assertEqual(self.gate()["start"], "false")
+
+    def test_c24_and_its_first_ticket_here_alone_goes_on_the_bench(self):
+        self.abroad(body="No number.")
+        self.assert_refused("faadiallop/bootcamp#5", "Building cap: $8.00", number=11)
+        self.assertNotIn("mason-bench", self.github.labels(12))
+
+    def test_c24_the_log_says_what_was_benched_and_why(self):
+        import io
+        from contextlib import redirect_stderr
+        self.github.blueprint(10, cap=None)
+        said = io.StringIO()
+        with redirect_stderr(said):
+            self.gate()
+        self.assertEqual(said.getvalue().count("\n"), 1)
+        self.assertIn("benched #10", said.getvalue())
+        self.assertIn("building cap", said.getvalue())
+
+
+class T230C33DraftIsWork(unittest.TestCase):
+
+    HAND = {"sender": {"login": OWNER}}
+
+    def starts(self, *pulls):
+        return run("workflow_dispatch", self.HAND, IDLE, pulls)["start"]
+
+    def pull(self, state="open", draft=True, head="faadiallop/x"):
+        return {"number": 20, "state": state, "draft": draft, "head": {"ref": "mason/b10", "repo": head and {"full_name": head}},
+                "base": {"repo": {"full_name": "faadiallop/x"}}}
+
+    def test_c33_with_every_ticket_closed_an_open_draft_is_work(self):
+        self.assertTrue(self.starts(self.pull()))
+
+    def test_c33_one_that_is_ready_or_closed_is_not(self):
+        self.assertFalse(self.starts(self.pull(draft=False)))
+        self.assertFalse(self.starts(self.pull(state="closed")))
+        self.assertFalse(self.starts(self.pull(state="closed", draft=False)))
+
+    def test_c33_an_open_draft_beside_an_earlier_one_that_was_closed_is(self):
+        self.assertTrue(self.starts(self.pull(state="closed", draft=False), self.pull()))
+
+    def test_c33_an_open_draft_is_no_work_while_a_ticket_waits_on_him(self):
+        issues = [*IDLE, ticket(12, 10, labels=["mason-bench"])]
+        self.assertFalse(run("workflow_dispatch", self.HAND, issues, [self.pull()])["start"])
+
+    def test_c33_a_strangers_branch_of_the_same_name_is_not_the_builds(self):
+        for head in ("stranger/x", None):
+            self.assertTrue(self.starts(self.pull(draft=False, head=head)))
+
+
+class T230C29AGateThatHangs(unittest.TestCase):
+    """GitHub calls a job `cancelled` at the job's own limit, as when a person cancels it, but `failure` at a step's limit,
+    and the end job tells him of a gate that failed."""
+
+    WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "mason-build.yml"
+
+    def test_c29_each_step_that_calls_github_ends_at_its_own_limit_before_the_jobs(self):
+        gate = self.WORKFLOW.read_text().split("\n  gate:\n")[1].split("\n  build:\n")[0]
+        job, *steps = gate.split("\n      - name: ")
+        limit = re.compile(r"^ +timeout-minutes: (\d+)$", re.M)
+        limits = [limit.search(s) for s in steps if "uses:" in s or "GH_TOKEN:" in s]
+        self.assertEqual(len(limits), 2)
+        self.assertTrue(all(limits), "a step that calls GitHub has no limit of its own")
+        self.assertLess(sum(int(found.group(1)) for found in limits), int(limit.search(job).group(1)))
+
+
+class T230C31AsksAgain(unittest.TestCase):
+    """The one helper through which every script here asks GitHub, down to the program it runs."""
+
+    COMMENT = ("-X", "POST", "repos/o/r/issues/10/comments", "-f", "body=the build is over\n")
+
+    def ask(self, args, *answers):
+        """Each answer is what `gh` prints, or its error; the last one is given for ever."""
+        self.asked, self.waits, left = [], [], list(answers)
+
+        def program(command, timeout=None, **_):
+            self.limit = timeout
+            self.asked.append(command[2:])
+            answer = left.pop(0) if left[1:] else left[0]
+            if isinstance(answer, Exception):
+                raise answer
+            return subprocess.CompletedProcess(command, 0, answer, "")
+        with mock.patch.object(subprocess, "run", program), mock.patch("time.sleep", self.waits.append):
+            return G.gh(*args)
+
+    def error(self, said):
+        return subprocess.CalledProcessError(1, "gh", stderr=said)
+
+    PASSING = ("gh: Bad Gateway (HTTP 502)", "gh: HTTP 503", "gh: Too many requests (HTTP 429)",
+               "gh: You have exceeded a secondary rate limit. Please wait a few minutes before you try again. (HTTP 403)",
+               "gh: Something went wrong while executing your query.", 'Get "https://api.github.com/x": EOF',
+               "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com")
+    PLAIN = ("gh: Bad credentials (HTTP 401)", "gh: Resource not accessible by integration (HTTP 403)",
+             "gh: Not Found (HTTP 404)", "gh: Validation Failed (HTTP 422)",
+             "gh: Could not resolve to an Issue with the number of 9.")
+
+    def test_c31_an_error_that_may_pass_is_asked_again_after_a_short_wait(self):
+        for said in self.PASSING:
+            with self.subTest(said=said):
+                self.assertEqual(self.ask(["repos/o/r"], self.error(said), "{}"), "{}")
+                self.assertEqual(len(self.asked), 2)
+                self.assertLessEqual(self.waits[0], 5)
+
+    def test_c31_a_call_that_hangs_is_ended_and_asked_again(self):
+        self.assertEqual(self.ask(["repos/o/r"], subprocess.TimeoutExpired("gh", 60), "{}"), "{}")
+        self.assertTrue(0 < (self.limit or 0) <= 60)
+
+    def test_c31_it_gives_up_after_a_few_tries_and_pauses_for_less_than_half_a_minute_in_all(self):
+        for error in (self.error(self.PASSING[0]), subprocess.TimeoutExpired("gh", 60)):
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.ask(["repos/o/r"], error)
+            self.assertIn(len(self.asked), range(3, 6))
+            self.assertLess(sum(self.waits), 30)
+
+    def test_c31_a_plain_refusal_is_not_asked_again(self):
+        for said in self.PLAIN:
+            with self.subTest(said=said), self.assertRaises(subprocess.CalledProcessError):
+                self.ask(["repos/o/r"], self.error(said), "{}")
+            self.assertEqual(len(self.asked), 1)
+
+    def test_c31_a_start_is_asked_for_once_since_its_sender_tries_again_itself(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.ask(["-X", "POST", "repos/o/r/actions/workflows/mason.yml/dispatches", "-f", "ref=main"],
+                     self.error(self.PASSING[0]))
+        self.assertEqual(len(self.asked), 1)
+
+    def test_c31_a_comment_whose_answer_was_lost_is_found_and_not_made_twice(self):
+        made = {"id": 7, "body": "the build is over"}
+        found = self.ask(self.COMMENT, self.error(self.PASSING[-1]), json.dumps([[{"id": 6, "body": "other"}, made]]))
+        self.assertEqual(json.loads(found), made)
+        self.assertEqual([a for a in self.asked if "POST" in a], [list(self.COMMENT)])
+
+    def test_c31_only_a_comment_made_since_it_was_asked_for_is_taken_for_it(self):
+        with mock.patch("time.time", lambda: 1798106400):
+            self.ask(self.COMMENT, self.error(self.PASSING[0]), "[[]]", '{"id": 8}')
+        self.assertIn("repos/o/r/issues/10/comments?since=2026-12-24T09:59:00Z&per_page=100", self.asked[1])
+        self.assertEqual(self.asked[2], list(self.COMMENT))
+
+    def test_c31_what_was_taken_off_though_the_answer_was_lost_counts_as_taken_off(self):
+        off = ("-X", "DELETE", "repos/o/r/issues/11/labels/mason-building")
+        self.assertEqual(self.ask(off, self.error(self.PASSING[-1]), self.error(self.PLAIN[2])), "")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.ask(off, self.error(self.PLAIN[2]))
 
 
 if __name__ == "__main__":

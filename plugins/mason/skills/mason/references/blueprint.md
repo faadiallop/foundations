@@ -37,6 +37,8 @@ One document, in this order: `## What and why`, then the slices. It has no "Deci
 
    A criterion about an agent's conduct (what it loads, reads, asks or does) takes an eval case, never a test that reads a skill's prose for exact sentences: such a test fails on a rewording and passes when the agent ignores the rule. Where the blueprint names a case to run, it states the spending cap for it, and `## What and why` ends with the line `Spending cap: $N`: the most that all its paid checks may cost together, in a form a script can read. His approval of the blueprint covers that amount, and no second approval is asked.
 
+   **The building cap.** Every blueprint also carries, in `## What and why` and above any `Spending cap:` line, the line `Building cap: $N`: the most its building may use, with every lead, restart, builder, review and mend added together, counted at API prices, and without the paid checks. The workflow holds the build to it, and stops and asks him when it is reached. Work it out as $4 for the build plus $2 for each ticket; a ticket you expect to take over 15 minutes counts $10 an hour in place of its $2. A blueprint that Duet builds itself carries `Building cap: none, built in Duet` in its place, since nothing there can count what is used.
+
 A slice is a thin cut through every layer the change touches: when it is done, something works from end to end and can be checked by itself. Size each slice for one fresh context: a builder who starts with nothing but the ticket finishes it. A slice is blocked only by slices that truly gate it. Every slice carries at least one criterion. The slice list is the blueprint's own `###` headings; there is no separate list. Work that only prepares the ground rides with the first slice that needs it.
 
 ## Have it reviewed
@@ -54,20 +56,20 @@ Check each finding yourself and mend what holds. A finding that would change a d
 
 ## Get his approval
 
-Show him the whole blueprint in one message, never a summary, with a line or two on what the review changed, and say whether you would approve it. This is the next message after his last design answer, or after the pick of a version. He approves it once. Change it as he asks until he does.
+Show him the whole blueprint in one message, never a summary, with a line or two on what the review changed, and say whether you would approve it. Beside it show both caps, their sum, and the estimate behind each: the tickets counted at $2, the time you expect of each long one, and what each paid check should cost. His one approval covers both. This is the next message after his last design answer, or after the pick of a version. He approves it once. Change it as he asks until he does.
 
 ## File it and cut the tickets
 
 After his yes, ask nothing more:
 
 1. **Draft.** In a new folder outside the repo, write the blueprint to a file, and each slice to its own file as a ticket: `T1.md`, `T2.md` and so on, in the form the skill's Tickets section gives, with `- T1` or `- none` under its "Blocked by". Copy the slice into its ticket whole and word for word, its `Pick:` line, decisions, criteria and "tested through" lines included: the builder reads only the ticket, and he approved only these words.
-2. **Check.** Run `python3 -I <skill folder>/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`, and mend the drafts until it prints "ok". It fails a blueprint that keeps a removed section, a criterion that is missing, repeated or in no ticket, a criterion with no "tested through" line, a decision with no criterion, a decision repeated in different words, a ticket whose slice differs from the blueprint's, a `Pick:` line that is not a link into a `mason/prototypes-<N>` branch or that no ticket carries, a slice with no criterion, and tickets that wait on each other in a ring.
-3. **File the blueprint** as an issue labelled `mason-blueprint`.
+2. **Check.** Run `python3 -I <skill folder>/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`, and mend the drafts until it prints "ok". It fails a blueprint that has no one building cap or keeps a removed section, a criterion that is missing, repeated or in no ticket, a criterion with no "tested through" line, a decision with no criterion, a decision repeated in different words, a ticket whose slice differs from the blueprint's, a `Pick:` line that is not a link into a `mason/prototypes-<N>` branch or that no ticket carries, a slice with no criterion, and tickets that wait on each other in a ring.
+3. **File the blueprint** as an issue labelled `mason-blueprint`, from his own account: the workflow starts no lead on one that any other account wrote or edited last.
 4. **File the tickets** as issues labelled `mason-ticket`, blockers first, so that each names its blockers by issue number. Start each body with the line `Blueprint: #N`. For each ticket blocked by an issue in another repo (`owner/repo#N` under its "Blocked by"), comment `Waited on by: <this repo as owner/repo>#<the ticket's number>` on the issue waited on, so that the repo that finishes the work knows who waits; when that repo's run ends, its end step reads these comments and starts this repo.
 5. **Link them.** Comment on the blueprint's issue with the list of its tickets.
 6. **Hand the build to the workflow.** The session leads no build.
    - Add the label `mason-ready` to the blueprint's issue. That starts the build workflow, `.github/workflows/mason.yml`, in the repo.
    - Check that a run has begun, or is waiting its turn behind another build: `gh api "repos/OWNER/REPO/actions/runs?event=issues&per_page=5"`.
    - If none began, try one start by hand: `gh api -X POST repos/OWNER/REPO/actions/workflows/mason.yml/dispatches -f ref=BRANCH`, with the repo's default branch. If that fails too, tell him no run started and why.
-   - Otherwise tell him the workflow has the build, and stop.
+   - Otherwise tell him that the workflow has the build and will name him in one message on GitHub when it is over, and stop.
    - **A repo without the caller file** (`.github/workflows/mason.yml`): say so, then read `references/build.md` and lead the build in the session. The pull request adds the caller file (the short file in the README of `foundations`, which calls `faadiallop/foundations/.github/workflows/mason-build.yml@main`) and names the secret he must save in the repo: `CLAUDE_CODE_OAUTH_TOKEN`.
