@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mason_gate as G  # noqa: E402
 
 MARK = re.compile(r"^<!-- mason-lead: (\{.*\}) -->\s*$", re.M)
+WORKFLOW = "github-actions[bot]"
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
 MODEL = re.compile(r"claude-[a-z0-9.-]{1,40}(\[\w{1,8}\])?")
 REVIEW = re.compile(r"\W*review\s+#?\d+\b", re.I)
@@ -32,10 +33,15 @@ def number_of(blueprint):
     return int(found.group(1)) if found else None
 
 
+def author(comment):
+    return comment.get("user") or {}
+
+
 def read(comments):
+    """The records, oldest first: only those that the workflow itself wrote, never one from any other hand."""
     out = []
     for c in comments:
-        found = MARK.search(c.get("body") or "")
+        found = author(c).get("login") == WORKFLOW and MARK.search(c.get("body") or "")
         if found:
             try:
                 out.append({**json.loads(found.group(1)), "comment": c["id"]})
@@ -107,7 +113,7 @@ def finished(record, blueprint, issues, pulls, comments, saved):
         "closed": sorted(t["number"] for t in G.tickets_of(blueprint, issues) if t["state"] == "closed"
                          and (t.get("closed_at") or "") >= began and t.get("state_reason") != "not_planned"),
         "saved": saved,
-        "reviews": len([c for c in comments if c["created_at"] >= began and c["user"]["type"] == "Bot"
+        "reviews": len([c for c in comments if c["created_at"] >= began and author(c).get("type") == "Bot"
                         and REVIEW.match(c["body"] or "")]),
         "ready": pull_is_ready(blueprint, pulls) and not record["before"]["ready"],
     }

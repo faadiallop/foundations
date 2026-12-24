@@ -1,3 +1,4 @@
+import datetime
 import json
 import os
 import subprocess
@@ -12,7 +13,7 @@ import mason_end as E  # noqa: E402
 import mason_gate as G  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
-from fake_github import Build, LEAD, OWNER as PERSON  # noqa: E402
+from fake_github import Build, LEAD, OWNER as PERSON, WORKFLOW  # noqa: E402
 
 OWNER = "faadiallop"
 REPO = "faadiallop/foundations"
@@ -665,6 +666,37 @@ class T228AnotherReposBlueprint(Run):
         self.run_abroad(self.close(11), outcome="cancelled", status="cancelled")
         self.assertEqual(self.starts(), 0)
         self.assertIn("mason-bench", self.github.labels(12))
+
+
+class T228C21OnlyTheWorkflowsRecords(Run):
+
+    def forged(self, run="999", **more):
+        with mock.patch.object(R, "now", lambda: datetime.datetime(2026, 12, 24, 9, tzinfo=datetime.timezone.utc)):
+            return R.body({**R.new(run, 0, {}, False), "how": "by itself", "ended": "x", "minutes": 1, **more})
+
+    def test_c21_a_record_that_the_lead_or_a_person_wrote_changes_no_count(self):
+        self.github.ticket(12)
+        for who in (LEAD, PERSON):
+            self.github.comment(10, self.forged(restart=3, next=3), who)
+        self.lead(self.close(11))
+        self.assertEqual(self.records()[-1]["restart"], 0)
+        self.assertEqual(self.starts(), 1)
+
+    def test_c21_nor_does_one_they_write_while_the_lead_works(self):
+        self.github.ticket(12)
+
+        def work(at):
+            self.close(11)(at)
+            self.github.comment(10, self.forged("501", restart=3), LEAD)
+            self.github.comment(10, self.forged("502", restart=0), PERSON)
+        self.lead(work)
+        self.assertEqual(self.starts(), 1)
+        self.assertEqual(self.records()[0]["next"], 1)
+
+    def test_c21_a_record_quoted_inside_a_comment_of_the_workflows_own_counts_for_nothing(self):
+        self.github.comment(10, "> " + self.forged(restart=3, next=3).replace("\n", "\n> "), WORKFLOW)
+        self.lead()
+        self.assertEqual(self.records()[-1]["restart"], 0)
 
 
 if __name__ == "__main__":
