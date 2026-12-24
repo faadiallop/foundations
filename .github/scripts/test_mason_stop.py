@@ -109,6 +109,9 @@ class T228C20Record(Build):
     def test_c20_a_cancelled_lead_is_cancelled(self):
         self.assertEqual(self.lead(outcome="cancelled", status="cancelled")["how"], "cancelled")
 
+    def test_c20_so_is_one_whose_step_failed_as_the_run_was_cancelled(self):
+        self.assertEqual(self.lead(outcome="failure", status="cancelled")["how"], "cancelled")
+
     def test_c20_a_lead_that_never_began_because_a_step_before_it_failed_is_an_error(self):
         self.assertEqual(self.lead(minutes=1, outcome="skipped", status="failure")["how"], "error")
 

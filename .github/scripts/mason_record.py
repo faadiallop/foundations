@@ -78,14 +78,14 @@ def minutes_since(began):
     return round((now() - start).total_seconds() / 60)
 
 
-def how_ended(outcome, minutes, limit, result):
+def how_ended(outcome, run_cancelled, minutes, limit, result):
     if result and result.get("subtype") == "error_max_budget_usd":
         return "building cap"
     if result and result.get("subtype") == "success" and not result.get("is_error"):
         return "by itself"
     if outcome in ("cancelled", "failure") and minutes >= limit:
         return "cut off"
-    if outcome == "cancelled":
+    if outcome == "cancelled" or outcome == "failure" and run_cancelled:
         return "cancelled"
     return "by itself" if outcome == "success" and not result else "error"
 
@@ -164,7 +164,7 @@ def body(record):
 
 
 def branches(repo):
-    found = G.pages("repos/%s/git/matching-refs/heads/mason/" % repo)
+    found = G.pages("repos/%s/git/matching-refs/heads/mason" % repo)
     return {ref["ref"][len("refs/heads/"):]: ref["object"]["sha"] for ref in found}
 
 

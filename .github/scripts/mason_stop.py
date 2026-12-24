@@ -92,7 +92,8 @@ def fill(repo, blueprint, unsaved):
         R.withdraw(repo, record)
         return
     result = R.last_result(os.path.join(os.environ["RUNNER_TEMP"], "claude-execution-output.json"))
-    how = R.how_ended(os.environ.get("LEAD"), R.minutes_since(record["began"]), int(os.environ["LEAD_MINUTES"]), result)
+    how = R.how_ended(os.environ.get("LEAD"), os.environ.get("STATUS") == "cancelled", R.minutes_since(record["began"]),
+                      int(os.environ["LEAD_MINUTES"]), result)
     R.rewrite(repo, R.measure(repo, blueprint, {**R.ended(record, how, result), "unsaved": unsaved}, seen))
 
 

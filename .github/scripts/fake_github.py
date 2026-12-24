@@ -76,6 +76,8 @@ class GitHub:
 
     def answer(self, method, path, fields):
         path, _, query = path.partition("?")
+        if path.endswith("/"):
+            raise subprocess.CalledProcessError(1, "gh", stderr="gh: Request path could not be canonicalized. (HTTP 400)")
         if path == "issues":
             wanted = dict(q.split("=") for q in query.split("&"))
             return [[i for i in self.issues.values() if wanted["state"] in ("all", i["state"])
