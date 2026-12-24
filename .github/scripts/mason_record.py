@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+import datetime
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mason_gate as G  # noqa: E402
+
+MARK = re.compile(r"^<!-- mason-lead: (\{.*\}) -->\s*$", re.M)
+STAMP = "%Y-%m-%dT%H:%M:%SZ"
+MODEL = re.compile(r"claude-[a-z0-9.-]{1,40}(\[\w{1,8}\])?")
+REVIEW = re.compile(r"\W*review\s+#?\d+\b", re.I)
+RESTARTS = 3
+ENDINGS = {
+    "by itself": "it ended by itself",
+    "cut off": "it was cut off at its time limit",
+    "building cap": "it reached the building cap",
+    "error": "it met an error",
+    "cancelled": "it was cancelled",
+    "machine lost": "its machine was lost",
+}
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def number_of(blueprint):
+    found = re.fullmatch(r"#(\d+)", blueprint or "")
+    return int(found.group(1)) if found else None
+
+
+def read(comments):
+    out = []
+    for c in comments:
+        found = MARK.search(c.get("body") or "")
+        if found:
+            try:
+                out.append({**json.loads(found.group(1)), "comment": c["id"]})
+            except ValueError:
+                continue
+    return out
+
+
+def of_run(records, run):
+    return next((r for r in reversed(records) if r["run"] == run), None)
+
+
+def new(run, heads, ready):
+    return {"run": run, "restart": 0, "began": now().strftime(STAMP), "ended": None, "how": None,
+            "minutes": None, "turns": None, "cost": None, "models": [], "refused": None, "finished": None,
+            "unsaved": [], "limit": None, "next": None, "before": {"heads": heads, "ready": ready}}
+
+
+def minutes_since(began):
+    start = datetime.datetime.strptime(began, STAMP).replace(tzinfo=datetime.timezone.utc)
+    return round((now() - start).total_seconds() / 60)
+
+
+def how_ended(outcome, minutes, limit, result):
+    if result and result.get("subtype") == "error_max_budget_usd":
+        return "building cap"
+    if result and result.get("subtype") == "success" and not result.get("is_error"):
+        return "by itself"
+    if outcome in ("cancelled", "failure") and minutes >= limit:
+        return "cut off"
+    if outcome == "cancelled":
+        return "cancelled"
+    return "by itself" if outcome == "success" and not result else "error"
+
+
+def ended(record, how, result=None):
+    result = result or {}
+    cost, denials = result.get("total_cost_usd"), result.get("permission_denials")
+    return {**record, "how": how, "ended": now().strftime(STAMP), "minutes": minutes_since(record["began"]),
+            "turns": result.get("num_turns"), "cost": round(cost, 2) if cost else None,
+            "models": sorted(m for m in result.get("modelUsage") or {} if MODEL.fullmatch(m)),
+            "refused": None if denials is None else len(denials)}
+
+
+def last_result(path):
+    try:
+        with open(path) as f:
+            return [m for m in json.load(f) if m.get("type") == "result"][-1]
+    except (OSError, ValueError, IndexError, AttributeError, TypeError):
+        return None
+
+
+def finished(record, blueprint, issues, pulls, comments, saved):
+    began = record["began"]
+    return {
+        "closed": sorted(t["number"] for t in G.tickets_of(blueprint, issues) if t["state"] == "closed"
+                         and (t.get("closed_at") or "") >= began and t.get("state_reason") != "not_planned"),
+        "saved": saved,
+        "reviews": len([c for c in comments if c["created_at"] >= began and c["user"]["type"] == "Bot"
+                        and REVIEW.match(c["body"] or "")]),
+        "ready": pull_is_ready(blueprint, pulls) and not record["before"]["ready"],
+    }
+
+
+def pull_is_ready(blueprint, pulls):
+    return any(p["head"]["ref"] == "mason/b%d" % blueprint and not p.get("draft") for p in pulls)
+
+
+def listed(numbers):
+    return ", ".join("#%d" % n for n in numbers)
+
+
+def told(record):
+    did = record["finished"] or {}
+    parts = []
+    if did.get("closed"):
+        parts.append("closed %s" % listed(did["closed"]))
+    if did.get("saved"):
+        parts.append("saved new commits on %s" % listed(did["saved"]))
+    if did.get("reviews"):
+        parts.append("%d review%s of the whole work" % (did["reviews"], "s" if did["reviews"] > 1 else ""))
+    if did.get("ready"):
+        parts.append("marked the pull request ready")
+    return "; ".join(parts) or "nothing new"
+
+
+def body(record):
+    lines = ["**Mason lead %d** (%s), as the workflow records it" % (
+        record["restart"] + 1, "restart %d of %d" % (record["restart"], RESTARTS) if record["restart"] else "the first"), "",
+        "- Began: %s" % record["began"]]
+    if record["how"]:
+        lines += ["- Ended: %s, after %d minutes: %s" % (record["ended"], record["minutes"], ENDINGS[record["how"]])]
+        if record["turns"] is None:
+            lines += ["- Use: not known, since it left no result"]
+        else:
+            lines += ["- Use: %d turns, %s, on %s, with %d calls refused" % (
+                record["turns"], "$%.2f" % record["cost"] if record["cost"] else "cost not known",
+                ", ".join(record["models"]) or "a model not known", record["refused"] or 0)]
+        lines += ["- Finished: %s" % told(record)]
+    kept = {k: v for k, v in record.items() if k != "comment"}
+    return "\n".join(lines + ["", "<!-- mason-lead: %s -->" % json.dumps(kept)])
+
+
+def branches(repo):
+    found = G.pages("repos/%s/git/matching-refs/heads/mason/" % repo)
+    return {ref["ref"][len("refs/heads/"):]: ref["object"]["sha"] for ref in found}
+
+
+def heads_of(blueprint, issues, found):
+    return {str(t["number"]): found["mason/t%d" % t["number"]] for t in G.tickets_of(blueprint, issues)
+            if "mason/t%d" % t["number"] in found}
+
+
+def saved_since(repo, blueprint, record, issues):
+    found = branches(repo)
+    base = found.get("mason/b%d" % blueprint) or json.loads(G.gh("repos/%s" % repo))["default_branch"]
+    changed = [(int(n), sha) for n, sha in heads_of(blueprint, issues, found).items()
+               if record["before"]["heads"].get(n) != sha]
+    return sorted(n for n, sha in changed
+                  if json.loads(G.gh("repos/%s/compare/%s...%s?per_page=1" % (repo, base, sha)))["ahead_by"])
+
+
+def look(repo, blueprint):
+    return {"issues": G.pages("repos/%s/issues?state=all&per_page=100" % repo),
+            "pulls": G.pages("repos/%s/pulls?state=all&per_page=100" % repo),
+            "comments": G.pages("repos/%s/issues/%d/comments?per_page=100" % (repo, blueprint))}
+
+
+def measure(repo, blueprint, record, seen):
+    return {**record, "finished": finished(record, blueprint, seen["issues"], seen["pulls"], seen["comments"],
+                                           saved_since(repo, blueprint, record, seen["issues"]))}
+
+
+def open_new(repo, blueprint, run, seen):
+    record = new(run, heads_of(blueprint, seen["issues"], branches(repo)), pull_is_ready(blueprint, seen["pulls"]))
+    made = G.gh("-X", "POST", "repos/%s/issues/%d/comments" % (repo, blueprint), "-f", "body=" + body(record))
+    return {**record, "comment": json.loads(made)["id"]}
+
+
+def rewrite(repo, record):
+    G.gh("-X", "PATCH", "repos/%s/issues/comments/%d" % (repo, record["comment"]), "-f", "body=" + body(record))

@@ -80,25 +80,29 @@ def other_blueprint_of(t):
     return match.group(1) if match else None
 
 
-def lowest_blueprint_with_work(issues, pulls, elsewhere_closed=lambda ref: False):
-    issues = [i for i in issues if "pull_request" not in i]
-    state = {i["number"]: i["state"] for i in issues}
-    branches = {(p.get("head") or {}).get("ref") for p in pulls}
-    tickets = {}
+def tickets_of(blueprint, issues):
+    out = []
     for i in issues:
-        if "mason-ticket" in names(i):
+        if "pull_request" not in i and "mason-ticket" in names(i):
             match = OF_BLUEPRINT.search(i.get("body") or "")
-            if match:
-                tickets.setdefault(int(match.group(1)), []).append(i)
-    for bp in sorted(i["number"] for i in issues
-                     if "mason-blueprint" in names(i) and i["state"] == "open" and BENCH not in names(i)):
-        mine = tickets.get(bp, [])
-        for t in mine:
-            if ticket_is_ready(t, state, elsewhere_closed):
-                return bp
-        if mine and all(t["state"] == "closed" for t in mine) and "mason/b%d" % bp not in branches:
-            return bp
-    return None
+            if match and int(match.group(1)) == blueprint:
+                out.append(i)
+    return out
+
+
+def has_work(blueprint, issues, pulls, elsewhere_closed=lambda ref: False):
+    state = {i["number"]: i["state"] for i in issues if "pull_request" not in i}
+    mine = tickets_of(blueprint, issues)
+    if any(ticket_is_ready(t, state, elsewhere_closed) for t in mine):
+        return True
+    branches = {(p.get("head") or {}).get("ref") for p in pulls}
+    return bool(mine) and all(t["state"] == "closed" for t in mine) and "mason/b%d" % blueprint not in branches
+
+
+def lowest_blueprint_with_work(issues, pulls, elsewhere_closed=lambda ref: False):
+    waiting = sorted(i["number"] for i in issues if "pull_request" not in i
+                     and "mason-blueprint" in names(i) and i["state"] == "open" and BENCH not in names(i))
+    return next((bp for bp in waiting if has_work(bp, issues, pulls, elsewhere_closed)), None)
 
 
 def decide(event_name, event, owner, issues, pulls, has_token, remote=None, blueprints=None):
