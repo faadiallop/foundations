@@ -49,7 +49,16 @@ def of_run(records, run):
 
 
 def restart_after(records):
-    return (records[-1]["next"] or 0) if records else 0
+    if not records:
+        return 0
+    last = records[-1]
+    return min(last["restart"] + 1, RESTARTS) if last["next"] is None else last["next"]
+
+
+def started_by_hand(blueprint):
+    with open(os.environ["GITHUB_EVENT_PATH"]) as f:
+        event = json.load(f)
+    return os.environ["GITHUB_EVENT_NAME"] == "issues" and (event.get("issue") or {}).get("number") == blueprint
 
 
 def new(run, restart, heads, ready):
@@ -179,7 +188,8 @@ def measure(repo, blueprint, record, seen):
 
 
 def open_new(repo, blueprint, run, seen):
-    record = new(run, restart_after(read(seen["comments"])), heads_of(blueprint, seen["issues"], branches(repo)), pull_is_ready(blueprint, seen["pulls"]))
+    restart = 0 if started_by_hand(blueprint) else restart_after(read(seen["comments"]))
+    record = new(run, restart, heads_of(blueprint, seen["issues"], branches(repo)), pull_is_ready(blueprint, seen["pulls"]))
     made = G.gh("-X", "POST", "repos/%s/issues/%d/comments" % (repo, blueprint), "-f", "body=" + body(record))
     return {**record, "comment": json.loads(made)["id"]}
 

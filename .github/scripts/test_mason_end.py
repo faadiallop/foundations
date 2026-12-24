@@ -392,5 +392,40 @@ class T228C12Restarts(Run):
         self.assertEqual(self.github.starts, [(REPO, "faadiallop/private#7")])
 
 
+class T228C13StartedAnew(Run):
+
+    OWN = {"event": "issues", "payload": {"action": "unlabeled", "label": {"name": "mason-bench"}, "issue": {"number": 10}}}
+
+    def setUp(self):
+        super().setUp()
+        for number in range(12, 20):
+            self.github.ticket(number)
+
+    def test_c13_a_build_that_is_over_and_started_again_has_three_restarts_anew(self):
+        for number in range(11, 15):
+            self.lead(self.close(number))
+        self.assertEqual(self.starts(), 3)
+        for number in range(15, 19):
+            self.lead(self.close(number))
+        self.assertEqual([r["restart"] for r in self.records()], [0, 1, 2, 3] * 2)
+        self.assertEqual(self.starts(), 6)
+
+    def test_c13_his_own_label_on_the_blueprint_is_a_new_build_though_the_restart_sent_never_began(self):
+        self.lead(self.close(11))
+        self.assertEqual(self.records()[-1]["next"], 1)
+        self.lead(self.close(12), **self.OWN)
+        self.assertEqual(self.records()[-1]["restart"], 0)
+
+    def test_c13_a_label_on_another_issue_is_no_new_build_of_this_one(self):
+        self.lead(self.close(11))
+        self.lead(self.close(12), event="issues", payload={"action": "labeled", "issue": {"number": 20}})
+        self.assertEqual(self.records()[-1]["restart"], 1)
+
+    def test_c13_a_lead_that_nothing_has_yet_judged_is_followed_by_a_restart_and_not_by_a_new_build(self):
+        self.run_script(B, GITHUB_RUN_ID="400")
+        self.lead(self.close(11))
+        self.assertEqual(self.records()[-1]["restart"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
