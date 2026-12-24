@@ -98,6 +98,13 @@ def waiting_blueprints(issues):
                   and "mason-blueprint" in names(i) and i["state"] == "open" and BENCH not in names(i))
 
 
+def pulls_of(blueprint, pulls):
+    """The pull requests of this blueprint's branch, never one from a fork's branch of the same name."""
+    def home(side):
+        return (side.get("repo") or {}).get("full_name")
+    return [p for p in pulls if p["head"]["ref"] == "mason/b%d" % blueprint and home(p["head"]) == home(p.get("base") or {})]
+
+
 def has_work(blueprint, issues, pulls, elsewhere_closed=lambda ref: False):
     if blueprint not in waiting_blueprints(issues):
         return False
@@ -105,8 +112,10 @@ def has_work(blueprint, issues, pulls, elsewhere_closed=lambda ref: False):
     mine = tickets_of(blueprint, issues)
     if any(ticket_is_ready(t, state, elsewhere_closed) for t in mine):
         return True
-    branches = {(p.get("head") or {}).get("ref") for p in pulls}
-    return bool(mine) and all(t["state"] == "closed" for t in mine) and "mason/b%d" % blueprint not in branches
+    if not mine or any(t["state"] == "open" for t in mine):
+        return False
+    found = pulls_of(blueprint, pulls)
+    return not found or any(p.get("state") == "open" and p.get("draft") for p in found)
 
 
 def lowest_blueprint_with_work(issues, pulls, elsewhere_closed=lambda ref: False):

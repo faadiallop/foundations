@@ -137,7 +137,7 @@ def finished(record, blueprint, issues, pulls, comments, saved):
 
 
 def pull_is_ready(blueprint, pulls):
-    return any(p["head"]["ref"] == "mason/b%d" % blueprint and not p.get("draft") for p in pulls)
+    return any(not p.get("draft") and (p["state"] == "open" or p.get("merged_at")) for p in G.pulls_of(blueprint, pulls))
 
 
 def listed(numbers):

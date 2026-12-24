@@ -519,6 +519,19 @@ class T228C15WaitsOnHim(Run):
         self.assertEqual(self.ended(setup), 1)
 
 
+class T230C33CarriesOn(Run):
+
+    def test_c33_a_lead_that_ends_before_the_review_or_during_the_checks_is_followed_by_one_that_carries_on(self):
+        self.github.pull("mason/b10", draft=True)
+        self.lead(self.close(11))
+        self.assertEqual(self.starts(), 1)
+        self.lead(lambda at: self.github.comment(10, "Review 1, 2026-12-24: no findings.", LEAD, at))
+        self.assertEqual(self.starts(), 2)
+        self.lead(lambda at: self.github.pulls[0].update(draft=False))
+        self.assertEqual(self.starts(), 2)
+        self.assertFalse(self.benched())
+
+
 class T228C16Cancelled(Run):
 
     def test_c16_a_build_cancelled_while_its_lead_is_at_work_goes_on_the_bench_and_is_not_restarted(self):
