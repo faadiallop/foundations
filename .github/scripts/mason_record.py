@@ -115,10 +115,10 @@ def how_ended(outcome, run_cancelled, minutes, limit, result):
         return "building cap"
     if result and result.get("subtype") == "success" and not result.get("is_error"):
         return "by itself"
-    if outcome in ("cancelled", "failure") and minutes >= limit:
-        return "cut off"
     if outcome == "cancelled" or outcome == "failure" and run_cancelled:
         return "cancelled"
+    if outcome == "failure" and minutes >= limit:
+        return "cut off"
     return "by itself" if outcome == "success" and not result else "error"
 
 

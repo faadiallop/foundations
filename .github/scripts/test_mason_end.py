@@ -557,6 +557,13 @@ class T228C16Cancelled(Run):
         self.assertIn("@" + OWNER, self.github.bodies(10)[-1])
         self.assertIn("cancelled", self.github.bodies(10)[-1])
 
+    def test_c16_so_does_one_cancelled_as_its_time_runs_out(self):
+        for outcome in ("cancelled", "failure"):
+            with self.subTest(outcome=outcome):
+                self.setUp()
+                self.lead(outcome=outcome, status="cancelled", LEAD_MINUTES="20")
+                self.assertEqual((self.starts(), self.benched()), (0, True))
+
     def test_c16_it_goes_on_the_bench_though_all_that_is_left_waits(self):
         self.lead(lambda at: self.github.ticket(11, labels=["mason-bench"]), outcome="cancelled", status="cancelled")
         self.assertTrue(self.benched())

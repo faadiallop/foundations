@@ -112,6 +112,13 @@ class T228C20Record(Build):
     def test_c20_so_is_one_whose_step_failed_as_the_run_was_cancelled(self):
         self.assertEqual(self.lead(outcome="failure", status="cancelled")["how"], "cancelled")
 
+    def test_t228_c16_a_lead_that_someone_cancels_in_its_last_minute_or_later_is_cancelled_and_not_cut_off(self):
+        for minutes in (120, 121, 130):
+            for outcome in ("cancelled", "failure"):
+                with self.subTest(minutes=minutes, outcome=outcome):
+                    self.setUp()
+                    self.assertEqual(self.lead(minutes=minutes, outcome=outcome, status="cancelled")["how"], "cancelled")
+
     def test_c20_a_lead_that_never_began_because_a_step_before_it_failed_is_an_error(self):
         self.assertEqual(self.lead(minutes=1, outcome="skipped", status="failure")["how"], "error")
 
