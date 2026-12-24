@@ -113,6 +113,29 @@ jobs:
           HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
         run: python3 -I mason-foundations/.github/scripts/mason_gate.py
 
+      # The build's own Claude Code, at one exact version, in a folder outside the work's
+      # checkout. In it the name "sonnet", which the lead, the builders and the reviewer run on,
+      # means Sonnet 5.6; that takes 2.1.354 or later, and the action's own version is older. The
+      # package's install script is run by name, since npm 12 no longer runs it by itself.
+      - name: Install Claude Code
+        id: claude
+        if: steps.recheck.outputs.start == 'true'
+        timeout-minutes: 5
+        env:
+          VERSION: "2.1.357"
+        run: |
+          home="$RUNNER_TEMP/claude-code"
+          npm install --prefix "$home" --ignore-scripts --no-audit --no-fund "@anthropic-ai/claude-code@$VERSION"
+          node "$home/node_modules/@anthropic-ai/claude-code/install.cjs"
+          path="$home/node_modules/.bin/claude"
+          found="$("$path" --version)" || true
+          if [ "$found" != "$VERSION (Claude Code)" ]; then
+            echo "::error::Claude Code $VERSION was asked for, and the version installed is: ${found:-none}"
+            exit 1
+          fi
+          echo "Installed $found"
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+
       - name: Lead the build
         if: steps.recheck.outputs.start == 'true'
         timeout-minutes: 120
@@ -121,12 +144,15 @@ jobs:
         # every subagent it starts (platform: code.claude.com, sub-agents and env-vars pages).
         # MASON_START_TOKEN, the owner's token, lets the reviewer start the paid checks in
         # faadiallop/mason-test. It stays out of GH_TOKEN, so every other call is still the app's.
+        # DISABLE_AUTOUPDATER keeps Claude Code at the version installed above.
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+          DISABLE_AUTOUPDATER: "1"
           MASON_START_TOKEN: ${{ secrets.MASON_START_TOKEN }}
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          path_to_claude_code_executable: ${{ steps.claude.outputs.path }}
           plugin_marketplaces: ./mason-foundations
           plugins: |
             thought-and-word@foundations
