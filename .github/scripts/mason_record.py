@@ -135,6 +135,8 @@ def body(record):
                 record["turns"], "$%.2f" % record["cost"] if record["cost"] else "cost not known",
                 ", ".join(record["models"]) or "a model not known", record["refused"] or 0)]
         lines += ["- Finished: %s" % told(record)]
+        lines += ["- Not saved, since GitHub refused the push: %s" % ", ".join("`%s`" % b for b in record["unsaved"])
+                  ] if record["unsaved"] else []
     kept = {k: v for k, v in record.items() if k != "comment"}
     return "\n".join(lines + ["", "<!-- mason-lead: %s -->" % json.dumps(kept)])
 

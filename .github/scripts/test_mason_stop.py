@@ -1,9 +1,12 @@
 import datetime
+import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -12,6 +15,7 @@ import mason_begin as B  # noqa: E402
 import mason_gate as G  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
+from fake_git_server import Server  # noqa: E402
 from fake_github import GitHub, OWNER as PERSON  # noqa: E402
 
 OWNER = "faadiallop"
@@ -25,40 +29,27 @@ def ticket(number, labels=(), state="open"):
     return issue(number, ["mason-ticket", *labels], state)
 
 
-class C8StopBenchesBuilding(unittest.TestCase):
+class C8StopPutsBackBuilding(unittest.TestCase):
 
-    def test_c8_building_ticket_goes_on_the_bench(self):
-        moves = S.stopped([ticket(11, ["mason-building"])], OWNER)
-        self.assertEqual([m["number"] for m in moves], [11])
-        self.assertEqual(moves[0]["remove"], "mason-building")
-        self.assertEqual(moves[0]["add"], "mason-bench")
-
-    def test_c8_comment_says_the_run_ended_and_names_the_owner(self):
-        comment = S.stopped([ticket(11, ["mason-building"])], OWNER)[0]["comment"]
-        self.assertIn("ended", comment)
-        self.assertIn("@" + OWNER, comment)
-
-    def test_c8_comment_says_only_what_holds_after_a_green_run_too_neither_failure_nor_time_limit(self):
-        comment = S.stopped([ticket(11, ["mason-building"])], OWNER)[0]["comment"].lower()
-        for word in ("fail", "time limit", "timed out", "two hours"):
-            self.assertNotIn(word, comment)
+    def test_c8_building_ticket_is_put_back(self):
+        self.assertEqual(S.building([ticket(11, ["mason-building"])]), [11])
 
     def test_c8_closed_ticket_stays_closed_and_untouched(self):
         closed = ticket(12, ["mason-building"], state="closed")
-        self.assertEqual(S.stopped([closed], OWNER), [])
+        self.assertEqual(S.building([closed]), [])
 
     def test_c8_unstarted_ticket_stays_ready(self):
-        self.assertEqual(S.stopped([ticket(13)], OWNER), [])
+        self.assertEqual(S.building([ticket(13)]), [])
 
     def test_c8_only_the_building_ones_among_many(self):
         issues = [ticket(11, ["mason-building"]), ticket(12, state="closed"), ticket(13),
                   ticket(14, ["mason-bench"]), ticket(15, ["mason-building"]),
                   issue(10, ["mason-blueprint"])]
-        self.assertEqual([m["number"] for m in S.stopped(issues, OWNER)], [11, 15])
+        self.assertEqual(S.building(issues), [11, 15])
 
     def test_c8_a_pull_request_is_not_a_ticket(self):
         pr = {**ticket(16, ["mason-building"]), "pull_request": {}}
-        self.assertEqual(S.stopped([pr], OWNER), [])
+        self.assertEqual(S.building([pr]), [])
 
 
 REPO = "faadiallop/foundations"
@@ -197,6 +188,111 @@ class T228C20Record(Build):
         self.assertNotIn("PRIVATE", self.github.bodies(10)[0])
         self.assertNotIn("@", self.github.bodies(10)[0])
         self.assertEqual(self.record()["models"], ["claude-sonnet-5-6"])
+
+
+def git(folder, *args):
+    named = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "init.defaultBranch=main"]
+    return subprocess.run(["git", "-C", str(folder), *named, *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+class T228C17SavesTheWork(Build):
+
+    def setUp(self):
+        super().setUp()
+        self.github.ticket(11, labels=["mason-building"])
+        self.home, self.work = self.temp / "server" / (REPO + ".git"), self.temp / "work"
+        self.home.mkdir(parents=True)
+        self.work.mkdir()
+        git(self.home, "init", "-q", "--bare")
+        git(self.home, "config", "http.receivepack", "true")
+        git(self.work, "init", "-q")
+        git(self.work, "remote", "add", "origin", str(self.home))
+        git(self.work, "commit", "-q", "--allow-empty", "-m", "base")
+        git(self.work, "push", "-q", "origin", "main", "main:refs/heads/mason/b10")
+        git(self.work, "checkout", "-q", "-b", "mason/t11")
+        self.server = Server(self.temp / "server")
+        self.addCleanup(self.server.close)
+        (self.temp / "sign-in").write_text("newest-sign-in\n")
+
+    def build(self):
+        git(self.work, "commit", "-q", "--allow-empty", "-m", "C1 passes")
+        return git(self.work, "rev-parse", "HEAD")
+
+    def stop(self, good=(), **env):
+        self.server.good = set(good)
+        self.run_script(B)
+        said = io.StringIO()
+        env = {"GITHUB_SERVER_URL": self.server.url, "MASON_SIGNIN_FILE": str(self.temp / "sign-in"),
+               "no_proxy": "127.0.0.1", "LEAD": "failure", "STATUS": "failure", **env}
+        with redirect_stdout(said), redirect_stderr(said):
+            self.code = self.run_script(S, minutes=30, **env)
+        return said.getvalue()
+
+    def pushed(self):
+        return git(self.home, "for-each-ref", "--format=%(objectname)", "refs/heads/mason/t11")
+
+    def test_c17_a_ticket_left_building_goes_back_to_unstarted_with_no_bench_and_no_comment(self):
+        self.stop()
+        self.assertEqual(self.github.labels(11), {"mason-ticket"})
+        self.assertEqual(self.github.bodies(11), [])
+
+    def test_c17_what_the_builder_committed_is_pushed_on_the_tickets_branch_with_the_newest_sign_in(self):
+        commit = self.build()
+        self.stop(good=["newest-sign-in", "workflow-token"])
+        self.assertEqual(self.pushed(), commit)
+        self.assertEqual(set(self.server.asked), {"newest-sign-in"})
+        self.assertEqual(self.record()["unsaved"], [])
+
+    def test_c17_a_sign_in_that_no_longer_works_gives_way_to_the_workflows_own(self):
+        commit = self.build()
+        self.stop(good=["workflow-token"])
+        self.assertEqual(self.pushed(), commit)
+        self.assertEqual(self.record()["unsaved"], [])
+
+    def test_c17_with_no_sign_in_file_the_workflows_own_is_used(self):
+        commit = self.build()
+        for name in ("", str(self.temp / "gone")):
+            self.stop(good=["workflow-token"], MASON_SIGNIN_FILE=name)
+            self.assertEqual(self.pushed(), commit)
+        self.assertEqual(set(self.server.asked), {"workflow-token"})
+
+    def test_c17_a_push_that_is_refused_is_named_in_the_record_and_the_ticket_still_goes_back(self):
+        self.build()
+        self.stop()
+        self.assertEqual(self.pushed(), "")
+        self.assertEqual(self.record()["unsaved"], ["mason/t11"])
+        self.assertIn("mason/t11", self.github.bodies(10)[0].split("<!--")[0])
+        self.assertEqual(self.github.labels(11), {"mason-ticket"})
+
+    def test_c17_a_ticket_with_nothing_committed_pushes_nothing(self):
+        self.stop(good=["workflow-token"])
+        self.assertEqual(self.server.asked, [])
+        self.assertEqual(self.pushed(), "")
+        self.assertEqual(self.record()["unsaved"], [])
+
+    def test_c17_the_push_runs_no_hook_and_follows_no_setting_left_in_the_work(self):
+        commit = self.build()
+        hook = self.work / ".git" / "hooks" / "pre-push"
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text("#!/bin/sh\ntouch %s\n" % (self.temp / "ran"))
+        hook.chmod(0o755)
+        git(self.work, "config", "url.http://127.0.0.1:1/.insteadOf", self.server.url + "/")
+        self.stop(good=["newest-sign-in"])
+        self.assertEqual(self.pushed(), commit)
+        self.assertFalse((self.temp / "ran").exists())
+
+    def test_c17_no_sign_in_is_printed(self):
+        self.build()
+        said = self.stop()
+        self.assertIn("mason/t11", said)
+        self.assertNotIn("newest-sign-in", said)
+        self.assertNotIn("workflow-token", said)
+
+    def test_c17_a_ticket_that_cannot_be_put_back_fails_the_step_and_the_record_is_still_filled_in(self):
+        self.github.refuse = lambda method, path: method == "DELETE"
+        self.stop()
+        self.assertEqual(self.code, 1)
+        self.assertEqual(self.record()["how"], "error")
 
 
 if __name__ == "__main__":
