@@ -145,6 +145,12 @@ def taken_up(records, run, gate_failed):
     return int(records[-1]["run"]) > int(run) or gate_failed and records[-1]["how"] is None
 
 
+def put_back(repo, tickets):
+    S.put_back(repo, S.building(tickets))
+    for t in tickets:
+        t["labels"] = [l for l in t["labels"] if l["name"] != S.BUILDING]
+
+
 def follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, has_token, send_start, bench):
     """Carry the build of one blueprint on, or end it. True when this repository needs no other start from this run."""
     if taken_up(R.read(seen["comments"]), run, build == "skipped"):
@@ -152,11 +158,7 @@ def follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, has_token
     records = judged(repo, blueprint, run, seen, build)
     issues, pulls = seen["issues"], seen["pulls"]
     if records[-1]["run"] == run:
-        left = S.building(G.tickets_of(blueprint, issues))
-        S.put_back(repo, left)
-        for t in issues:
-            if t["number"] in left:
-                t["labels"] = [l for l in t["labels"] if l["name"] != S.BUILDING]
+        put_back(repo, G.tickets_of(blueprint, issues))
     decision = decide(blueprint, run, records, issues, pulls, elsewhere_closed, has_token)
     record = {**R.of_run(records, run), "next": decision["restart"]}
     attempt("the record's edit", lambda: R.rewrite(repo, record))
@@ -207,11 +209,11 @@ def main():
     signal, ref = os.environ.get("SIGNAL", "").lower() or None, os.environ.get("BLUEPRINT", "")
     recorded = R.since(repo, os.environ.get("SINCE", ""))
     mine = next(((n, R.of_run(found, run)) for n, found in recorded.items() if R.of_run(found, run)), None)
-    blueprint = mine[0] if mine else R.number_of(ref)
-    abroad = not mine and "/" in ref
     if mine and (mine[1]["next"] or mine[1]["told"]):
         log("end: sent nothing: this run's record says already what followed")
         return 0
+    blueprint = mine[0] if mine else R.number_of(ref)
+    abroad = not mine and "/" in ref
     if not mine and build == "cancelled" and not (abroad and os.environ.get("LEAD", "") not in ("", "skipped")):
         log("end: sent nothing: the run was cancelled before its lead began")
         return 0
@@ -261,6 +263,8 @@ def main():
             settled |= follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, bool(token),
                               lambda: start(repo, signal, send, time.sleep, say), bench)
     elif abroad:
+        if not os.environ.get("LEAD"):
+            put_back(repo, [i for i in issues if (G.other_blueprint_of(i) or "").lower() == ref.lower()])
         stalled = ticket_that_stalled(ref, shut, next_work(), build == "cancelled")
         if stalled:
             bench(stalled)

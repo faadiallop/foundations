@@ -726,6 +726,22 @@ class T228AnotherReposBlueprint(Run):
         self.assertEqual(self.starts(), 1)
         self.assertNotIn("mason-bench", self.github.labels(12))
 
+    def lost(self, **more):
+        self.github.ticket(12, "faadiallop/bootcamp#5", labels=["mason-building"])
+        self.github.blueprint(20)
+        self.github.ticket(21, 20, labels=["mason-building"])
+        self.end(BUILD="failure", BLUEPRINT="faadiallop/bootcamp#5", **more)
+        self.assertIn("mason-building", self.github.labels(21))
+
+    def test_c31_when_its_machine_is_lost_its_ticket_here_goes_back_and_no_other_builds(self):
+        self.lost()
+        self.assertNotIn("mason-building", self.github.labels(12))
+        self.assertIn("mason-bench", self.github.labels(11))
+
+    def test_c31_where_its_own_machine_put_its_tickets_back_one_marked_since_is_left_alone(self):
+        self.lost(LEAD="failure")
+        self.assertIn("mason-building", self.github.labels(12))
+
     def test_c16_nor_is_one_that_was_cancelled(self):
         self.run_abroad(self.close(11), outcome="cancelled", status="cancelled")
         self.assertEqual(self.starts(), 0)
