@@ -12,6 +12,7 @@ from unittest import mock
 import mason_gate as G
 import mason_record as R
 
+GH = G.gh
 REPO = "faadiallop/foundations"
 BEGAN = datetime.datetime(2026, 12, 24, 10, 0, tzinfo=datetime.timezone.utc)
 WORKFLOW = {"login": "github-actions[bot]", "type": "Bot"}
@@ -139,13 +140,38 @@ class GitHub:
         return []
 
 
+class Shaky(GitHub):
+    """GitHub behind the real `gh` helper, where the one call numbered `at` goes wrong once: it fails before GitHub does
+    anything, or, where `lost`, GitHub does it and the answer never comes."""
+
+    def __init__(self, repo):
+        super().__init__(repo)
+        self.at, self.lost, self.asked = None, False, []
+
+    def __call__(self, *args, token=None):
+        with mock.patch.object(subprocess, "run", self.program), mock.patch("time.sleep"):
+            return GH(*args, **({"token": token} if token else {}))
+
+    def program(self, command, **_):
+        fails = len(self.asked) == self.at
+        self.asked.append(command[2:])
+        if fails and not self.lost:
+            raise subprocess.CalledProcessError(1, "gh", stderr="gh: Bad Gateway (HTTP 502)")
+        out = super().__call__(*command[2:])
+        if fails:
+            raise subprocess.CalledProcessError(1, "gh", stderr='Post "https://api.github.com/x": EOF')
+        return subprocess.CompletedProcess(command, 0, out, "")
+
+
 class Build(unittest.TestCase):
+
+    GITHUB = GitHub
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.temp = Path(folder.name)
-        self.github = GitHub(REPO)
+        self.github = self.GITHUB(REPO)
         self.github.blueprint(10)
         self.github.ticket(11)
 

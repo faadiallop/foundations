@@ -13,7 +13,7 @@ import mason_end as E  # noqa: E402
 import mason_gate as G  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
-from fake_github import Build, LEAD, OWNER as PERSON, WORKFLOW  # noqa: E402
+from fake_github import Build, LEAD, OWNER as PERSON, Shaky, WORKFLOW  # noqa: E402
 
 OWNER = "faadiallop"
 REPO = "faadiallop/foundations"
@@ -1304,6 +1304,154 @@ class T230C31NothingPassedOn(Run):
         self.github.blueprint(10, cap="$60")
         self.lose(minutes=400)
         self.assertEqual((self.records()[0]["minutes"], R.used(self.records())[0]), (120, 19.2))
+
+
+class T230C31ACallThatFailsOnce(Run):
+
+    GITHUB = Shaky
+
+    def by_itself(self, work, outcome="success", status="success", cost=2.0, subtype="success"):
+        self.run_script(B)
+        work(self.stamp(10))
+        self.keep([{"type": "result", "subtype": subtype, "is_error": subtype != "success", "num_turns": 9,
+                    "total_cost_usd": cost, "modelUsage": {}, "permission_denials": []}])
+        self.run_script(S, minutes=20, LEAD=outcome, STATUS=status)
+        return {"LEAD": outcome, "BUILD": status}
+
+    def restarted(self):
+        self.github.comment(11, "Waited on by: faadiallop/other#7")
+        return self.by_itself(self.close(11))
+
+    def merged(self):
+        def work(at):
+            for number in (11, 12):
+                self.close(number)(at)
+            self.github.issues[10].update(state="closed")
+            self.github.pulls[0].update(state="closed", draft=False, merged_at=at)
+        return self.by_itself(work)
+
+    def ready(self):
+        def work(at):
+            for number in (11, 12):
+                self.close(number)(at)
+            self.github.pulls[0].update(draft=False)
+        return self.by_itself(work)
+
+    def waits(self):
+        return self.by_itself(lambda at: [self.github.ticket(n, labels=["mason-bench"]) for n in (11, 12)])
+
+    def capped(self):
+        return self.by_itself(self.close(11), "failure", "failure", 59.5, "error_max_budget_usd")
+
+    def cancelled(self):
+        self.github.pulls.clear()
+        return self.by_itself(self.close(11), "cancelled", "cancelled", 0, "none")
+
+    def lost(self):
+        self.github.refs = {"mason/b10": "base"}
+        self.run_script(B)
+        self.github.refs["mason/t12"] = "new"
+        self.github.ticket(11, labels=["mason-building"])
+        return {"BUILD": "failure", "BLUEPRINT": ""}
+
+    def never_began(self):
+        self.past(cost=1.0)
+        return {"BUILD": "failure"}
+
+    def abroad(self):
+        self.github.issues = {}
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "Building cap: $60"}
+        self.github.ticket(11, "faadiallop/bootcamp#5")
+        return {"BLUEPRINT": "faadiallop/bootcamp#5", "LEAD": "success"}
+
+    def after(self, ending, at=None, lost=False):
+        self.setUp()
+        self.github.ticket(12)
+        self.github.pull("mason/b10", draft=True)
+        env = ending()
+        self.github.asked, self.github.at, self.github.lost = [], at, lost
+        self.assertEqual(self.end(**env), 0)
+        return {"comments": {n: self.github.bodies(n) for n in self.github.comments},
+                "labels": {n: self.github.labels(n) for n in self.github.issues}, "starts": sorted(set(self.github.starts))}
+
+    def test_c31_the_end_job_does_the_same_whichever_of_its_calls_fails_once(self):
+        endings = {self.restarted: "restart 1 of 3", self.merged: "is merged", self.ready: "waits for your yes",
+                   self.waits: "waits for your answer", self.capped: "reached its building cap",
+                   self.cancelled: "was cancelled while", self.lost: "restart 1 of 3",
+                   self.never_began: "failed before its lead began", self.abroad: "closed no ticket here"}
+        for ending, word in endings.items():
+            whole = self.after(ending)
+            self.assertIn(word, "".join(sum(whole["comments"].values(), [])))
+            calls = [" ".join(asked)[:90] for asked in self.github.asked]
+            self.assertGreater(len(calls), 4)
+            for at, call in enumerate(calls):
+                for lost in (False, True):
+                    with self.subTest(ending=ending.__name__, call=call, lost=lost):
+                        self.assertEqual(self.after(ending, at, lost), whole)
+
+    def test_c20_the_stop_step_fills_in_the_same_record_whichever_of_its_calls_fails_once(self):
+        def stop(at=None, lost=False):
+            self.setUp()
+            self.github.refs = {"mason/b10": "base"}
+            self.github.ticket(12, labels=["mason-building"])
+            self.run_script(B)
+            self.close(11)(self.stamp(5))
+            self.github.refs["mason/t12"] = "new"
+            self.keep([{"type": "result", "subtype": "success", "num_turns": 9, "total_cost_usd": 2.0}])
+            self.github.asked, self.github.at, self.github.lost = [], at, lost
+            self.assertEqual(self.run_script(S, minutes=20, LEAD="success", STATUS="success"), 0)
+            return self.github.bodies(10), self.github.labels(12)
+        whole = stop()
+        self.assertEqual((self.records()[0]["how"], self.records()[0]["cost"]), ("by itself", 2.0))
+        calls = [" ".join(asked)[:90] for asked in self.github.asked]
+        self.assertGreater(len(calls), 4)
+        for at, call in enumerate(calls):
+            for lost in (False, True):
+                with self.subTest(call=call, lost=lost):
+                    self.assertEqual(stop(at, lost), whole)
+
+
+class T230C29AStepRefusedForGood(Run):
+
+    def setUp(self):
+        super().setUp()
+        self.github.ticket(12)
+        self.github.pull("mason/b10", draft=True)
+
+    def ends(self, refused):
+        self.run_script(B)
+        self.run_script(S, minutes=20, LEAD="cancelled", STATUS="cancelled")
+        self.github.refuse = lambda method, path: method == refused[0] and refused[1] in path
+        self.end(BUILD="cancelled", LEAD="cancelled")
+        said = [b for b in self.github.bodies(90) if b.startswith("@")]
+        self.assertEqual(len(said), 1)
+        self.assertIn("was cancelled while its lead was at work", said[0])
+        self.assertEqual(self.starts(), 0)
+        return said[0]
+
+    def test_c29_the_message_comes_though_the_records_edit_is_refused(self):
+        self.ends(("PATCH", "/issues/comments/"))
+        self.assertTrue(self.benched())
+
+    def test_c29_the_message_comes_though_the_bench_label_is_refused_and_says_how_to_go_on_without_it(self):
+        said = self.ends(("POST", "/labels"))
+        self.assertFalse(self.benched())
+        self.assertIn("GitHub refused to put `mason-bench` on #10, so start the `Mason` workflow by hand instead", said)
+        self.assertNotIn("On the bench", self.github.bodies(10)[0])
+
+    def test_c18_a_comment_refused_for_good_does_not_stop_the_starts_that_follow(self):
+        self.github.comment(11, "Waited on by: faadiallop/other#7")
+        self.github.refuse = lambda method, path: path.endswith(("other/actions/workflows/mason.yml/dispatches", "issues/10/comments"))
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+        with mock.patch.object(self.github, "refuse", None):
+            self.run_script(B)
+            self.close(11)(self.stamp(5))
+            self.close(12)(self.stamp(5))
+            self.github.pulls[0].update(draft=False)
+            self.run_script(S, minutes=20, LEAD="success", STATUS="success")
+        self.end()
+        self.assertEqual(self.github.starts, [(REPO, None)])
 
 
 class T230C30TheGateFailed(Run):

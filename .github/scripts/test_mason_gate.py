@@ -1,7 +1,9 @@
 import json
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_gate as G  # noqa: E402
@@ -584,6 +586,85 @@ class T230C33DraftIsWork(unittest.TestCase):
     def test_c33_a_strangers_branch_of_the_same_name_is_not_the_builds(self):
         for head in ("stranger/x", None):
             self.assertTrue(self.starts(self.pull(draft=False, head=head)))
+
+
+class T230C31AsksAgain(unittest.TestCase):
+    """The one helper through which every script here asks GitHub, down to the program it runs."""
+
+    COMMENT = ("-X", "POST", "repos/o/r/issues/10/comments", "-f", "body=the build is over\n")
+
+    def ask(self, args, *answers):
+        """Each answer is what `gh` prints, or its error; the last one is given for ever."""
+        self.asked, self.waits, left = [], [], list(answers)
+
+        def program(command, timeout=None, **_):
+            self.limit = timeout
+            self.asked.append(command[2:])
+            answer = left.pop(0) if left[1:] else left[0]
+            if isinstance(answer, Exception):
+                raise answer
+            return subprocess.CompletedProcess(command, 0, answer, "")
+        with mock.patch.object(subprocess, "run", program), mock.patch("time.sleep", self.waits.append):
+            return G.gh(*args)
+
+    def error(self, said):
+        return subprocess.CalledProcessError(1, "gh", stderr=said)
+
+    PASSING = ("gh: Bad Gateway (HTTP 502)", "gh: HTTP 503", "gh: Too many requests (HTTP 429)",
+               "gh: You have exceeded a secondary rate limit. Please wait a few minutes before you try again. (HTTP 403)",
+               "gh: Something went wrong while executing your query.", 'Get "https://api.github.com/x": EOF',
+               "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com")
+    PLAIN = ("gh: Bad credentials (HTTP 401)", "gh: Resource not accessible by integration (HTTP 403)",
+             "gh: Not Found (HTTP 404)", "gh: Validation Failed (HTTP 422)",
+             "gh: Could not resolve to an Issue with the number of 9.")
+
+    def test_c31_an_error_that_may_pass_is_asked_again_after_a_short_wait(self):
+        for said in self.PASSING:
+            with self.subTest(said=said):
+                self.assertEqual(self.ask(["repos/o/r"], self.error(said), "{}"), "{}")
+                self.assertEqual(len(self.asked), 2)
+                self.assertLessEqual(self.waits[0], 5)
+
+    def test_c31_a_call_that_hangs_is_ended_and_asked_again(self):
+        self.assertEqual(self.ask(["repos/o/r"], subprocess.TimeoutExpired("gh", 60), "{}"), "{}")
+        self.assertTrue(0 < (self.limit or 0) <= 60)
+
+    def test_c31_it_gives_up_after_a_few_tries_and_within_half_a_minute(self):
+        for error in (self.error(self.PASSING[0]), subprocess.TimeoutExpired("gh", 60)):
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.ask(["repos/o/r"], error)
+            self.assertIn(len(self.asked), range(3, 6))
+            self.assertLess(sum(self.waits), 30)
+
+    def test_c31_a_plain_refusal_is_not_asked_again(self):
+        for said in self.PLAIN:
+            with self.subTest(said=said), self.assertRaises(subprocess.CalledProcessError):
+                self.ask(["repos/o/r"], self.error(said), "{}")
+            self.assertEqual(len(self.asked), 1)
+
+    def test_c31_a_start_is_asked_for_once_since_its_sender_tries_again_itself(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.ask(["-X", "POST", "repos/o/r/actions/workflows/mason.yml/dispatches", "-f", "ref=main"],
+                     self.error(self.PASSING[0]))
+        self.assertEqual(len(self.asked), 1)
+
+    def test_c31_a_comment_whose_answer_was_lost_is_found_and_not_made_twice(self):
+        made = {"id": 7, "body": "the build is over"}
+        found = self.ask(self.COMMENT, self.error(self.PASSING[-1]), json.dumps([[{"id": 6, "body": "other"}, made]]))
+        self.assertEqual(json.loads(found), made)
+        self.assertEqual([a for a in self.asked if "POST" in a], [list(self.COMMENT)])
+
+    def test_c31_only_a_comment_made_since_it_was_asked_for_is_taken_for_it(self):
+        with mock.patch("time.time", lambda: 1798106400):
+            self.ask(self.COMMENT, self.error(self.PASSING[0]), "[[]]", '{"id": 8}')
+        self.assertIn("repos/o/r/issues/10/comments?since=2026-12-24T09:59:00Z&per_page=100", self.asked[1])
+        self.assertEqual(self.asked[2], list(self.COMMENT))
+
+    def test_c31_what_was_taken_off_though_the_answer_was_lost_counts_as_taken_off(self):
+        off = ("-X", "DELETE", "repos/o/r/issues/11/labels/mason-building")
+        self.assertEqual(self.ask(off, self.error(self.PASSING[-1]), self.error(self.PLAIN[2])), "")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.ask(off, self.error(self.PLAIN[2]))
 
 
 if __name__ == "__main__":

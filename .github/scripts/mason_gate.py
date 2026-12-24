@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mason_cap as C  # noqa: E402
@@ -12,6 +13,9 @@ BENCH = "mason-bench"
 STARTED = {"mason-building", BENCH}
 BLOCKER = re.compile(r"(?<![\w./-])#(\d+)")
 OTHER_REPO = re.compile(r"(?<![\w./-])([\w.-]+/[\w.-]+#\d+)")
+LONGEST_CALL = 60
+WAITS = (2, 5, 10)
+PASSES = re.compile(r"HTTP (429|5\d\d)\b|secondary rate limit|something went wrong", re.I)
 OF_BLUEPRINT = re.compile(r"^Blueprint:\s*#(\d+)\s*$", re.M)
 OF_OTHER_BLUEPRINT = re.compile(r"^Blueprint:\s*([\w.-]+/[\w.-]+#\d+)\s*$", re.M)
 
@@ -187,8 +191,46 @@ def outputs(decision):
     return "start=%s\nblueprint=%s\n" % (str(decision["start"]).lower(), ref)
 
 
-def gh(*args):
-    return subprocess.run(["gh", "api", *args], check=True, capture_output=True, text=True).stdout
+def may_pass(said):
+    """Whether an error may pass by itself. `gh` begins GitHub's own answer with "gh: ": where that is missing, none came."""
+    return bool(PASSES.search(said)) or not said.startswith("gh: ")
+
+
+def ask(args, env):
+    try:
+        return subprocess.run(["gh", "api", *args], check=True, capture_output=True, text=True, env=env,
+                              timeout=LONGEST_CALL).stdout
+    except subprocess.TimeoutExpired:
+        raise subprocess.CalledProcessError(1, "gh", stderr="no answer within %d seconds" % LONGEST_CALL) from None
+
+
+def made_already(args, path, asked):
+    """The comment that these arguments ask for, where GitHub made it since `asked`, though the answer was lost."""
+    if "POST" not in args or not path.endswith("/comments"):
+        return None
+    words = next(a for a in args if a.startswith("body="))[len("body="):].split()
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(asked - 60))
+    found = [c for c in pages("%s?since=%s&per_page=100" % (path, since)) if (c["body"] or "").split() == words]
+    return json.dumps(found[-1]) if found else None
+
+
+def gh(*args, token=None):
+    """Ask GitHub, and ask again where the error may pass. Labels and edits can be sent twice with no harm, and a comment
+    is looked for before it is made again. A start is sent once, since `start` in mason_end.py tries again itself."""
+    env, asked = dict(os.environ, GH_TOKEN=token) if token else None, time.time()
+    path = next((a for a in args if a.startswith("repos/")), "")
+    for tried, wait in enumerate((*WAITS, None)):
+        try:
+            return ask(args, env)
+        except subprocess.CalledProcessError as e:
+            if tried and "DELETE" in args and "HTTP 404" in e.stderr:
+                return ""
+            if path.endswith("/dispatches") or wait is None or not may_pass(e.stderr):
+                raise
+        time.sleep(wait)
+        made = made_already(args, path, asked)
+        if made:
+            return made
 
 
 def pages(path):
