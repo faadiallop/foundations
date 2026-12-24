@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -592,6 +593,22 @@ class T230C33DraftIsWork(unittest.TestCase):
     def test_c33_a_strangers_branch_of_the_same_name_is_not_the_builds(self):
         for head in ("stranger/x", None):
             self.assertTrue(self.starts(self.pull(draft=False, head=head)))
+
+
+class T230C29AGateThatHangs(unittest.TestCase):
+    """GitHub calls a job `cancelled` at the job's own limit, as when a person cancels it, but `failure` at a step's limit,
+    and the end job tells him of a gate that failed."""
+
+    WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "mason-build.yml"
+
+    def test_c29_each_step_that_calls_github_ends_at_its_own_limit_before_the_jobs(self):
+        gate = self.WORKFLOW.read_text().split("\n  gate:\n")[1].split("\n  build:\n")[0]
+        job, *steps = gate.split("\n      - name: ")
+        limit = re.compile(r"^ +timeout-minutes: (\d+)$", re.M)
+        limits = [limit.search(s) for s in steps if "uses:" in s or "GH_TOKEN:" in s]
+        self.assertEqual(len(limits), 2)
+        self.assertTrue(all(limits), "a step that calls GitHub has no limit of its own")
+        self.assertLess(sum(int(found.group(1)) for found in limits), int(limit.search(job).group(1)))
 
 
 class T230C31AsksAgain(unittest.TestCase):
