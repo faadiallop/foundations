@@ -159,7 +159,9 @@ jobs:
             thought-and-word@foundations
             domain-principles@foundations
             mason@foundations
-          claude_args: --model ${{ needs.gate.outputs.model }} --max-budget-usd 3
+          # The action asks for auto mode by itself only when it installs Claude Code. Without it a
+          # headless lead is refused most commands.
+          claude_args: --permission-mode auto --model ${{ needs.gate.outputs.model }} --max-budget-usd 1.8
           prompt: |
             You run in GitHub Actions in ${{ github.repository }}, with its default branch checked out and the GitHub CLI signed in as the Claude app. Lead the build of Mason blueprint ${{ steps.recheck.outputs.blueprint }}, which the gate found ready a moment ago: the lowest-numbered blueprint of this repo that has work ready or, where this repo has none, the first one in another repo. Follow the mason skill and its build reference. A blueprint written owner/repo#N lives in that other repo: its tickets are issues here, labelled mason-ticket, whose first line names it, and the build step says where its branch and pull request go. This is a headless run with no one to come back to. Start every builder and the reviewer with the Agent tool in the foreground, never in the background, and wait for each to finish. Do not end your turn while any ticket is building. Your turn ends only when the pull request is open and its checks are dealt with as the build step says, or when everything left is on the bench. Ask the owner no question: where a step needs his word, put the work on the bench as the skill says and stop.
 
@@ -207,7 +209,7 @@ jobs:
       # ready, and signal each repo that waits on an issue this run closed. A start needs
       # the owner's token, MASON_START_TOKEN; without it the step says so and passes.
       - name: Start the next build and the repos that wait
-        if: always()
+        if: false
         env:
           GH_TOKEN: ${{ github.token }}
           MASON_START_TOKEN: ${{ secrets.MASON_START_TOKEN }}
