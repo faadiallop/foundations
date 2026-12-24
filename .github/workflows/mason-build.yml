@@ -189,7 +189,7 @@ jobs:
         timeout-minutes: 5
         env:
           CLAUDE: ${{ steps.claude.outputs.path }}
-        run: python3 -I mason-foundations/.github/scripts/mason_signin.py start --claude "$CLAUDE" --every 30
+        run: python3 -I mason-foundations/.github/scripts/mason_signin.py start --claude "$CLAUDE" --every 3 --cancel-old-after 1
 
       - name: Lead the build
         id: lead
