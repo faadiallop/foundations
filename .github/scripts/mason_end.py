@@ -90,7 +90,18 @@ def decide(blueprint, record, issues, pulls, elsewhere_closed):
         return {"restart": 0, "bench": None}
     if record["restart"] >= R.RESTARTS:
         return {"restart": 0, "bench": "restarts"}
+    if record["restart"] and not any(record["finished"].values()):
+        return {"restart": 0, "bench": "nothing"}
     return {"restart": record["restart"] + 1, "bench": None}
+
+
+def judge(repo, blueprint, seen, run):
+    record = R.of_run(R.read(seen["comments"]), run)
+    if record and record["how"]:
+        return record
+    how = "machine lost" if record else "error"
+    record = record or R.open_new(repo, blueprint, run, seen)
+    return R.measure(repo, blueprint, R.ended(record, how), seen)
 
 
 def main():
@@ -123,8 +134,7 @@ def main():
 
     blueprint = R.number_of(os.environ.get("BLUEPRINT"))
     if blueprint is not None:
-        comments = G.pages("repos/%s/issues/%d/comments?per_page=100" % (repo, blueprint))
-        record = R.of_run(R.read(comments), os.environ["GITHUB_RUN_ID"])
+        record = judge(repo, blueprint, R.look(repo, blueprint), os.environ["GITHUB_RUN_ID"])
         decision = decide(blueprint, record, issues, pulls, elsewhere_closed)
         R.rewrite(repo, {**record, "next": decision["restart"]})
         if decision["restart"]:

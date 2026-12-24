@@ -427,5 +427,52 @@ class T228C13StartedAnew(Run):
         self.assertEqual(self.records()[-1]["restart"], 1)
 
 
+class T228C14NothingNew(Run):
+
+    def second(self, work=lambda at: None, **more):
+        self.github.ticket(12)
+        self.lead()
+        self.assertEqual(self.starts(), 1)
+        self.lead(work, **more)
+
+    def test_c14_a_restart_that_finished_nothing_is_not_followed_by_another(self):
+        self.second()
+        self.assertEqual(self.starts(), 1)
+        self.assertEqual([r["next"] for r in self.records()], [1, 0])
+
+    def test_c14_a_restart_that_closed_a_ticket_is(self):
+        self.second(self.close(11))
+        self.assertEqual(self.starts(), 2)
+
+    def test_c14_a_restart_that_saved_a_new_commit_on_a_ticket_is(self):
+        self.github.refs = {"mason/b10": "base"}
+        self.second(lambda at: self.github.refs.update({"mason/t11": "new"}))
+        self.assertEqual(self.starts(), 2)
+
+    def test_c14_a_restart_that_commented_a_finished_review_is(self):
+        self.second(lambda at: self.github.comment(10, "Review 1, 2026-12-24: one finding to mend.", LEAD, at))
+        self.assertEqual(self.starts(), 2)
+
+    def test_c14_a_restart_that_marked_the_pull_request_ready_is(self):
+        self.github.pull("mason/b10", draft=True)
+        self.second(lambda at: self.github.pulls[0].update(draft=False))
+        self.assertEqual(self.starts(), 2)
+
+    def test_c14_a_ticket_he_dropped_meanwhile_is_not_the_leads_doing(self):
+        self.second(self.close(11, "not_planned"))
+        self.assertEqual(self.starts(), 1)
+
+    def test_c14_a_restart_that_died_before_its_agent_ran_finished_nothing(self):
+        self.lead(outcome="skipped", status="failure")
+        self.lead(outcome="skipped", status="failure")
+        self.assertEqual(self.starts(), 1)
+
+    def test_c14_a_run_that_died_before_its_record_was_begun_is_counted_too(self):
+        for run in ("501", "502"):
+            self.end(GITHUB_RUN_ID=run, LEAD="skipped", STATUS="failure")
+        self.assertEqual(self.starts(), 1)
+        self.assertEqual([(r["run"], r["how"]) for r in self.records()], [("501", "error"), ("502", "error")])
+
+
 if __name__ == "__main__":
     unittest.main()
