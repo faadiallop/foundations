@@ -295,5 +295,22 @@ class T228C17SavesTheWork(Build):
         self.assertEqual(self.record()["how"], "error")
 
 
+class T228C19BeforeTheWorkIsChosen(Build):
+
+    def test_c19_a_ticket_still_marked_building_is_put_back_and_can_then_be_chosen(self):
+        self.github.ticket(11, labels=["mason-building"])
+        self.github.ticket(12, labels=["mason-building", "mason-bench"])
+        self.assertIsNone(G.ready_work(list(self.github.issues.values()), []))
+        self.assertEqual(self.run_script(S, BLUEPRINT="", GITHUB_RUN_ID="502"), 0)
+        self.assertEqual(self.github.labels(11), {"mason-ticket"})
+        self.assertEqual(self.github.labels(12), {"mason-ticket", "mason-bench"})
+        self.assertEqual(G.ready_work(list(self.github.issues.values()), [])["blueprint"], 10)
+
+    def test_c19_it_posts_nothing(self):
+        self.github.ticket(11, labels=["mason-building"])
+        self.run_script(S, BLUEPRINT="")
+        self.assertEqual(self.github.comments, {})
+
+
 if __name__ == "__main__":
     unittest.main()
