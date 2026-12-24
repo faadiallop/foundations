@@ -39,7 +39,7 @@ def main():
         print("begin: no lead starts on %s, since %s" % (ref, refusal[0]))
         return 1
     cap = C.number(found)
-    limit = cap if blueprint is None else begin(repo, blueprint, os.environ["GITHUB_RUN_ID"], cap)
+    limit = C.limit(cap, 0) if blueprint is None else begin(repo, blueprint, os.environ["GITHUB_RUN_ID"], cap)
     if limit:
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
             out.write("limit=%.2f\n" % limit)

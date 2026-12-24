@@ -852,10 +852,10 @@ class T229C25WhatIsLeft(Run):
         self.begin(cap="$60", GITHUB_RUN_ID="400")
         self.assertEqual(self.begin(cap="$60", minutes=60 * 24), "39.80")
 
-    def test_c25_a_blueprint_in_another_repo_gives_each_lead_its_whole_number(self):
+    def test_c25_a_blueprint_in_another_repo_gives_each_lead_its_number_less_a_dollar(self):
         self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "Building cap: $22"}
         for run in ("501", "502"):
-            self.assertEqual(self.begin(BLUEPRINT="faadiallop/bootcamp#5", GITHUB_RUN_ID=run), "22.00")
+            self.assertEqual(self.begin(BLUEPRINT="faadiallop/bootcamp#5", GITHUB_RUN_ID=run), "21.00")
         self.assertEqual(self.github.comments, {})
 
     def test_c24_a_number_that_was_changed_or_cannot_be_read_as_the_lead_would_start_gives_no_limit(self):
