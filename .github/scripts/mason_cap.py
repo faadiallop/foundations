@@ -9,7 +9,7 @@ from check_tickets import building_cap  # noqa: E402
 
 LEAST, KEPT_BACK = 2, 1
 A_BUILD, A_TICKET, AN_HOUR = 4, 2, 10
-RULE = "$%d a build plus $%d for each ticket still open" % (A_BUILD, A_TICKET)
+RULE = "$%d a build and $%d for each ticket still open" % (A_BUILD, A_TICKET)
 LONG = "Count a ticket you expect to take over 15 minutes at $%d an hour instead" % AN_HOUR
 QUERY = ("query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { "
          "issue(number: $number) { body author { login } lastEditedAt editor { login } } } }")

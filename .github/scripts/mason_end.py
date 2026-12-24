@@ -7,6 +7,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mason_cap as C  # noqa: E402
 import mason_gate as G  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
@@ -102,6 +103,31 @@ def on_the_bench(owner, why):
             "issue to start the build again, with three restarts anew." % (owner, WHY[why], G.BENCH))
 
 
+def cap_is_reached(record, records):
+    return record["how"] == "building cap" or bool(record["cap"]) and C.reached(record["cap"], R.used(records)[0])
+
+
+def at_the_cap(owner, blueprint, records, issues):
+    """The comment that asks him for a new number: what was used, what is done, what is left and what would finish it."""
+    tickets = G.tickets_of(blueprint, issues)
+    still_open = sorted(t["number"] for t in tickets if t["state"] == "open")
+    done = sorted(t["number"] for t in tickets if t["state"] == "closed" and t.get("state_reason") != "not_planned")
+    saved = {n for r in records for n in (r["finished"] or {}).get("saved", [])}
+    left = ["#%d%s" % (n, " (its saved work is kept)" if n in saved else "") for n in still_open]
+    used, estimate = R.used(records)
+    guessed = ("; $%.2f of it is an estimate, at %d cents a minute, for a lead that left no cost" % (
+        estimate, R.DEAREST_CENTS_A_MINUTE) if estimate else "")
+    return "\n".join([
+        "@%s: this build reached its building cap of $%.2f and stopped with work left. No lead starts with less than $%d "
+        "of it left." % (owner, records[-1]["cap"], C.LEAST), "",
+        "- Used: $%.2f%s" % (used, guessed),
+        "- Done: %s" % (R.listed(done) or "no ticket yet"),
+        "- Left: %s" % ", ".join([*left, "the review and the pull request"]), "",
+        "To finish it I recommend the line `Building cap: $%.2f`: what was used, plus %s. %s. Change the line in this issue's "
+        "text to that, or to your own number, from your own account. Then take `%s` off this issue, last, to go on from "
+        "what is done." % (C.recommended(len(still_open), used), C.RULE, C.LONG, G.BENCH)])
+
+
 def decide(blueprint, run, records, issues, pulls, elsewhere_closed, has_token):
     """What follows the lead of `run`: the number of the restart to send (0 for none), and why the blueprint goes on
     the bench (None where it does not). `taken` says that a later run has the blueprint, and all that follows is its."""
@@ -113,6 +139,8 @@ def decide(blueprint, run, records, issues, pulls, elsewhere_closed, has_token):
         return {**none, "bench": "cancelled" if blueprint in G.waiting_blueprints(issues) else None}
     if not G.has_work(blueprint, issues, pulls, elsewhere_closed):
         return none
+    if cap_is_reached(record, records):
+        return {**none, "bench": "cap"}
     if record["restart"] >= R.RESTARTS:
         return {**none, "bench": "restarts"}
     if record["restart"] and not any(record["finished"].values()):
@@ -151,7 +179,8 @@ def follow(repo, owner, blueprint, run, seen, elsewhere_closed, has_token, send_
         R.rewrite(repo, {**record, "next": 0})
         decision = {**decision, "restart": 0, "bench": "refused"}
     if decision["bench"]:
-        bench(blueprint, on_the_bench(owner, decision["bench"]))
+        why = decision["bench"]
+        bench(blueprint, at_the_cap(owner, blueprint, records, seen["issues"]) if why == "cap" else on_the_bench(owner, why))
     return bool(decision["restart"]) or decision["taken"]
 
 

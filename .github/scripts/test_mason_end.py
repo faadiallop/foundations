@@ -331,6 +331,7 @@ class Run(Build):
              payload=None, blueprint="#10", **env):
         start = 60 * self.runs
         self.runs += 1
+        (self.temp / "claude-execution-output.json").unlink(missing_ok=True)
         env.update(GITHUB_RUN_ID=str(500 + self.runs), BLUEPRINT=blueprint)
         self.run_script(B, minutes=start, event=event, payload=payload, **env)
         self.given = self.outputs().get("limit")
@@ -860,6 +861,117 @@ class T229C26Estimates(Run):
         self.end(GITHUB_RUN_ID="502", LEAD="skipped", STATUS="failure", minutes=50)
         self.assertEqual(len(self.records()), 2)
         self.assertEqual(self.used(), (0, 0))
+
+
+class T229C27ReachesTheCap(Run):
+
+    def setUp(self):
+        super().setUp()
+        self.github.blueprint(10, cap="$22")
+        self.github.ticket(12)
+        self.github.ticket(13)
+
+    def costs(self, dollars, subtype="error_max_budget_usd"):
+        self.keep([{"type": "result", "subtype": subtype, "is_error": subtype != "success", "num_turns": 9,
+                    "total_cost_usd": dollars, "modelUsage": {}, "permission_denials": []}])
+
+    def stopped(self, work=lambda at: None, dollars=21.04, **more):
+        def whole(at):
+            work(at)
+            self.costs(dollars, **more)
+        self.lead(whole, outcome="success" if more else "failure", status="success" if more else "failure")
+
+    def told(self, *words):
+        self.assertEqual(self.starts(), 0)
+        self.assertTrue(self.benched())
+        said = [b for b in self.github.bodies(10) if "mason-lead:" not in b]
+        self.assertEqual(len(said), 1)
+        for word in ("@" + OWNER, "building cap of $22.00", *words):
+            self.assertIn(word, said[0])
+        return said[0]
+
+    def test_c27_it_stops_keeps_what_is_done_and_asks_him_with_the_number_that_would_finish_it(self):
+        def work(at):
+            self.close(11)(at)
+            self.github.refs["mason/t12"] = "new"
+            self.github.ticket(12, labels=["mason-building"])
+        self.github.refs = {"mason/b10": "base"}
+        self.stopped(work)
+        said = self.told("$21.04", "Building cap: $29.04", "$10 an hour")
+        done, left = said.split("Left:")
+        self.assertIn("#11", done)
+        self.assertNotIn("#12", done)
+        self.assertIn("#12 (its saved work is kept)", left)
+        self.assertIn("#13", left)
+        self.assertNotIn("estimate", said)
+        self.assertEqual(self.github.issues[11]["state"], "closed")
+        self.assertEqual(self.github.labels(12), {"mason-ticket"})
+        self.assertEqual((self.records()[0]["how"], self.records()[0]["next"]), ("building cap", 0))
+
+    def test_c27_so_does_one_whose_lead_ended_by_itself_with_less_than_two_dollars_left(self):
+        self.stopped(self.close(11), dollars=20.5, subtype="success")
+        self.told("$20.50", "Building cap: $28.50")
+
+    def test_c27_two_dollars_left_is_no_end(self):
+        self.stopped(self.close(11), dollars=20.0, subtype="success")
+        self.assertEqual(self.starts(), 1)
+        self.assertFalse(self.benched())
+
+    def test_c27_the_leads_before_are_counted_and_the_cap_is_told_before_the_count_of_restarts(self):
+        self.past(cost=12.0, restart=2, next=3)
+        self.stopped(self.close(11), dollars=9.0)
+        self.assertEqual(self.records()[-1]["restart"], 3)
+        self.assertNotIn("third restart", self.told("$21.00", "Building cap: $29.00"))
+
+    def test_c27_a_part_that_is_an_estimate_is_said_to_be_one(self):
+        self.past(cost=1.0)
+        self.run_script(B)
+        self.close(11)(self.stamp(5))
+        self.run_script(S, minutes=180, LEAD="failure", STATUS="failure")
+        self.end(minutes=180)
+        self.told("$21.00", "$20.00 of it is an estimate", "Building cap: $29.00")
+
+    def test_c27_with_every_ticket_closed_the_review_and_the_pull_request_are_what_is_left(self):
+        def work(at):
+            for number in (11, 12, 13):
+                self.close(number)(at)
+        self.stopped(work)
+        said = self.told("Building cap: $25.04")
+        self.assertIn("the review and the pull request", said.split("Left:")[1])
+
+    def test_c27_a_ticket_he_dropped_is_neither_done_nor_left(self):
+        self.github.ticket(12, state="closed", reason="not_planned")
+        self.stopped(self.close(11))
+        self.assertNotIn("#12", self.told("Building cap: $27.04"))
+
+    def test_c27_a_build_that_had_finished_ends_as_finished_whatever_its_last_cost(self):
+        def work(at):
+            for number in (11, 12, 13):
+                self.close(number)(at)
+            self.github.pull("mason/b10")
+        self.stopped(work)
+        self.assertFalse(self.benched())
+        self.assertEqual((self.starts(), len(self.github.bodies(10))), (0, 1))
+
+    def test_c27_work_that_waits_on_him_is_not_benched_a_second_time_for_the_cap(self):
+        def work(at):
+            for number in (11, 12, 13):
+                self.github.ticket(number, labels=["mason-bench"])
+        self.stopped(work, dollars=20.5, subtype="success")
+        self.assertFalse(self.benched())
+        self.assertEqual(self.starts(), 0)
+
+    def test_c27_a_run_too_poor_to_start_a_lead_says_the_same(self):
+        self.past(cost=21.04)
+        self.lead()
+        self.told("$21.04", "Building cap: $31.04")
+
+    def test_c28_with_a_new_number_the_next_lead_carries_on_with_all_that_was_used_still_counted(self):
+        self.stopped(self.close(11))
+        self.github.blueprint(10, cap="$29.04")
+        self.github.edited(10, OWNER)
+        self.lead(self.close(12))
+        self.assertEqual(self.given, "7.00")
 
 
 if __name__ == "__main__":
