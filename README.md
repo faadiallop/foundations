@@ -17,6 +17,7 @@ The domain principles rule comes with one reference file per domain in [`referen
 
 - Theology (seats locked: Augustine, John Calvin, James B. Jordan)
 - Writing: fiction, nonfiction, technical writing
+- Film: story to screen, cinematography, animation, editing, sound, and AI video and animation (refreshed monthly)
 - Engineering: CI/CD and DevOps, UI/UX, architecture and code, APIs, databases, security, cloud (refreshed monthly)
 - Engineering, AI: skills, plugins, agents, MCP, prompting, hooks and settings, Claude API applications (refreshed monthly)
 
