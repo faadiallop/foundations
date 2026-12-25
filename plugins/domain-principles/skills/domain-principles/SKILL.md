@@ -78,6 +78,7 @@ Each file holds the principles of one domain, with its seats and sources. The pa
 | Film: animation (movement, timing, acting, full and limited) | `references/film/animation.md` |
 | Film: editing (cutting, pace and the order of shots) | `references/film/editing.md` |
 | Film: sound (voice, effects, music and mixing, with a picture or without one) | `references/film/sound.md` |
+| Film: AI video and AI animation (pictures and shots made with a model) | `references/film/ai-video.md` |
 | Teaching and learning: explaining, practice, checking understanding, feedback and coaching | `references/teaching.md` |
 | Engineering: CI/CD and DevOps | `references/engineering/devops-cicd.md` |
 | Engineering: UI and UX | `references/engineering/ui-ux.md` |
