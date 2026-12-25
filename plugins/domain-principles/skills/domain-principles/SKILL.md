@@ -75,6 +75,7 @@ Each file holds the principles of one domain, with its seats and sources. The pa
 | Writing: growing a readership for a story (serials on Royal Road, Wattpad and Inkitt) | `references/writing/readership.md` |
 | Writing: social media, for any work (posts, short videos, growing a following, answering people) | `references/writing/social-media.md` |
 | Teaching and learning: explaining, practice, checking understanding, feedback and coaching | `references/teaching.md` |
+| Habits and systems of work: forming and breaking habits, planning, task and calendar systems, focus and distraction, reviews | `references/habits-and-systems.md` |
 | Engineering: CI/CD and DevOps | `references/engineering/devops-cicd.md` |
 | Engineering: UI and UX | `references/engineering/ui-ux.md` |
 | Engineering: software architecture, code and testing | `references/engineering/architecture-and-code.md` |
