@@ -1,6 +1,6 @@
 # Release
 
-A repo with a release workflow (`.github/workflows/release.yml`) gathers its changes on `next`, and people meet them only when a release goes out. In any other repo a merge is the release, and nothing here applies.
+A repo with a release workflow, `release.yml` in `.github/workflows/`, gathers its changes on `next`, and people meet them only when a release goes out. In any other repo a merge is the release, and nothing here applies.
 
 This page says when a release is due, how he is asked, and what to do when one stops. How a release is prepared and started, what it tests, what it may use and who may start it stand in that repo's own instructions (its `CLAUDE.md`), which win.
 
