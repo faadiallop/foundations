@@ -101,7 +101,9 @@ def release_of(ask, get, repo, now):
     # One on the bench waits for him: it neither holds the repo nor is mended.
     stopped = sorted((i for i in failed if i["state"] == "open" and BENCH not in labels(i)), key=lambda i: i["created_at"])
     in_hand = any(i["comments"] and now - datetime.strptime(i["updated_at"], SECONDS) < HELD for i in stopped)
-    return {"repo": repo, "waiting": waiting, "since": since,
+    on_bench = read(ask, "repo:%s is:issue is:open label:mason-bench" % repo)
+    asked = [i for i in on_bench if i["title"].startswith("Before a release") and i["created_at"] > (last or "")]
+    return {"repo": repo, "waiting": waiting, "since": since, "asked": asked,
             "stopped": stopped[-1] if stopped else None, "mend": bool(stopped) and not in_hand,
             "times": sum(i["created_at"] > (last or "") for i in failed),
             "waited": sum((now - datetime.strptime(p["merged_at"], SECONDS) for p in waiting), timedelta()),
@@ -348,6 +350,8 @@ def report(ask, get, owner, order, now):
     out += section("Pull requests that wait for his merge", ["%s: %d" % r for r in sorted(his_list.items())])
     out += section("Releases", [standing(r) for r in releases] + (
         ["No release workflow: " + ", ".join(unreleased)] if unreleased else []))
+    out += section("Waits for his yes to a release", [
+        "%s %s (opened %s)" % (ref(i), i["title"], i["created_at"][:10]) for r in releases for i in r["asked"]])
     todo = [line for line in map(release_line, releases) if line]
     todo += ["Bench: %s %s" % (ref(i), i["title"]) for i in benched]
     todo += ["Close: %s %s, built by %s" % (ref(i), i["title"], ref(built[key(i)])) for i in close]

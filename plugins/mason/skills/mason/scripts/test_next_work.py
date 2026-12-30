@@ -654,6 +654,23 @@ class NextWork(unittest.TestCase):
         self.assertIn("workflow in owner/app,", todo)
         self.assertIn("Finish: owner/app#200", todo)
 
+    def test_c6_an_open_question_before_a_release_since_the_last_one_is_listed_and_holds_nothing(self):
+        for opened, with_him in (("2026-12-28T10:00:00Z", True), ("2026-11-28T10:00:00Z", False)):
+            with self.subTest(opened=opened):
+                self.github = GitHub()
+                self.work_in_app()
+                self.released(1, "2026-12-01T10:00:00Z")
+                self.github.releasable()
+                self.github.add(9, "Before a release: a new privacy notice", labels=["mason-bench"], opened=opened,
+                                who="claude[bot]")
+                said = self.said()
+                part = said.split("Waits for his yes to a release:\n")[1].split("\n\n")[0]
+                line = "- owner/app#9 Before a release: a new privacy notice (opened 2026-12-28)"
+                self.assertEqual(line in part, with_him)
+                self.assertEqual("#9" in said, with_him)
+                self.assertNotIn("not planned now", said)
+                self.assertIn("workflow in owner/app,", said)
+
 
 if __name__ == "__main__":
     unittest.main()
