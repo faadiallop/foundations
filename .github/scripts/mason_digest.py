@@ -80,7 +80,7 @@ def fit(lines, limit):
 
 WEEKLY = "what merged here without your yes, from `%s` to `%s`. Nothing waits on you. Trainees hear none of it until a release."
 BEFORE_RELEASE = ("what a release now would bring to trainees: everything that changed since the last one, from `%s` to `%s`. "
-                  "The release waits for your yes.")
+                  "The release does not wait for you.")
 
 
 def body(owner, repo, base, head, rows, told, before_release=False):

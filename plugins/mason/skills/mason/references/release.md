@@ -12,15 +12,15 @@ This page says when a release is due, how he is asked, and what to do when one s
 
 A release takes along everything that waits. The scheduled run reads what is due from the "Release:" lines of `next_work.py`.
 
-## Ask him once
+## Start it, or ask him once
 
-For a release that is due:
+Where the repo's instructions let an agent start a due release without asking, make the list they ask for, start the release as they say, and tell him, in the run's note or the conversation, what went out. Put no question on the bench.
+
+Otherwise, for a release that is due:
 
 1. **Make the list** that the repo's instructions ask for before a release.
 2. **Put the question on the bench:** an open issue whose title begins "Before a release", labelled `mason-bench`. Where the repo's own step files such an issue, add the label to that one and file no other.
 3. **Ask him,** in the run's note or in the conversation: what people would notice, in at most five plain lines, or one line that nothing he answers for has changed. Then "Shall I release it?"
-
-Start a release without asking only where the repo's instructions let an agent start one that he has not asked for.
 
 **"Release it"** from him, with no such issue open: follow the three steps above, and ask him in that conversation.
 
@@ -40,7 +40,7 @@ The repo then has an open issue labelled `release-failed`, and no release starts
 
 1. Comment `Mending since <UTC time>` on the issue first, so that nobody else takes it up too. Where somebody did so in the last three hours, leave it to them.
 2. Mend what stopped it, by the repo's own instructions.
-3. Close the issue with a comment that names the mend, and start the release again where his yes still stands by those instructions.
+3. Close the issue with a comment that names the mend, and start the release again where those instructions allow it.
 
 Mend nothing, label the issue `mason-bench`, and comment what stopped the release and what you recommend, where:
 
