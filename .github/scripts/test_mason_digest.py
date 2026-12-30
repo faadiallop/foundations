@@ -7,6 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_digest as D  # noqa: E402
+from test_mason_signin import failure_of  # noqa: E402
 
 TEACHING = D.patterns("skills/*\n!skills/*/VERSION\nsite/prompts/*")
 TESTS = D.patterns("measure/*\n!measure/plan.txt\n+ci/*")
@@ -152,8 +153,19 @@ class Model(unittest.TestCase):
     def test_it_runs_away_from_the_repository_and_without_the_github_token(self):
         with mock.patch.dict(D.os.environ, {"GH_TOKEN": "secret"}), mock.patch.object(D, "run", return_value="ok") as run:
             D.ask_model("teaching", "diff", "a-model", "the rules")
-        self.assertNotIn("GH_TOKEN", run.call_args.kwargs["env"])
+        # Never assertNotIn: its failure prints the whole environment.
+        if "GH_TOKEN" in run.call_args.kwargs["env"]:
+            self.fail("GH_TOKEN is in the environment of the model call")
         self.assertNotEqual(Path(run.call_args.kwargs["cwd"]).resolve(), Path.cwd().resolve())
+
+    def test_c3_the_token_passed_on_to_the_model_is_named_and_no_value_is_shown(self):
+        passes_it_on = "\n".join([
+            "import mason_digest as D",
+            "D.ask_model = lambda *asked: D.run('claude', cwd='/', env=dict(D.os.environ))"])
+        said = failure_of("test_mason_digest.Model.test_it_runs_away_from_the_repository_and_without_the_github_token",
+                          {"MASON_PLANTED": "planted-value-5b8"}, passes_it_on)
+        self.assertFalse("planted-value-5b8" in said, "the failure shows a value from the environment")
+        self.assertTrue("GH_TOKEN" in said, "the failure does not name GH_TOKEN")
 
     def test_a_failure_gives_no_answer_and_does_not_stop_the_digest(self):
         with mock.patch.object(D, "run", side_effect=subprocess.CalledProcessError(1, "claude")):
