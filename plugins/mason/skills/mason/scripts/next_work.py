@@ -225,6 +225,11 @@ def being_planned(idea, now):
     return "being planned since %s" % begun[-1] if begun and now - datetime.strptime(begun[-1], STAMP) < HELD else None
 
 
+def is_errand(idea):
+    """Work done outside every repo, which nothing that waits in its repo holds up."""
+    return idea["title"].startswith("Errand:")
+
+
 def cost_he_has_not_accepted(blueprint):
     cost = new_cost(blueprint["body"] or "")
     return cost if cost and not may_be_paid(cost) else None
@@ -329,13 +334,16 @@ def report(ask, get, owner, order, now):
         return "%d builds there wait their turn" % in_line if in_line >= IN_LINE else None
 
     def passed_over(idea):
+        if is_errand(idea):
+            return being_planned(idea, now) or begun_in_vain(idea)
         return held.get(repo_of(idea).lower()) or being_planned(idea, now) or begun_in_vain(idea) or full(idea)
     dear = [b for b in in_hand if cost_he_has_not_accepted(b)]
     handed = [b for b in in_hand if READY in labels(b) and b not in dear]
     half_filed = sorted((b for b in in_hand if READY not in labels(b) and b not in dear and never_handed_over(ask, owner, b, now)),
                         key=lambda b: place(b, order))
     plans = ["Finish: %s %s (a blueprint that no build was given)" % (ref(b), b["title"]) for b in half_filed if not full(b)]
-    plans += ["Plan: %s %s" % (ref(i), i["title"]) for i in taken if not passed_over(i)]
+    plans += ["Plan: %s %s" % (ref(i), i["title"]) for i in taken if not is_errand(i) and not passed_over(i)]
+    errands = ["Errand: %s %s" % (ref(i), i["title"]) for i in taken if is_errand(i) and not passed_over(i)]
     if any(r["mend"] for r in releases):  # mending a stopped release takes the place of this run's planning
         plans = []
     benched = []  # putting one back starts a workflow, so none is named where that would start it in a held repo
@@ -364,7 +372,7 @@ def report(ask, get, owner, order, now):
     todo += ["Close: %s %s, built by %s" % (ref(i), i["title"], ref(built[key(i)])) for i in close]
     todo += ["Sort: %s %s" % (ref(i), i["title"]) for i in free if verdict(i)[0] is None]
     todo += ["Sort: %s %s (%s: put it off, and say why)" % (ref(i), i["title"], begun_in_vain(i)) for i in in_vain]
-    return "\n".join([*out, "Next:", *(todo + starts + plans[:1] or ["Nothing."])])
+    return "\n".join([*out, "Next:", *(todo + starts + errands[:1] + plans[:1] or ["Nothing."])])
 
 
 def main(argv, ask=search, get=fetch, now=None):
