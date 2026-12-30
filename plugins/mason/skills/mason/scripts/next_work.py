@@ -33,8 +33,8 @@ CLAIM = re.compile(r"\bPlanning since (\d{4}-\d\d-\d\dT\d\d:\d\dZ)")
 HIS_YES = re.compile(r"until he says yes to (.+)", re.I)
 IDEA_LINE = re.compile(r"^[^\w\n]*Idea:(.*)$", re.M | re.I)
 BLUEPRINT_LINE = re.compile(r"^Blueprint:(.*)$", re.M)
-NOW_LINE = re.compile(r"^[^\S\n]*(?:[-*+][^\S\n]+)?[*_]*Release:[*_]*[^\S\n]*now\b[*_]*(?:\.|(?=\s*$))[*_]*(.*)$",
-                      re.M | re.I)
+NOW_LINE = re.compile(r"^[^\S\n]*(?:[-*+][^\S\n]+)?[*_]*Release[*_]*:[*_]*[^\S\n]*[*_]*now(?![^\W_])[*_]*(?:\.|(?=\s*$))"
+                      r"[*_]*(.*)$", re.M | re.I)
 BLOCKED_BY = re.compile(r"^## Blocked by[^\S\n]*\n(.*?)(?=^## |\Z)", re.M | re.S)
 REF = re.compile(r"([\w.-]+/[\w.-]+)?#(\d+)")
 
@@ -105,6 +105,7 @@ def release_of(ask, get, repo, now):
     asked = [i for i in on_bench if i["title"].startswith("Before a release") and i["created_at"] > (last or "")]
     return {"repo": repo, "waiting": waiting, "since": since, "asked": asked,
             "stopped": stopped[-1] if stopped else None, "mend": bool(stopped) and not in_hand,
+            "failing": any(i["state"] == "open" for i in failed),  # on the bench too: nothing is due while one is open
             "times": sum(i["created_at"] > (last or "") for i in failed),
             "waited": sum((now - datetime.strptime(p["merged_at"], SECONDS) for p in waiting), timedelta()),
             "last": last}
@@ -132,7 +133,7 @@ def release_line(release):
     if release["mend"]:
         return "Release: %s, stopped by %s, the %s time since the last release" % (
             release["repo"], ref(release["stopped"]), nth(max(1, release["times"])))
-    if release["since"] or release["stopped"] or release["asked"]:
+    if release["since"] or release["failing"] or release["asked"]:
         return None
     for p in sorted(release["waiting"], key=lambda p: p["merged_at"]):
         asked = NOW_LINE.search(p["body"] or "")
@@ -337,7 +338,11 @@ def report(ask, get, owner, order, now):
     plans += ["Plan: %s %s" % (ref(i), i["title"]) for i in taken if not passed_over(i)]
     if any(r["mend"] for r in releases):  # mending a stopped release takes the place of this run's planning
         plans = []
-    benched = [i for b in handed for i in [b, *(t for t in tickets if blueprint_of(t) == key(b))] if BENCH in labels(i)]
+    benched = []  # putting one back starts a workflow, so none is named where that would start it in a held repo
+    for b in handed:
+        its = [t for t in tickets if blueprint_of(t) == key(b)]
+        benched += [i for i, starts_in in [(b, [b, *its]), *((t, [t]) for t in its)]
+                    if BENCH in labels(i) and not any(repo_of(s).lower() in held for s in starts_in)]
 
     out = section("Taken, in their order", ["%s %s (%s)%s" % (
         ref(i), i["title"], verdict(i)[1], ", not planned now: " + passed_over(i) if passed_over(i) else "") for i in taken],

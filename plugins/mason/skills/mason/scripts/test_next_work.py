@@ -566,7 +566,10 @@ class NextWork(unittest.TestCase):
 
     def test_c3_a_change_that_asks_to_go_out_now_makes_the_release_due_at_once(self):
         for line in ("Release: now. Sign-in fails.", "- Release: now. Sign-in fails.", "**Release:** now. Sign-in fails.",
-                     "**Release: now.** Sign-in fails.", "* **Release: now**. Sign-in fails.\r"):
+                     "**Release: now.** Sign-in fails.", "* **Release: now**. Sign-in fails.\r",
+                     "**Release**: now. Sign-in fails.", "- **Release**: now. Sign-in fails.",
+                     "__Release__: now. Sign-in fails.", "- __Release__: now. Sign-in fails.",
+                     "__Release: now__. Sign-in fails.", "Release: **now**. Sign-in fails."):
             with self.subTest(line=line):
                 self.github = GitHub()
                 self.github.merged(7, body="What it does.\n\n%s\nMore." % line)
@@ -576,6 +579,7 @@ class NextWork(unittest.TestCase):
     def test_c3_the_same_words_in_the_middle_of_a_sentence_or_in_one_that_waits_no_more_do_not_count(self):
         self.github.merged(7, body="Put the line Release: now. in a pull request that cannot wait.")
         self.github.merged(8, body="Release: now. It is out already.", waits=False)
+        self.github.merged(9, body="Put **Release**: now. in one that cannot wait.\n**Release**: nowadays.")
         self.assertNotIn("Release:", self.next())
 
     def running(self, repo="app", status="in_progress"):
@@ -613,6 +617,21 @@ class NextWork(unittest.TestCase):
         self.running(status="completed")
         self.assertIn("workflow in owner/app,", self.next())
         self.assertNotIn("under way", self.said())
+
+    def test_c4_no_bench_line_leads_to_a_start_in_a_held_repo(self):
+        for name, hold in (("under way", self.running),
+                           ("stopped", lambda: self.failed(comments=1, touched="2026-12-29T14:00:00Z"))):
+            with self.subTest(name=name):
+                self.github = GitHub()
+                self.github.blueprint(100, labels=["mason-ready", "mason-bench"])
+                self.github.blueprint(110, labels=["mason-ready"])
+                self.github.ticket(111, 110, ["mason-bench"])
+                self.github.blueprint(120, labels=["mason-ready", "mason-bench"], repo="site")
+                self.github.ticket(121, "owner/site#120")
+                self.github.blueprint(130, labels=["mason-ready", "mason-bench"], repo="site")
+                hold()
+                self.assertEqual([l for l in self.next().splitlines() if l.startswith("Bench:")],
+                                 ["Bench: owner/site#130 Blueprint 130"])
 
     def failed(self, number=12, labels=(), opened="2026-12-28T10:00:00Z", touched="2026-12-28T10:00:00Z", **more):
         self.github.releasable()
@@ -676,12 +695,14 @@ class NextWork(unittest.TestCase):
             "under way": lambda: self.running(),
             "stopped": lambda: self.failed(comments=1, touched="2026-12-29T14:00:00Z"),
             "with him": lambda: self.github.add(9, "Before a release", labels=["mason-bench"],
-                                                opened="2026-12-28T10:00:00Z")}
-        for name, state in states.items():
-            with self.subTest(name=name):
+                                                opened="2026-12-28T10:00:00Z"),
+            "stopped, and on the bench": lambda: self.failed(labels=["mason-bench"])}
+        causes = {"a full pile": self.pile,
+                  "a change that asks": lambda: self.github.merged(7, body="Release: now. Sign-in fails.")}
+        for (name, state), (cause, make) in itertools.product(states.items(), causes.items()):
+            with self.subTest(name=name, cause=cause):
                 self.github = GitHub()
-                self.pile()
-                self.github.merged(7, body="Release: now. Sign-in fails.")
+                make()
                 self.assertIn("Release: owner/app, due:", self.next())
                 state()
                 self.assertNotIn("Release:", self.next())
