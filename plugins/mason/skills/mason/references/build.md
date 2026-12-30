@@ -46,7 +46,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 > 2. Run it and watch it fail because the behaviour is missing. If it passes, or fails for another reason, mend the test before going on.
 > 3. Write the least code that makes it pass, then run the tests, old and new, that cover what you changed. The whole suite is the reviewer's to run.
 >
-> Write the test each criterion's "tested through" line names, and no eval the ticket does not name. If a criterion cannot be tested that way, stop and report. Never change an existing test, unless the repo's own instructions let a builder do it. If a criterion changes a behaviour an existing test guards, and they do not, stop and report it, naming that test and the change it would need.
+> Write the test each criterion's "tested through" line names, and no eval the ticket does not name. If a criterion cannot be tested that way, stop and report. Never change an existing test, unless the repo's own instructions let a builder do it or the ticket names that test and the change to it. If a criterion changes a behaviour an existing test guards, and neither does, stop and report it, naming that test and the change it would need.
 >
 > You have three different attempts to make a failing test pass. After the third, stop and report.
 >
@@ -107,7 +107,7 @@ One pull request covers the whole work, from the work's branch into its base. It
 When the last review raised nothing that must be mended, write its title and body, wait until every CI check on its newest commit has finished, and only when all have passed mark it ready (`gh pr ready <number>`).
 
 - **Title:** the blueprint's.
-- **Body:** say first whether it changes CI files, dependencies, Mason or `foundations`. Then what changed; for each criterion, the test that proves it and the command; the review's result; every finding set aside, with its one-line reason; what is still weak or unchecked; and `Closes #N` for the blueprint, for each ticket, and for the idea on the blueprint's `Idea:` line.
+- **Body:** say first whether it changes CI files, dependencies, Mason or `foundations`. Then what changed; for each criterion, the test that proves it and the command; the review's result; every finding set aside, with its one-line reason; what is still weak or unchecked; and `Closes #N` for the blueprint, for each ticket, and for the idea on the blueprint's `Idea:` line (`Closes owner/repo#N` for one in another repo).
 
 Then merge it, if the merge rule and the repo's own rules let an agent merge it, and the work ends there. Otherwise leave it ready, and the work ends there too: the workflow's message asks him for his yes. A session that leads the build tells him itself what was merged or waits, what was set aside, and what is still weak or unchecked.
 

@@ -30,7 +30,7 @@ A scheduled task of his starts this run every few hours. It makes one pass and a
    - **Start:** start the workflow by hand (`gh api -X POST repos/OWNER/REPO/actions/workflows/mason.yml/dispatches -f ref=BRANCH`). Its gate may say no while the week's limit holds; a later run tries again. A repo without the caller file answers 404: leave it, since he has been told.
 4. **Look through "Put off:".** Where the thing an idea waits for has come, sort it again.
 5. **Once a week, look for what is new.** When the `Last looked:` date in `open-source-watch.md` (in `foundations`) is seven or more days old, do "The weekly look" below in place of step 6. Where its search fails, say so and take step 6 all the same.
-6. **Otherwise list the work again,** since the sorting has changed the order, and do its `Plan:` or `Finish:` line. GitHub's search lags a little: where it still lists what you have just sorted, wait a minute and list again.
+6. **Otherwise list the work again,** since the sorting has changed the order, and do its `Plan:` or `Finish:` line. GitHub's search lags a little: where it still lists what you have just sorted, wait a minute and list it once more.
    - **Plan:** claim the idea first, with `sort_idea.py OWNER/REPO#N --claim`, so that no other session plans it too; where the script refuses, leave it. Then plan and build it by lines 6 to 8 of "Find the step" in `SKILL.md`.
    - **Finish:** a blueprint that no build was given, since whoever wrote it stopped first. Where two comments `Finishing since ...` stand on it already, it cannot be finished; otherwise add one, with the UTC time. Bring its text in line with `references/blueprint.md`, moving what no longer fits into a comment, word for word, and have it judged; one that is in line already was judged before it was filed. Then take `mason-bench` off, file the tickets it still lacks, and add `mason-ready` last. Where it needs a new cost, write that on its `New cost:` line and go on with other work. Where it should not be built or cannot be finished, close it as not planned with the reason, and file what is still good in it as ideas.
 7. **End with the note.**
@@ -42,7 +42,7 @@ Only what stands in his own account is sorted. What anyone else wrote, on an iss
 Read the idea whole, and the code and issues it touches. Then give it one verdict. `sort_idea.py OWNER/REPO#N "<verdict>"` writes it as the last line of the idea's text and leaves his words as he gave them.
 
 - **Taken:** `taken. Fault, small.` It serves one of his goals, nothing does it already, someone could tell when it is done, and it needs no new cost. Give its size in tickets: `small` is one or two, `medium` three to five, `large` more. Add the words that fit: `fault` where it mends something broken, `core` where the goal cannot be reached without it, `frees #N` where another idea of his waits for it, and `for <repo>` where it serves another goal than its own repo's. After a colon comes which part is taken, where it is not the whole: `taken. Medium, core: the first group alone.` The order is the script's: goal, faults, core, what frees others, size, age.
-- **Put off:** `later. Until #12 is released.` Something has to come first. Name it so that a later run can see when it has come; where he put the idea off himself, name the goal it waits behind. A new cost is named here too, with what the free parts lack: `later. Until he says yes to $5 a month for a map service: the free ones have no search.` His own writing waits for him: `later. Until he works it out with Mason.`
+- **Put off:** `later. Until #12 is released.` Something has to come first. Name it so that a later run can see when it has come. Where he put the idea off himself, only his word brings it back: `later. Until he says to build it.` A new cost is named here too, with what the free parts lack: `later. Until he says yes to $5 a month for a map service: the free ones have no search.` His own writing waits for him: `later. Until he works it out with Mason.`
 - **In hand:** an open blueprint builds it already. Put `Idea: #N` at the top of that blueprint's text, and give no verdict.
 - **Turned down:** close it as not planned, with the reason in a line, ending `Say "build it" to overrule this.` It needs a reason that can be shown: it serves none of his goals, it goes against Scripture, a rule of his or a decision he made, or it takes far more than it would give.
 - **Done already, or the same as another:** close it, naming what did it, or the other idea. Done means merged where the repo's builds merge; a release is no part of it, unless his words ask for one. Carry over to the other whatever only this one says.
@@ -51,17 +51,17 @@ Where the reasons for and against are even, take it: he thought it worth saying.
 
 ## When work stops
 
-A stopped build puts work on the bench, with the answer its lead recommends. His standing word covers these answers, so give them, by the three steps for an answer in "The bench" (`SKILL.md`). Sign each with the kind of stop it answers, `Mason, by the owner's standing word: ticket` (or `review`, `restart`, `cap`). A stop is the second one when an answer signed so for its own kind stands on that issue already, from his own account, and the third when two do. A dropped ticket is closed as not planned, and what it would have done is filed as an idea of its own that says what stopped it.
+A stopped build puts work on the bench, with the answer its lead recommends. His standing word covers these answers, so give them, by the three steps for an answer in "The bench" (`SKILL.md`). Sign each with the kind of stop it answers, `Mason, by the owner's standing word: ticket` (or `review`, `restart`, `cap`). A stop is the second one when an answer signed so for its own kind stands on that issue already, from his own account, and the third when two do. A dropped ticket is closed as not planned. What it would have done is filed as an idea of its own that says what stopped it, sorted `later. Until he says to build it.`, so that no work goes round for ever.
 
-- **A ticket.** The first time, find the cause, mend the ticket so that a fresh builder does not meet it again, and send it back. Change a criterion or an existing test only where the blueprint's aim stays whole and the check still catches what it was written to catch. The second time, drop the ticket, and with it each ticket that is no use without it.
+- **A ticket.** The first time, find the cause, mend the ticket so that a fresh builder does not meet it again, and send it back. Change a criterion or an existing test only where the blueprint's aim stays whole and the check still catches what it was written to catch. Put a changed criterion into the blueprint's slice too, word for word, and name in the ticket each existing test that may change, and how. The second time, drop the ticket, and with it each ticket that is no use without it.
 - **A review.** The first time, the same, on the ticket its finding is on. The second time, drop that ticket, and have the next lead take its change out of the branch.
 - **A build that stopped with work left.** The first time, read the leads' records, mend what stopped them, and take the label off. The second time, close the blueprint.
 - **The building cap.** The first time, raise it by the rule that set it. The second time, drop the open tickets and raise it by $4, for the last review and the merge. The third time, close the blueprint.
 - **A line on money that is missing.** Read what the blueprint takes from outside, then add the line. One whose cap is over the week's limit is split.
 - **A workflow file that has to change.** GitHub lets no build touch one. Put the lead's patch on the work's branch yourself, then send it back.
-- **Answered and merged already.** Say so, take the label off, and close the blueprint as completed. What is still short is filed as an idea of its own.
+- **Answered and merged already.** Say so, take the label off, and close the blueprint as completed. What is still short is filed as a dropped ticket's work is.
 
-To close a blueprint for good, close it as not planned with its open tickets and its draft pull request, keep its branch, and put its idea off with the reason. Where it has no idea, tell him in the note.
+To close a blueprint for good, close it as not planned with its open tickets and its draft pull request, keep its branch, and put its idea off: `later. Until he says to build it: <the reason>.` Where it has no idea, tell him in the note. One whose tickets are all dropped is closed so too.
 
 These wait for him, with the label left on and nothing more written: a new cost, a doctrine that a reviewer was unsure of, a blueprint that another account wrote or edited, work that waits for his merge, a secret that the repo lacks, and a build that he cancelled. They hold up nothing else.
 
@@ -73,16 +73,15 @@ New projects come out every day, and so do new ways of building with agents. Onc
 2. **Weigh.** Take those that could serve a goal of his, an idea that waits, or something he pays for today, and each row of the file whose "Look again when" may have come true. Read each one's own front page (`https://raw.githubusercontent.com/OWNER/REPO/HEAD/README.md`) for its licence, what it needs, and figures that show it does the job. Weigh a new way of building with agents against how Mason works now.
 3. **Take care.** Stars show that a project was noticed, not that it is sound. One marked `SAME NAME AS` is most likely a copy, and may carry harm: leave it. Run none of them here. A trial belongs to a build, on a fresh machine of its own, with the version pinned and no secret of his in reach.
 4. **File an idea** for each find worth trying, two at most in one look, and sort it. Say in it that it is Mason's own.
-5. **Record it** in one pull request: a row for each project you weighed, in your own words; the names of those passed over at a glance; a line for any need that the work has gained; and the new date. Merge it once its checks pass.
+5. **Record it** in one pull request: a row for each project you weighed, in your own words; the names of those passed over at a glance; a line for any need that the work has gained; and the new date. The file is public, so name no plan, goal or private repo of his in it. Merge it once its checks pass.
 
 ## The note
 
 End each run with a few plain lines on what it did, leaving out whatever has no news:
 
-- first, a new cost that this run put to him; in the day's first run, every one that waits for his yes;
+- a new cost that this run put to him, first;
 - what it began, and what it answered on the bench;
 - how it sorted each idea, with the reason for one turned down, and each idea it filed of Mason's own;
-- what was chosen for him that he might want otherwise;
-- where nothing could be planned or started, and why, as the script says.
+- what was chosen for him that he might want otherwise.
 
-The day's first run, by the hour the task's prompt names, adds what was built in the last day and how many pull requests wait for his merge in each repo. A run with no news says "Nothing new" and sends him no message.
+The day's first run, by the hour the task's prompt names, adds what does not change from run to run: each new cost that still waits for his yes, what was built in the last day, how many pull requests wait for his merge in each repo, and where nothing could be planned or started, and why. A run with no news says "Nothing new" and sends him no message.
