@@ -26,7 +26,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 1. **Mark it.** Add the label `mason-building` and comment the UTC time.
 2. **Cut its branch** from the work's branch: `mason/t<ticket number>`. If that branch is on the remote already, an earlier builder's work was saved there: check it out and merge the work's branch into it instead.
 3. **Start one builder:** a fresh agent on the builder model that has seen none of this conversation (in Claude Code, the Agent tool with that model, not a fork). Its brief is the ticket in full, then the builder's brief below, and nothing more, save one line where the branch already holds commits of the ticket: that an earlier builder made them, and that this one checks them against the ticket first and carries on from them. Wait for it.
-4. **Accept it or send it back.** Mason accepts a ticket when the builder's report gives, for each criterion, the test its line names with its failing output before and its passing output after. Mason runs no test itself. A report that lacks any of these goes back to the same builder, by message.
+4. **Accept it or send it back.** Mason accepts a ticket when the builder's report gives, for each criterion, the test its line names with its failing output before and its passing output after. The report also lists each condition broken and the test that failed. Mason runs no test itself. A report that lacks any of these goes back to the same builder, by message.
 5. **When it is accepted,** merge the ticket's branch into the work's branch, push, close the ticket with a comment naming the commit, and take off `mason-building`.
 6. **Mending.** Mason sends anything to be mended to the builder of that ticket, with its context intact: in Claude Code, a message to the agent it started, not a new agent. Mason starts a new builder on a ticket only when the first can no longer be reached because its session has ended; the new builder's brief carries what went wrong before.
 
@@ -45,6 +45,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 > 1. Write a test that observes the criterion's behaviour at a public boundary, and name the criterion in it (C1). Take the expected value from the criterion, never from the code.
 > 2. Run it and watch it fail because the behaviour is missing. If it passes, or fails for another reason, mend the test before going on.
 > 3. Write the least code that makes it pass, then run the tests, old and new, that cover what you changed. The whole suite is the reviewer's to run.
+> 4. When every criterion passes, break each condition in the code you wrote, one at a time, on a copy, and run the tests. Where they all still pass, add a test that fails.
 >
 > Write the test each criterion's "tested through" line names, and no eval the ticket does not name. If a criterion cannot be tested that way, stop and report. Never change an existing test, unless the repo's own instructions let a builder do it or the ticket names that test and the change to it. If a criterion changes a behaviour an existing test guards, and neither does, stop and report it, naming that test and the change it would need.
 >
@@ -60,7 +61,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 >
 > Commit on this branch after each criterion that passes, so that a build cut short loses little. Do not push, merge or open a pull request.
 >
-> Report, for each criterion: its test, the command that runs it, the failing output before and the passing output after. Then what you chose where the ticket was silent, any change to CI files or dependencies, and anything left undone.
+> Report, for each criterion: its test, the command that runs it, the failing output before and the passing output after. List each condition you broke and the test that failed. Then what you chose where the ticket was silent, any change to CI files or dependencies, and anything left undone.
 
 ## When a builder stops
 

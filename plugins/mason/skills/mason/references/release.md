@@ -2,7 +2,7 @@
 
 A repo with a release workflow, `release.yml` in `.github/workflows/`, gathers its changes on `next`, and people meet them only when a release goes out. In any other repo a merge is the release, and nothing here applies.
 
-This page says when a release is due, how he is asked, and what to do when one stops. How a release is prepared and started, what it tests, what it may use and who may start it stand in that repo's own instructions (its `CLAUDE.md`), which win.
+This page says when a release is due, how he is asked, and what to do when one stops. How a release is prepared and started, what it tests, what it may use and who may start it stand in that repo's own instructions (its `CLAUDE.md`), which win, save where the merge rule in the `domain-principles` skill says that a release needs no yes from him.
 
 ## When one goes out
 
@@ -12,15 +12,15 @@ This page says when a release is due, how he is asked, and what to do when one s
 
 A release takes along everything that waits. The scheduled run reads what is due from the "Release:" lines of `next_work.py`.
 
-## Ask him once
+## Start it, or ask him once
 
-For a release that is due:
+Where that merge rule or the repo's instructions let an agent start a due release without asking, make the list the repo asks for, start the release as the repo says, and tell him, in the run's note or the conversation, what went out. Put no question on the bench.
+
+The rest of this section is for a repo that keeps his yes. For a release that is due:
 
 1. **Make the list** that the repo's instructions ask for before a release.
 2. **Put the question on the bench:** an open issue whose title begins "Before a release", labelled `mason-bench`. Where the repo's own step files such an issue, add the label to that one and file no other.
 3. **Ask him,** in the run's note or in the conversation: what people would notice, in at most five plain lines, or one line that nothing he answers for has changed. Then "Shall I release it?"
-
-Start a release without asking only where the repo's instructions let an agent start one that he has not asked for.
 
 **"Release it"** from him, with no such issue open: follow the three steps above, and ask him in that conversation.
 
@@ -39,8 +39,8 @@ A later run sees how it went. A release is out when the repo's newest issue labe
 The repo then has an open issue labelled `release-failed`, and no release starts there until it is closed. Whoever mends it, a run or a conversation, does this:
 
 1. Comment `Mending since <UTC time>` on the issue first, so that nobody else takes it up too. Where somebody did so in the last three hours, leave it to them.
-2. Mend what stopped it, by the repo's own instructions.
-3. Close the issue with a comment that names the mend, and start the release again where his yes still stands by those instructions.
+2. Mend what stopped it, by the repo's own instructions. Then run what failed, alone, by the cheapest check that fails without the mend: a free replay or test before a paid case, and a paid case before a paid suite.
+3. Close the issue with a comment that names the mend and gives its `Cheapest proof:` line (`domain-principles`, step 8), and start the release again with that line where those instructions allow it.
 
 Mend nothing, label the issue `mason-bench`, and comment what stopped the release and what you recommend, where:
 

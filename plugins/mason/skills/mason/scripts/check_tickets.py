@@ -3,6 +3,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import paid_run  # noqa: E402
+
 USAGE = "python3 -I check_tickets.py BLUEPRINT.md T1.md [T2.md ...]"
 HEADING = re.compile(r"^(#{2,3})\s+(.+?)\s*$")
 SLICE_HEADING = re.compile(r"^###\s+(T[1-9]\d*):\s*\S")
@@ -18,6 +21,7 @@ PICK_LINK = re.compile(r"^Pick:\s+https?://\S+/(?:tree|blob)/mason/prototypes-[1
 NONE = re.compile(r"\bnone\b", re.I)
 CAP = re.compile(r"^[^\w\n]*Building cap:(?:[^\w\n]*\$(\d+(?:\.\d{1,2})?)| *(none, built in Duet))[^\w\n]*$", re.M)
 SPENDING = re.compile(r"^[^\w\n]*Spending cap:(?:[^\w\n]*\$(\d+(?:\.\d{1,2})?)[^\w\n]*$)?", re.M)
+PROOF = re.compile(r"^[^\w\n]*(Cheapest proof:.*?)[`* \t\r]*$", re.M)
 MOST_FOR_TESTS, MOST_A_WEEK = 8, 90
 NEW_COST = re.compile(r"^[^\w\n]*New cost:[^\w$\n]*([$\w].*?)[\t\r .*_`]*$", re.M)
 ACCEPTED = re.compile(r"[$\w].*, accepted by the owner on [A-Z][a-z]+ \d{1,2}, \d{4}")
@@ -129,6 +133,10 @@ def cost_faults(blueprint):
     if caps and (len(caps) > 1 or not caps[0] or float(caps[0]) > MOST_FOR_TESTS):
         faults.append('blueprint: the Spending cap is not one line, "Spending cap: $N", of $%d at most; keep to the paid checks '
                       "this change can reach, or split the work" % MOST_FOR_TESTS)
+    proofs = PROOF.findall(blueprint)
+    if caps and (len(proofs) != 1 or paid_run.fault(proofs[0])):
+        faults.append("blueprint: a Spending cap starts a paid run, so write one line under it on the proof. %s"
+                      % paid_run.fault(""))
     parts = [m.group(1) for m in map(PART.match, section(blueprint, "Outside parts") or []) if m]
     if not parts:
         faults.append('blueprint: no "## Outside parts" section that says what the work takes from outside the repo; give each '
