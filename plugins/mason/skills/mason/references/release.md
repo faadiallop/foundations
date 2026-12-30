@@ -39,8 +39,8 @@ A later run sees how it went. A release is out when the repo's newest issue labe
 The repo then has an open issue labelled `release-failed`, and no release starts there until it is closed. Whoever mends it, a run or a conversation, does this:
 
 1. Comment `Mending since <UTC time>` on the issue first, so that nobody else takes it up too. Where somebody did so in the last three hours, leave it to them.
-2. Mend what stopped it, by the repo's own instructions.
-3. Close the issue with a comment that names the mend, and start the release again where his yes still stands by those instructions.
+2. Mend what stopped it, by the repo's own instructions. Then run what failed, alone, by the cheapest check that fails without the mend: a free replay or test before a paid case, and a paid case before a paid suite.
+3. Close the issue with a comment that names the mend and gives its `Cheapest proof:` line (`domain-principles`, step 8), and start the release again with that line where his yes still stands by those instructions.
 
 Mend nothing, label the issue `mason-bench`, and comment what stopped the release and what you recommend, where:
 

@@ -27,6 +27,8 @@ Blocked by: T1
     - C3: tested through the browser, with a second visit.
 """
 
+PROOF_LINE = "Cheapest proof: this run, of the dark page on first visit."
+
 HEAD = """Idea: #7
 
 # Dark mode
@@ -224,7 +226,7 @@ class Check(unittest.TestCase):
 
     def test_t229_c22_either_form_of_the_line_passes(self):
         for good in ("Building cap: $22", "Building cap: $22.50", "`Building cap: $22`", "Building cap: none, built in Duet",
-                     "Building cap: $22\r", "Building cap: $22\n\nSpending cap: $8"):
+                     "Building cap: $22\r", "Building cap: $22\n\nSpending cap: $8\n" + PROOF_LINE):
             with self.subTest(good=good):
                 self.assertEqual(faults(BLUEPRINT.replace("Building cap: $8", good)), [])
 
@@ -322,10 +324,20 @@ class Check(unittest.TestCase):
     def test_n3_paid_checks_over_the_ceiling_are_a_fault(self):
         for spend, fine in (("$8", True), ("$2.50", True), ("$8.01", False), ("$18", False)):
             with self.subTest(spend=spend):
-                found = faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $8\n\nSpending cap: " + spend))
+                found = faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $8\n\nSpending cap: %s\n%s" % (spend, PROOF_LINE)))
                 self.assertEqual(found == [], fine)
                 if not fine:
                     self.assertFault(found, "Spending cap")
+
+    def test_a_spending_cap_without_one_good_line_on_the_cheapest_proof_is_a_fault(self):
+        spend = "Building cap: $8\n\nSpending cap: $2\n"
+        other = "Cheapest proof: a test that runs as code. Not used because only a model can show it."
+        for bad in ("", "Cheapest proof: a test that runs as code.", PROOF_LINE + "\n" + other):
+            with self.subTest(bad=bad):
+                self.assertFault(faults(BLUEPRINT.replace("Building cap: $8", spend + bad)), "Cheapest proof:")
+        for good in (PROOF_LINE, "- " + other, "**" + PROOF_LINE + "**"):
+            with self.subTest(good=good):
+                self.assertEqual(faults(BLUEPRINT.replace("Building cap: $8", spend + good)), [])
 
     def with_release(self, lines):
         return faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $8\n" + lines))
