@@ -22,6 +22,20 @@ from fake_git_server import Server  # noqa: E402
 MINUTE = 60
 
 
+def failure_of(test, env, first=""):
+    """What the test named `test` reports when it is run by itself, under `env` and nothing else, after the code `first`.
+    Print none of it: a test that fails badly may put all of `env` in it, and every command line on the machine."""
+    code = "\n".join([
+        "import io, json, sys, unittest",
+        "sys.path.insert(0, %r)" % str(Path(__file__).resolve().parent),
+        first,
+        "ran = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromName(%r))" % test,
+        "print(json.dumps([text for _, text in ran.failures]))"])
+    ran = subprocess.run([sys.executable, "-I", "-B", "-c", code], env={"PATH": "/usr/bin:/bin", **env},
+                         capture_output=True, text=True, timeout=60)
+    return "".join(json.loads(ran.stdout.splitlines()[-1]))
+
+
 class Over(Exception):
     pass
 
@@ -394,10 +408,35 @@ class BesideTheLead(Case):
     def test_c10_the_program_beside_the_lead_shows_no_sign_in_and_no_means_to_ask_for_one(self):
         self.start()
         pid = K.renewing(str(self.folder))[0]
-        for name in ("cmdline", "environ"):
-            shown = Path("/proc/%d/%s" % (pid, name)).read_text()
-            for secret in ("ghs_1", "may-ask", "/identity"):
-                self.assertNotIn(secret, shown)
+        command, environ = (Path("/proc/%d/%s" % (pid, name)).read_text() for name in ("cmdline", "environ"))
+
+        def holds(text):
+            return any(secret in text for secret in ("ghs_1", "may-ask", "/identity"))
+        # Never assertNotIn: its failure prints all it looked in. Only names are told.
+        found = [entry.partition("=")[0] if "=" in entry else "(one with no name)"
+                 for entry in environ.split("\0") if holds(entry)]
+        where = ["the environment variables " + ", ".join(found)] if found else []
+        where += ["the command line"] if holds(command) else []
+        if where:
+            self.fail("the program beside the lead holds a sign-in, or the means to ask for one, in " + " and in ".join(where))
+
+    def reported(self, **env):
+        test = "test_mason_signin.BesideTheLead.test_c10_the_program_beside_the_lead_shows_no_sign_in_and_no_means_to_ask_for_one"
+        return failure_of(test, {"TMPDIR": str(self.temp), **env})
+
+    def test_c1_a_variable_that_holds_one_is_named_and_no_value_is_shown(self):
+        said = self.reported(MASON_PLANTED="planted-may-ask-7f3", MASON_BESIDE="beside-9c2")
+        self.assertTrue("MASON_PLANTED" in said, "the failure does not name the variable that holds it")
+        self.assertFalse("MASON_BESIDE" in said, "the failure names, or dumps, a variable that does not hold it")
+        self.assertFalse("planted-may-ask-7f3" in said, "the failure shows the value that holds it")
+        self.assertFalse("beside-9c2" in said, "the failure shows another value")
+
+    def test_c1_a_command_line_that_holds_one_is_said_to_and_is_not_shown(self):
+        folder = self.temp / "planted-may-ask-folder"
+        folder.mkdir()
+        said = self.reported(TMPDIR=str(folder))
+        self.assertTrue("the command line" in said, "the failure does not say that the command line holds it")
+        self.assertFalse(str(folder) in said, "the failure shows the path")
 
     def test_c10_only_the_user_can_read_what_it_keeps(self):
         self.start()
