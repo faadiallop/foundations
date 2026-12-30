@@ -23,6 +23,8 @@ An idea he gives for the list is filed as an issue labelled `mason-idea`, then s
 7. **Review.** A fresh reviewer, who built none of it, checks the whole branch against every criterion. A finding that must be mended is a comment on its ticket, which goes back to its builder; the review then runs again. After three reviews that still raise one, the work goes on the bench, where Mason's scheduled run answers it.
 8. **Pull request.** One for each blueprint, a draft from before the first builder. It is marked ready only when the last review raised nothing that must be mended and every CI check has passed. Mason then merges it. Its body says what was set aside, and what is still weak or unchecked. Meaning, under the merge rule in the `domain-principles` skill (a change to CI configuration among it), waits for his yes. When the build is over, however it ended, the workflow sends him one message on the pull request.
 
+**Errands.** Work whose end is done outside every repo, such as opening an account on a website, takes no blueprint or pull request. Mason does all that is its own, then brings him his steps in one sitting. Two kinds of step are his: those for his hand (signing in, passwords, codes, proofs that he is a person, card and ID data, paying, and opening an account with its terms) and those that wait for his yes (sending, posting, agreeing, giving a new personal detail, letting someone into an account, changing who can see something, and deleting). The errand is closed once its result has been seen on the real site. One optional setting: set the connector tools that send, post or delete to "Always ask", which asks him before each use in every mode.
+
 Mason gives a voice mode notice; see the asking section of `skills/mason/SKILL.md`. The bench, everything that waits on him, chiefly new costs and the merges that are his, is put to him one item at a time, grouped by repo, whenever he starts Mason with no new task (or a line says it is clear). Answering an item writes his answer on the issue, edits or closes the ticket if he said so (a drop closes it as not planned), then takes `mason-bench` off last, which starts a new run.
 
 A change with no decision in it skips the design step and gets a blueprint whose criteria sit in a slice under "No decision". Every change has a blueprint.
@@ -35,6 +37,7 @@ The tickets carry the state. If a session ends midway, type `/mason` in a new on
 | --- | --- |
 | `skills/mason/SKILL.md` | the router: how to find the step, the form and states of a ticket, the shared rules for asking the owner's word, and the bench |
 | `skills/mason/references/ideas.md` | filing and sorting an idea, the scheduled run that keeps the work going, the answers it gives when work stops, and the weekly look for new projects |
+| `skills/mason/references/errands.md` | errands: work done outside every repo, whose step is whose, the issue that holds it, and how the result is seen |
 | `skills/mason/references/design.md` | the design step, with the planner's model named at its top |
 | `skills/mason/references/versions.md` | the three competing prototypes and the pick |
 | `skills/mason/references/blueprint.md` | the blueprint, the search for free parts, the judging with the judge's model, and the cutting of tickets |

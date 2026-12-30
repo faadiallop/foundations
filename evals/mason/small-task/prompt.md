@@ -7,4 +7,4 @@ allowed_tools: [Skill, Read, WebSearch]
 runs: 2
 ---
 
-Mason, count the plugins in the foundations repo and tell me the number. Change nothing.
+Mason, open an account for me on Goodreads and set up my profile there.
