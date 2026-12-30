@@ -676,12 +676,14 @@ class NextWork(unittest.TestCase):
             "under way": lambda: self.running(),
             "stopped": lambda: self.failed(comments=1, touched="2026-12-29T14:00:00Z"),
             "with him": lambda: self.github.add(9, "Before a release", labels=["mason-bench"],
-                                                opened="2026-12-28T10:00:00Z")}
-        for name, state in states.items():
-            with self.subTest(name=name):
+                                                opened="2026-12-28T10:00:00Z"),
+            "stopped, and on the bench": lambda: self.failed(labels=["mason-bench"])}
+        causes = {"a full pile": self.pile,
+                  "a change that asks": lambda: self.github.merged(7, body="Release: now. Sign-in fails.")}
+        for (name, state), (cause, make) in itertools.product(states.items(), causes.items()):
+            with self.subTest(name=name, cause=cause):
                 self.github = GitHub()
-                self.pile()
-                self.github.merged(7, body="Release: now. Sign-in fails.")
+                make()
                 self.assertIn("Release: owner/app, due:", self.next())
                 state()
                 self.assertNotIn("Release:", self.next())

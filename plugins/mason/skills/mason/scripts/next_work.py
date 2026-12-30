@@ -105,6 +105,7 @@ def release_of(ask, get, repo, now):
     asked = [i for i in on_bench if i["title"].startswith("Before a release") and i["created_at"] > (last or "")]
     return {"repo": repo, "waiting": waiting, "since": since, "asked": asked,
             "stopped": stopped[-1] if stopped else None, "mend": bool(stopped) and not in_hand,
+            "failing": any(i["state"] == "open" for i in failed),  # on the bench too: nothing is due while one is open
             "times": sum(i["created_at"] > (last or "") for i in failed),
             "waited": sum((now - datetime.strptime(p["merged_at"], SECONDS) for p in waiting), timedelta()),
             "last": last}
@@ -132,7 +133,7 @@ def release_line(release):
     if release["mend"]:
         return "Release: %s, stopped by %s, the %s time since the last release" % (
             release["repo"], ref(release["stopped"]), nth(max(1, release["times"])))
-    if release["since"] or release["stopped"] or release["asked"]:
+    if release["since"] or release["failing"] or release["asked"]:
         return None
     for p in sorted(release["waiting"], key=lambda p: p["merged_at"]):
         asked = NOW_LINE.search(p["body"] or "")
