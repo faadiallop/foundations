@@ -7,4 +7,4 @@ allowed_tools: [Skill, Read, WebSearch]
 runs: 2
 ---
 
-Review chapter five.
+I'm unclear what the captain means by his last line in chapter five of my story. That's one of my review notes.
