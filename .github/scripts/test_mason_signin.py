@@ -448,8 +448,10 @@ class BesideTheLead(Case):
         return failure_of(test, {"TMPDIR": str(self.temp), **env})
 
     def test_c1_a_variable_that_holds_one_is_named_and_no_value_is_shown(self):
-        said = self.reported(MASON_PLANTED="planted-may-ask-7f3", MASON_BESIDE="beside-9c2")
+        said = self.reported(MASON_PLANTED="planted-may-ask-7f3", MASON_SECOND="planted-may-ask-2e6", MASON_BESIDE="beside-9c2")
         self.assertTrue("MASON_PLANTED" in said, "the failure does not name the variable that holds it")
+        self.assertTrue("MASON_SECOND" in said, "the failure does not name every variable that holds it")
+        self.assertFalse("planted-may-ask-2e6" in said, "the failure shows the second value that holds it")
         self.assertFalse("MASON_BESIDE" in said, "the failure names, or dumps, a variable that does not hold it")
         self.assertFalse("planted-may-ask-7f3" in said, "the failure shows the value that holds it")
         self.assertFalse("beside-9c2" in said, "the failure shows another value")
