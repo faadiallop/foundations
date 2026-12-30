@@ -12,6 +12,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_tickets import may_be_paid, new_cost, slices  # noqa: E402
@@ -20,6 +21,7 @@ PAGE = 100
 IN_LINE = 2
 HIS_LIST = 5
 MERGES_WITHOUT_HIM = {"apologetics-bootcamp"}  # the one repo that the merge rule counts as machinery in full
+DUE = timedelta(days=30)  # what the changes that wait for a release have waited between them when it is due
 HELD, CLAIMS = timedelta(hours=3), 2  # how long a session that began to plan or to file has the work to itself
 STAMP, SECONDS = "%Y-%m-%dT%H:%MZ", "%Y-%m-%dT%H:%M:%SZ"
 READY, BENCH, BUILDING = "mason-ready", "mason-bench", "mason-building"
@@ -31,6 +33,8 @@ CLAIM = re.compile(r"\bPlanning since (\d{4}-\d\d-\d\dT\d\d:\d\dZ)")
 HIS_YES = re.compile(r"until he says yes to (.+)", re.I)
 IDEA_LINE = re.compile(r"^[^\w\n]*Idea:(.*)$", re.M | re.I)
 BLUEPRINT_LINE = re.compile(r"^Blueprint:(.*)$", re.M)
+NOW_LINE = re.compile(r"^[^\S\n]*(?:[-*+][^\S\n]+)?[*_]*Release[*_]*:[*_]*[^\S\n]*[*_]*now(?![^\W_])[*_]*(?:\.|(?=\s*$))"
+                      r"[*_]*(.*)$", re.M | re.I)
 BLOCKED_BY = re.compile(r"^## Blocked by[^\S\n]*\n(.*?)(?=^## |\Z)", re.M | re.S)
 REF = re.compile(r"([\w.-]+/[\w.-]+)?#(\d+)")
 
@@ -40,6 +44,108 @@ def search(query, page):
                           "-f", "per_page=%d" % PAGE, "-f", "page=%d" % page],
                          capture_output=True, text=True, check=True, timeout=120).stdout
     return json.loads(out)
+
+
+def fetch(path):
+    out = subprocess.run(["gh", "api", "-X", "GET", path], capture_output=True, text=True, check=True, timeout=120).stdout
+    return json.loads(out)
+
+
+def release_runs(get, repo):
+    """The newest run of the repo's release workflow, or None where it has no such workflow: the one refusal that is an
+    answer."""
+    try:
+        return get("repos/%s/actions/workflows/release.yml/runs?per_page=1" % repo)["workflow_runs"]
+    except subprocess.CalledProcessError as err:
+        if "HTTP 404" in (err.stderr or ""):
+            return None
+        raise
+
+
+def waiting_for_release(get, repo, base):
+    """The pull requests merged into `next` whose merge commit the default branch does not have yet. When each was merged
+    does not tell that."""
+    commits, page = set(), 1
+    while True:
+        got = get("repos/%s/compare/%s...next?per_page=%d&page=%d" % (repo, quote(base), PAGE, page))
+        commits |= {c["sha"] for c in got["commits"]}
+        if len(commits) >= got["total_commits"]:
+            break
+        if not got["commits"]:
+            raise ValueError("GitHub's comparison was incomplete")
+        page += 1
+    waiting, page = {}, 1
+    while commits:
+        got = get("repos/%s/pulls?state=closed&base=next&per_page=%d&page=%d" % (repo, PAGE, page))
+        waiting.update({p["number"]: p for p in got if p["merged_at"] and p["merge_commit_sha"] in commits})
+        if len(got) < PAGE:
+            break
+        page += 1
+    return list(waiting.values())
+
+
+def release_of(ask, get, repo, now):
+    """What stands to be released in this repo, or None where it has no release workflow."""
+    runs = release_runs(get, repo)
+    if runs is None:
+        return None
+    since = None
+    if runs and runs[0]["status"] != "completed":
+        since = datetime.strptime(runs[0]["run_started_at"], SECONDS).strftime(STAMP)
+    about = get("repos/" + repo)
+    repo = about["full_name"]
+    waiting = waiting_for_release(get, repo, about["default_branch"])
+    gone_out = read(ask, "repo:%s is:issue label:release" % repo)
+    last = max((i["created_at"] for i in gone_out), default=None)
+    failed = read(ask, "repo:%s is:issue label:release-failed" % repo)
+    # One on the bench waits for him: it neither holds the repo nor is mended.
+    stopped = sorted((i for i in failed if i["state"] == "open" and BENCH not in labels(i)), key=lambda i: i["created_at"])
+    in_hand = any(i["comments"] and now - datetime.strptime(i["updated_at"], SECONDS) < HELD for i in stopped)
+    on_bench = read(ask, "repo:%s is:issue is:open label:mason-bench" % repo)
+    asked = [i for i in on_bench if i["title"].startswith("Before a release") and i["created_at"] > (last or "")]
+    return {"repo": repo, "waiting": waiting, "since": since, "asked": asked,
+            "stopped": stopped[-1] if stopped else None, "mend": bool(stopped) and not in_hand,
+            "failing": any(i["state"] == "open" for i in failed),  # on the bench too: nothing is due while one is open
+            "times": sum(i["created_at"] > (last or "") for i in failed),
+            "waited": sum((now - datetime.strptime(p["merged_at"], SECONDS) for p in waiting), timedelta()),
+            "last": last}
+
+
+def many(count, one, more):
+    return "%d %s" % (count, one if count == 1 else more)
+
+
+def standing(release):
+    return "%s: %s for a release, %s between them, %s%s" % (
+        release["repo"], many(len(release["waiting"]), "pull request waits", "pull requests wait"),
+        many(release["waited"].days, "day", "days"),
+        "last release " + release["last"][:10] if release["last"] else "no release yet",
+        ", a release under way since " + release["since"] if release["since"] else "")
+
+
+def nth(number):
+    ending = "th" if 10 <= number % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
+    return "%d%s" % (number, ending)
+
+
+def release_line(release):
+    """The line that the run is to act on, or None."""
+    if release["mend"]:
+        return "Release: %s, stopped by %s, the %s time since the last release" % (
+            release["repo"], ref(release["stopped"]), nth(max(1, release["times"])))
+    if release["since"] or release["failing"] or release["asked"]:
+        return None
+    for p in sorted(release["waiting"], key=lambda p: p["merged_at"]):
+        asked = NOW_LINE.search(p["body"] or "")
+        if asked:
+            why = asked.group(1).strip()
+            return "Release: %s, due: %s#%d asks to go out now%s" % (
+                release["repo"], release["repo"], p["number"], ": " + why if why else "")
+    if release["waited"] >= DUE:
+        return "Release: %s, due: %s %s between them" % (
+            release["repo"], many(len(release["waiting"]), "change has waited", "changes have waited"),
+            many(release["waited"].days, "day", "days"))
+    return None
 
 
 def read(ask, query):
@@ -124,7 +230,7 @@ def cost_he_has_not_accepted(blueprint):
     return cost if cost and not may_be_paid(cost) else None
 
 
-def queue(ask, owner, handed, tickets):
+def queue(ask, owner, handed, tickets, held):
     """How many blueprints stand in each repo's line, and a start for each repo where work is ready and nothing is building."""
     line, left = {}, []
     for b in handed:
@@ -141,7 +247,7 @@ def queue(ask, owner, handed, tickets):
         if not still_open.intersection(named(BLOCKED_BY, t)):
             ready.setdefault(repo_of(t), b)
     return line, ["Start: the Mason workflow in %s, where %s waits and nothing is building" % (repo, ref(b))
-                  for repo, b in ready.items() if repo not in busy]
+                  for repo, b in ready.items() if repo not in busy and repo.lower() not in held]
 
 
 def waiting_for_his_merge(ask, owner):
@@ -191,12 +297,16 @@ def section(title, lines, notes=()):
     return [title + ":", *("- " + line for line in lines), *("(%s)" % note for note in notes), ""]
 
 
-def report(ask, owner, order, now):
+def report(ask, get, owner, order, now):
     his = "user:%s is:issue author:%s" % (owner, owner)
     ideas = read(ask, his + " is:open label:mason-idea")
     in_hand = read(ask, his + " is:open label:mason-blueprint")
     tickets = read(ask, "user:%s is:issue is:open label:mason-ticket" % owner)
-    line, starts = queue(ask, owner, [b for b in in_hand if READY in labels(b)], tickets)
+    found = {repo: release_of(ask, get, repo, now) for repo in ("%s/%s" % (owner, n) for n in dict.fromkeys(order))}
+    releases, unreleased = [r for r in found.values() if r], [repo for repo, r in found.items() if not r]
+    held = {r["repo"].lower(): "a release there is %s" % ("under way" if r["since"] else "stopped")
+            for r in releases if r["since"] or r["stopped"]}
+    line, starts = queue(ask, owner, [b for b in in_hand if READY in labels(b)], tickets, held)
     his_list = waiting_for_his_merge(ask, owner)
 
     built = {idea: b for b in finished_since(ask, his, ideas) for idea in named(IDEA_LINE, b)}
@@ -211,20 +321,28 @@ def report(ask, owner, order, now):
 
     def full(issue):
         """Why nothing more is planned now for this one's repo, or None."""
+        if repo_of(issue).lower() in held:
+            return held[repo_of(issue).lower()]
         if his_list.get(repo_of(issue), 0) >= HIS_LIST:
             return "%d pull requests there wait for his merge" % his_list[repo_of(issue)]
         in_line = line.get(repo_of(issue), 0)
         return "%d builds there wait their turn" % in_line if in_line >= IN_LINE else None
 
     def passed_over(idea):
-        return being_planned(idea, now) or begun_in_vain(idea) or full(idea)
+        return held.get(repo_of(idea).lower()) or being_planned(idea, now) or begun_in_vain(idea) or full(idea)
     dear = [b for b in in_hand if cost_he_has_not_accepted(b)]
     handed = [b for b in in_hand if READY in labels(b) and b not in dear]
     half_filed = sorted((b for b in in_hand if READY not in labels(b) and b not in dear and never_handed_over(ask, owner, b, now)),
                         key=lambda b: place(b, order))
     plans = ["Finish: %s %s (a blueprint that no build was given)" % (ref(b), b["title"]) for b in half_filed if not full(b)]
     plans += ["Plan: %s %s" % (ref(i), i["title"]) for i in taken if not passed_over(i)]
-    benched = [i for b in handed for i in [b, *(t for t in tickets if blueprint_of(t) == key(b))] if BENCH in labels(i)]
+    if any(r["mend"] for r in releases):  # mending a stopped release takes the place of this run's planning
+        plans = []
+    benched = []  # putting one back starts a workflow, so none is named where that would start it in a held repo
+    for b in handed:
+        its = [t for t in tickets if blueprint_of(t) == key(b)]
+        benched += [i for i, starts_in in [(b, [b, *its]), *((t, [t]) for t in its)]
+                    if BENCH in labels(i) and not any(repo_of(s).lower() in held for s in starts_in)]
 
     out = section("Taken, in their order", ["%s %s (%s)%s" % (
         ref(i), i["title"], verdict(i)[1], ", not planned now: " + passed_over(i) if passed_over(i) else "") for i in taken],
@@ -237,14 +355,19 @@ def report(ask, owner, order, now):
                                for i in later if not HIS_YES.match(verdict(i)[1])])
     out += section("Built in the last day", ["%s %s" % (ref(b), b["title"]) for b in finished_lately(ask, his, now)])
     out += section("Pull requests that wait for his merge", ["%s: %d" % r for r in sorted(his_list.items())])
-    todo = ["Bench: %s %s" % (ref(i), i["title"]) for i in benched]
+    out += section("Releases", [standing(r) for r in releases] + (
+        ["No release workflow: " + ", ".join(unreleased)] if unreleased else []))
+    out += section("Waits for his yes to a release", [
+        "%s %s (opened %s)" % (ref(i), i["title"], i["created_at"][:10]) for r in releases for i in r["asked"]])
+    todo = [line for line in map(release_line, releases) if line]
+    todo += ["Bench: %s %s" % (ref(i), i["title"]) for i in benched]
     todo += ["Close: %s %s, built by %s" % (ref(i), i["title"], ref(built[key(i)])) for i in close]
     todo += ["Sort: %s %s" % (ref(i), i["title"]) for i in free if verdict(i)[0] is None]
     todo += ["Sort: %s %s (%s: put it off, and say why)" % (ref(i), i["title"], begun_in_vain(i)) for i in in_vain]
     return "\n".join([*out, "Next:", *(todo + starts + plans[:1] or ["Nothing."])])
 
 
-def main(argv, ask=search, now=None):
+def main(argv, ask=search, get=fetch, now=None):
     parser = argparse.ArgumentParser(prog="next_work.py")
     parser.add_argument("--owner", required=True)
     parser.add_argument("--order", required=True, type=lambda given: [n.strip().lower() for n in given.split(",") if n.strip()])
@@ -253,7 +376,7 @@ def main(argv, ask=search, now=None):
     except SystemExit as stop:
         return stop.code or 2
     try:
-        print(report(ask, opts.owner, opts.order, now or datetime.now(timezone.utc).replace(tzinfo=None)))
+        print(report(ask, get, opts.owner, opts.order, now or datetime.now(timezone.utc).replace(tzinfo=None)))
     except (OSError, subprocess.SubprocessError, ValueError, KeyError) as err:
         said = " ".join((getattr(err, "stderr", None) or str(err)).split())
         print("GitHub could not be read whole (%s), so nothing is said of what comes next." % said, file=sys.stderr)

@@ -21,6 +21,8 @@ SPENDING = re.compile(r"^[^\w\n]*Spending cap:(?:[^\w\n]*\$(\d+(?:\.\d{1,2})?)[^
 MOST_FOR_TESTS, MOST_A_WEEK = 8, 90
 NEW_COST = re.compile(r"^[^\w\n]*New cost:[^\w$\n]*([$\w].*?)[\t\r .*_`]*$", re.M)
 ACCEPTED = re.compile(r"[$\w].*, accepted by the owner on [A-Z][a-z]+ \d{1,2}, \d{4}")
+RELEASE = re.compile(r"^(?:[^\w\n]|_)*Release[*_]*:.*$", re.M | re.I)
+RELEASE_NOW = re.compile(r"Release: now\. [^\w\n]*\w.*")
 IDEA = re.compile(r"^Idea:[^\S\n]*(.*?)[^\S\n]*$", re.M)
 IDEAS = re.compile(r"none|(?:[\w.-]+/[\w.-]+)?#[1-9]\d*(?:, (?:[\w.-]+/[\w.-]+)?#[1-9]\d*)*")
 PART = re.compile(r"^\s*[-*]\s+(\S.*?)\s*$")
@@ -142,6 +144,14 @@ def cost_faults(blueprint):
     return faults
 
 
+def release_faults(blueprint):
+    lines = [line.rstrip() for line in RELEASE.findall(blueprint)]
+    if lines and (len(lines) > 1 or not RELEASE_NOW.fullmatch(lines[0])):
+        return ['blueprint: what begins "Release:" is not one line, "Release: now. <why>"; write that one line with '
+                'its reason, or none where the change can wait']
+    return []
+
+
 def pick_lines(text):
     return {words(m.group(1)) for m in map(PICK.match, text.split("\n")) if m}
 
@@ -165,6 +175,7 @@ def blueprint_faults(blueprint):
         faults.append("blueprint: the building cap is over $%d, the most that builds in one repo may use in a week; split the "
                       "work" % MOST_A_WEEK)
     faults += cost_faults(blueprint)
+    faults += release_faults(blueprint)
     parts = slices(blueprint)
     if not parts:
         faults.append("blueprint: no slices; write each as \"### T1: title\" (the slice form)")

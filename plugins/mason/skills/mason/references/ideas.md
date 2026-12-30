@@ -24,6 +24,7 @@ A scheduled task of his starts this run every few hours. It makes one pass and a
 1. **Read his goals page.** It holds his goals in their order, and what it says about working with him binds each choice here. Where it cannot be reached, sort and plan nothing, do the rest, and say so.
 2. **List the work:** `next_work.py --owner <his login> --order <the repos, in the order of the goals they serve>`. It reads GitHub, changes nothing, and ends with a list under "Next:". Where it says that GitHub could not be read, end there and say so.
 3. **Do these from the list, in its order:**
+   - **Release:** take these first, each by `references/release.md`. Where you start a release, leave that repo's "Start:" line. Where you mend one, plan nothing in this run.
    - **Bench:** answer it by "When work stops" below.
    - **Close:** close the idea as completed, with a comment naming the blueprint that built it.
    - **Sort:** sort every one.
@@ -63,7 +64,7 @@ A stopped build puts work on the bench, with the answer its lead recommends. His
 
 To close a blueprint for good, close it as not planned with its open tickets and its draft pull request, keep its branch, and put its idea off: `later. Until he says to build it: <the reason>.` Where it has no idea, tell him in the note. One whose tickets are all dropped is closed so too.
 
-These wait for him, with the label left on and nothing more written: a new cost, a doctrine that a reviewer was unsure of, a blueprint that another account wrote or edited, work that waits for his merge, a secret that the repo lacks, and a build that he cancelled. They hold up nothing else.
+These wait for him, with the label left on and nothing more written: a new cost, his yes to a release, a stopped release on the bench, a doctrine that a reviewer was unsure of, a blueprint that another account wrote or edited, work that waits for his merge, a secret that the repo lacks, and a build that he cancelled. They hold up nothing else.
 
 ## The weekly look
 
@@ -80,8 +81,10 @@ New projects come out every day, and so do new ways of building with agents. Onc
 End each run with a few plain lines on what it did, leaving out whatever has no news:
 
 - a new cost that this run put to him, first;
+- a release that this run put to him and that waits for his yes, asked as `references/release.md` says;
+- a release that went out or was stopped since the last run;
 - what it began, and what it answered on the bench;
 - how it sorted each idea, with the reason for one turned down, and each idea it filed of Mason's own;
 - what was chosen for him that he might want otherwise.
 
-The day's first run, by the hour the task's prompt names, adds what does not change from run to run: each new cost that still waits for his yes, what was built in the last day, how many pull requests wait for his merge in each repo, and where nothing could be planned or started, and why. A run with no news says "Nothing new" and sends him no message.
+The day's first run, by the hour the task's prompt names, adds what does not change from run to run: each new cost that still waits for his yes, each release that still waits for him (one he answered "not yet" only as `references/release.md` says), what was built in the last day, how many pull requests wait for his merge in each repo, and where nothing could be planned or started, and why. A run with no news says "Nothing new" and sends him no message.
