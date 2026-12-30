@@ -272,5 +272,61 @@
   },
   "status": 1,
   "says": "no test_file_field.py"
+ },
+ {
+  "name": "another script of a skill, with its test beside it",
+  "files": {
+   ".claude-plugin/marketplace.json": "{ \"plugins\": [] }\n",
+   "plugins/sample/skills/sample/scripts/check_tickets.py": "X = 1\n",
+   "plugins/sample/skills/sample/scripts/test_check_tickets.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_c1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_gate.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_lead_model.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_stop.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_end.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   "plugins/sample/skills/sample/scripts/test_file_field.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_f1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_digest.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_signin.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   "plugins/sample/skills/sample/scripts/other.py": "x = 1\n",
+   "plugins/sample/skills/sample/scripts/test_other.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_o1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "status": 0,
+  "says": "scripts ok"
+ },
+ {
+  "name": "another script of a skill, whose test fails",
+  "files": {
+   ".claude-plugin/marketplace.json": "{ \"plugins\": [] }\n",
+   "plugins/sample/skills/sample/scripts/check_tickets.py": "X = 1\n",
+   "plugins/sample/skills/sample/scripts/test_check_tickets.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_c1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_gate.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_lead_model.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_stop.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_end.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   "plugins/sample/skills/sample/scripts/test_file_field.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_f1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_digest.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_signin.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   "plugins/sample/skills/sample/scripts/other.py": "x = 1\n",
+   "plugins/sample/skills/sample/scripts/test_other.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_o1_fails(self):\n        self.assertEqual(3, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "status": 1,
+  "says": "test_o1_fails"
+ },
+ {
+  "name": "another script of a skill, with no test beside it",
+  "files": {
+   ".claude-plugin/marketplace.json": "{ \"plugins\": [] }\n",
+   "plugins/sample/skills/sample/scripts/check_tickets.py": "X = 1\n",
+   "plugins/sample/skills/sample/scripts/test_check_tickets.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_c1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_gate.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_lead_model.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_stop.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_end.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   "plugins/sample/skills/sample/scripts/test_file_field.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_f1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_digest.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   ".github/scripts/test_mason_signin.py": "import unittest\n\nclass T(unittest.TestCase):\n    def test_g1_passes(self):\n        self.assertEqual(2, 1 + 1)\n\nif __name__ == '__main__':\n    unittest.main()\n",
+   "plugins/sample/skills/sample/scripts/other.py": "x = 1\n"
+  },
+  "status": 1,
+  "says": "no test_other.py beside it"
  }
 ]

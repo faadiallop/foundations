@@ -7,4 +7,4 @@ allowed_tools: [Skill, Read, WebSearch]
 runs: 2
 ---
 
-Mason, review chapter five.
+Review chapter five.

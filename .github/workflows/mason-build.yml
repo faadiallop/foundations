@@ -1,10 +1,12 @@
 name: Mason build
 # Called by the owner's repositories, as owner-review.yml is, to build Mason's queue.
 # Every run begins with a gate (.github/scripts/mason_gate.py, a plain script with no
-# agent). It starts a build only at the owner's own hand and only when there is work,
+# agent). It starts a build only from the owner's own account and only when there is work,
 # so an idle queue costs no usage. When work is ready and the secret
 # CLAUDE_CODE_OAUTH_TOKEN is missing, it puts the blueprint on the bench and names him. So
-# it does where the blueprint has no building cap of his (.github/scripts/mason_cap.py).
+# it does where the blueprint has no building cap, or brings a new cost that he has not
+# accepted (.github/scripts/mason_cap.py). A build that has not begun waits while the week's
+# builds leave too little for it.
 # When the gate says yes, one lead agent runs on his Claude subscription with the Mason
 # plugin loaded. One build runs at a time in a repository: later ones wait their turn, up to
 # 100 of them, and none is cut off. Each lead has one record, a comment on the blueprint's
