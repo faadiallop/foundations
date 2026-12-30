@@ -1,0 +1,45 @@
+name: Proof gate
+# Called by a workflow that makes paid model calls, before it makes any: a run started by hand
+# gives a line that names the cheapest check that would prove the fix and, where this run is not
+# it, why (domain-principles, step 8). The line's forms are in the Mason skill's
+# scripts/paid_run.py, read from foundations' main and never from the caller, so a change in the
+# calling repository cannot loosen them. It tests the form alone, and calls no model.
+on:
+  workflow_call:
+    inputs:
+      proof:
+        description: The "Cheapest proof:" line the run was started with.
+        required: false
+        type: string
+        default: ""
+      by_hand:
+        description: False where another workflow starts the run, and nothing is asked.
+        required: false
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  proof:
+    name: Cheapest proof named
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Get the check from foundations
+        if: inputs.by_hand
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: faadiallop/foundations
+          ref: main
+          persist-credentials: false
+      - name: Read the line
+        if: inputs.by_hand
+        env:
+          PROOF: ${{ inputs.proof }}
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -I plugins/mason/skills/mason/scripts/paid_run.py "$PROOF" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -27,12 +27,20 @@ Blocked by: T1
     - C3: tested through the browser, with a second visit.
 """
 
-HEAD = """# Dark mode
+PROOF_LINE = "Cheapest proof: this run, of the dark page on first visit."
+
+HEAD = """Idea: #7
+
+# Dark mode
 
 ## What and why
 Readers asked for a dark page.
 
+New cost: $0
 Building cap: $8
+
+## Outside parts
+- None.
 
 ## Slices
 
@@ -218,7 +226,7 @@ class Check(unittest.TestCase):
 
     def test_t229_c22_either_form_of_the_line_passes(self):
         for good in ("Building cap: $22", "Building cap: $22.50", "`Building cap: $22`", "Building cap: none, built in Duet",
-                     "Building cap: $22\r", "Building cap: $22\n\nSpending cap: $18"):
+                     "Building cap: $22\r", "Building cap: $22\n\nSpending cap: $8\n" + PROOF_LINE):
             with self.subTest(good=good):
                 self.assertEqual(faults(BLUEPRINT.replace("Building cap: $8", good)), [])
 
@@ -229,6 +237,129 @@ class Check(unittest.TestCase):
                     "Building cap: $22\nBuilding cap: none, built in Duet"):
             with self.subTest(bad=bad):
                 self.assertFault(faults(BLUEPRINT.replace("Building cap: $8", bad)), "Building cap: $N")
+
+    PART = ("- Moonshine Voice: hears the trainee on his own phone. Licence: MIT. Cost: $0. "
+            "Also looked at, Dec 29, 2026: Whisper (waits for the end of a turn), a hosted service (bills by the minute).")
+
+    def with_part(self, part, cost="$0"):
+        return faults(BLUEPRINT.replace("- None.", part).replace("New cost: $0", "New cost: " + cost))
+
+    def test_n4_a_building_cap_over_the_weeks_limit_is_a_fault_since_it_could_never_start(self):
+        self.assertEqual(faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $%d" % C.MOST_A_WEEK)), [])
+        self.assertFault(faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $%d.01" % C.MOST_A_WEEK)), "split the work")
+
+    def test_n4_both_limits_are_the_owners_numbers_and_this_test_changes_only_on_his_yes(self):
+        self.assertEqual((C.MOST_FOR_TESTS, C.MOST_A_WEEK), (8, 90))
+
+    def test_n1_a_blueprint_that_does_not_say_what_he_would_newly_pay_is_a_fault(self):
+        for bad in ("", "New cost:", "New cost: $0\nNew cost: $5 a month"):
+            with self.subTest(bad=bad):
+                found = faults(BLUEPRINT.replace("New cost: $0", bad))
+                self.assertEqual(len(found), 1)
+                self.assertFault(found, "New cost: $0")
+
+    def test_n1_a_new_cost_that_he_has_not_accepted_is_a_fault(self):
+        for bad in ("$5 a month", "none", "$0 now, $5 a month later", "about nothing", "$5 a month, accepted by the owner",
+                    "$5 a month, accepted by the owner on some day", ", accepted by the owner on Jan 3, 2027", "$0+", "$0?",
+                    "$9, accepted by the owner on Jan 3, 2027, and $20 more"):
+            with self.subTest(bad=bad):
+                self.assertFault(faults(BLUEPRINT.replace("New cost: $0", "New cost: " + bad)), "may not start")
+
+    def test_n1_the_fault_does_not_tell_an_agent_the_words_that_would_let_the_cost_pass(self):
+        for fault in faults(BLUEPRINT.replace("New cost: $0", "New cost: $5 a month")):
+            self.assertNotIn("accepted", fault)
+
+    def test_n1_no_new_cost_or_one_that_he_accepted_passes(self):
+        for good in ("New cost: $0", "`New cost: $0`", "- New cost: $0.", "New cost: $0\r", "**New cost:** $0 ", "**New cost: $0.**",
+                     "New cost: $5 a month, accepted by the owner on Jan 3, 2027"):
+            with self.subTest(good=good):
+                self.assertEqual(faults(BLUEPRINT.replace("New cost: $0", good)), [])
+
+    def test_n2_a_blueprint_with_no_outside_parts_section_or_an_empty_one_is_a_fault(self):
+        for bad in (BLUEPRINT.replace("## Outside parts\n- None.\n\n", ""), BLUEPRINT.replace("- None.\n", "")):
+            found = faults(bad)
+            self.assertEqual(len(found), 1)
+            self.assertFault(found, "## Outside parts")
+
+    def test_n2_a_part_with_its_licence_its_cost_and_what_else_was_looked_at_passes(self):
+        self.assertEqual(self.with_part(self.PART), [])
+        self.assertEqual(self.with_part(self.PART.replace("Cost: $0", "Cost: already paid")), [])
+
+    def test_n2_a_part_that_leaves_one_of_them_out_is_a_fault_that_names_the_part_and_what_is_missing(self):
+        for there, instead, named in (("Licence: MIT. ", "", "Licence:"), ("Cost: $0. ", "", "Cost:"),
+                                      ("Also looked at, Dec 29, 2026: ", "Others: ", "Also looked at, <date>:"),
+                                      ("Also looked at, Dec 29, 2026: ", "Also looked at: ", "Also looked at, <date>:")):
+            with self.subTest(named=named, instead=instead):
+                found = self.with_part(self.PART.replace(there, instead))
+                self.assertEqual(len(found), 1)
+                self.assertFault(found, '"Moonshine Voice" does not say "%s"' % named)
+
+    def test_n2_a_line_that_only_begins_with_none_is_a_part_like_any_other(self):
+        self.assertFault(self.with_part("- None of the hosted voices: too dear."), "Licence:")
+
+    def test_n2_a_part_that_costs_him_something_new_cannot_stand_beside_no_new_cost(self):
+        dear = self.PART.replace("Cost: $0", "Cost: $5 a month")
+        self.assertFault(self.with_part(dear), "New cost")
+        self.assertEqual(self.with_part(dear, "$5 a month, accepted by the owner on Jan 3, 2027"), [])
+
+    def test_n2_nor_can_one_whose_cost_only_begins_as_nothing(self):
+        for dear in ("$0.01 a call", "$0, then $5 a month", "already paid, and $10 a month more"):
+            with self.subTest(dear=dear):
+                self.assertFault(self.with_part(self.PART.replace("Cost: $0", "Cost: " + dear)), "New cost")
+
+    def test_n9_a_blueprint_says_which_idea_it_builds_or_that_it_builds_none(self):
+        for line, fine in (("Idea: #7", True), ("Idea: owner/app#7", True), ("Idea: #7, owner/site#8", True), ("Idea: none", True),
+                           ("", False), ("Idea: the dark page", False), ("**Idea:** #7", False), ("Idea: #7\nIdea: #8", False)):
+            with self.subTest(line=line):
+                found = faults(BLUEPRINT.replace("Idea: #7", line, 1))
+                self.assertEqual(found == [], fine, found)
+                if not fine:
+                    self.assertFault(found, "Idea: none")
+
+    def test_n3_a_spending_cap_that_cannot_be_read_or_stands_twice_is_a_fault(self):
+        for bad in ("Spending cap: $10,000", "Spending cap: a little", "Spending cap: $2\n\nSpending cap: $3"):
+            with self.subTest(bad=bad):
+                self.assertFault(faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $8\n\n" + bad)), "Spending cap")
+
+    def test_n3_paid_checks_over_the_ceiling_are_a_fault(self):
+        for spend, fine in (("$8", True), ("$2.50", True), ("$8.01", False), ("$18", False)):
+            with self.subTest(spend=spend):
+                found = faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $8\n\nSpending cap: %s\n%s" % (spend, PROOF_LINE)))
+                self.assertEqual(found == [], fine)
+                if not fine:
+                    self.assertFault(found, "Spending cap")
+
+    def test_a_spending_cap_without_one_good_line_on_the_cheapest_proof_is_a_fault(self):
+        spend = "Building cap: $8\n\nSpending cap: $2\n"
+        other = "Cheapest proof: a test that runs as code. Not used because only a model can show it."
+        for bad in ("", "Cheapest proof: a test that runs as code.", PROOF_LINE + "\n" + other):
+            with self.subTest(bad=bad):
+                self.assertFault(faults(BLUEPRINT.replace("Building cap: $8", spend + bad)), "Cheapest proof:")
+        for good in (PROOF_LINE, "- " + other, "**" + PROOF_LINE + "**"):
+            with self.subTest(good=good):
+                self.assertEqual(faults(BLUEPRINT.replace("Building cap: $8", spend + good)), [])
+
+    def with_release(self, lines):
+        return faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $8\n" + lines))
+
+    def test_t256_c16_no_release_line_or_one_that_says_now_and_why_passes(self):
+        self.assertEqual(faults(), [])
+        for good in ("Release: now. People cannot sign in.", "Release: now. People cannot sign in.\r",
+                     "\nRelease: now. He asked to have it out now."):
+            with self.subTest(good=good):
+                self.assertEqual(self.with_release(good), [])
+
+    def test_t256_c16_any_other_release_line_one_without_a_why_or_two_are_faults_that_say_what_to_write(self):
+        for bad in ("Release: later. It can wait.", "Release: now", "Release: now.", "Release: now. ", "Release: now. ...",
+                    "Release: soon", "Release:", "release: now. People cannot sign in.", "- Release: now. People cannot sign in.",
+                    "**Release:** now. People cannot sign in.", "`Release: now. People cannot sign in.`",
+                    "_Release:_ now. People cannot sign in.",
+                    "Release: now. One.\nRelease: now. Two.", "Release: now. One.\nRelease: now. One.",
+                    "Release: now. One.\nRelease: next week"):
+            with self.subTest(bad=bad):
+                found = self.with_release(bad)
+                self.assertEqual(len(found), 1, found)
+                self.assertFault(found, '"Release: now. <why>"')
 
     def test_C5_the_command_fails_a_criterion_without_its_line(self):
         bare = BLUEPRINT.replace("    - C2: tested through the browser, at the page.\n", "")

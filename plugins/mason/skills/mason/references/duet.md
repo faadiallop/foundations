@@ -36,19 +36,19 @@ Before you take `mason-bench` off for a build that the workflow leads, take step
 ## Reach the repos
 
 - Attach each repo the work touches with `mcp__claude-code-remote__add_repo` before the first read of it, and with `access: "push"` before the first write (a push, an issue, a label, a comment, a pull request). Reason: a Duet session reaches only the repos attached to it.
-- When the skill folder is not on disk, the ticket check runs from a clone of `foundations`: attach `faadiallop/foundations`, clone it into a new folder outside the work's repo (`git clone --depth 1 https://github.com/faadiallop/foundations <folder>`), and run `python3 -I <folder>/plugins/mason/skills/mason/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`. File no ticket until it prints "ok". Remove the clone afterwards.
+- When the skill folder is not on disk, the ticket check runs from a clone of `foundations`: attach `faadiallop/foundations`, clone it into a new folder outside the work's repo (`git clone --depth 1 https://github.com/faadiallop/foundations <folder>`), and run the skill's scripts from it, such as `python3 -I <folder>/plugins/mason/skills/mason/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`. File no ticket until it prints "ok". Remove the clone afterwards.
 
-## One approval
+## His standing word
 
-- The owner's one approval of the blueprint covers filing its issues, pushing, and opening the draft pull request. After it, do all three without asking again. Duet's own rules decide what counts as that approval; it need not be typed.
-- It does not cover the merge. Who merges follows the merge rule in the `domain-principles` skill ("Who merges a change"): machinery merges once every check on the pull request has passed; meaning waits for his yes, and his approval of the blueprint is not that yes.
+- The owner's standing word (`SKILL.md`) covers filing the blueprint's issues, pushing, and opening the draft pull request. Do all three without asking. Where Duet's own rules still want his approval for one of them, ask once, for all three together.
+- It does not cover the merge. Who merges follows the merge rule in the `domain-principles` skill ("Who merges a change"): machinery merges once every check on the pull request has passed; meaning waits for his yes, and his standing word is not that yes.
 
 ## Filing a blueprint that Duet builds
 
 Take steps 1 to 5 of "File it and cut the tickets" in `references/blueprint.md` as written, except that the blueprint carries the line `Building cap: none, built in Duet`, and its issue is filed with the label `mason-bench` on it from the start. Then, in place of step 6:
 
 - Add no `mason-ready` label and start no workflow by hand. Reason: either starts a paid build, while adding `mason-bench` starts nothing.
-- Start a background task in Duet that builds it, by "The build in Duet" below. Its brief names the repo and the blueprint's issue, quotes the owner's approval as he gave it, and says to load the `mason` skill and read `references/build.md` and this file. Tell the owner the build is under way in that task, and stop.
+- Start a background task in Duet that builds it, by "The build in Duet" below. Its brief names the repo and the blueprint's issue, quotes the owner's words for the task and his standing word, and says to load the `mason` skill and read `references/build.md` and this file. Tell the owner the build is under way in that task, and stop.
 
 ## Putting a bench item back
 
@@ -85,4 +85,4 @@ The background task leads the build by `references/build.md`, with these changes
 
 ## After the merge
 
-When a Duet pull request is merged into a branch other than the repo's default (such as `next`), the Duet session that learns of the merge, from the pull request's activity or from the owner, closes the blueprint and each ticket its body names with `Closes #N`, each with a comment naming the merge commit. Reason: GitHub closes linked issues only on a merge into the default branch. This is the one place a session closes a blueprint or a ticket that the owner did not drop.
+When a Duet pull request is merged into a branch other than the repo's default (such as `next`), the Duet session that learns of the merge, from the pull request's activity or from the owner, closes the blueprint and each ticket its body names with `Closes #N`, each with a comment naming the merge commit. Reason: GitHub closes linked issues only on a merge into the default branch. Beside this, only the scheduled run closes a blueprint or a ticket that the owner did not drop.

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import datetime
 import json
 import os
 import re
@@ -164,25 +165,36 @@ def set_aside(bp, issue, issues, blueprints):
     return benched, blueprints if isinstance(bp, int) else {**blueprints, bp.lower(): False}
 
 
-def decide_with_caps(event_name, event, owner, issues, pulls, has_token, remote, blueprints, source, used):
-    """The decision, and each start refused before it, as the issue to bench, its blueprint, why, and what he can do."""
-    refused = []
+def decide_with_caps(event_name, event, owner, issues, pulls, has_token, remote, blueprints, source, used, has_to_wait):
+    """The decision, with the issues that wait for the week's limit, and each start refused before it, as the issue to
+    bench, its blueprint, why, what he can do, and whether Mason's scheduled run does it without him."""
+    refused, waits = [], []
     while True:
         decision = decide(event_name, event, owner, issues, pulls, has_token, remote, blueprints)
         if decision["bench"]:
-            refused.append((decision["bench"], decision["blueprint"], decision["why"], decision["can"]))
+            refused.append((decision["bench"], decision["blueprint"], decision["why"], decision["can"], False))
         if not decision["start"]:
-            return decision, refused
+            return {**decision, "waits": waits}, refused
         bp, issue = decision["blueprint"], decision["issue"]
-        found = source(bp)
+        found, unbench = source(bp), C.unbench(BENCH, "#%d" % decision["issue"], "start the build")
         why = C.refusal(found, owner)
-        if why is None:
-            return decision, refused
-        said, remedy, label_starts_it = why
-        refused.append((issue, bp, said, C.asked(remedy, still_open(bp, issues), used(bp), C.unbench(
-            BENCH, "#%d" % issue, "start the build") if label_starts_it else "")))
+        cost = None if why else C.cost_refusal(found)
+        late = not (why or cost) and has_to_wait(bp, C.number(found))
+        if late and C.over_the_week(C.number(found), 0):
+            cost = C.size_refusal(C.number(found))
+        if why:
+            said, remedy, label_starts_it = why
+            can = C.asked(remedy, still_open(bp, issues), used(bp), unbench if label_starts_it else "")
+            refused.append((issue, bp, said, can, False))
+        elif cost:
+            said, remedy, without_him = cost
+            refused.append((issue, bp, said, remedy + unbench, without_him))
+        elif late:
+            waits.append(issue)
+        else:
+            return {**decision, "waits": waits}, refused
         if found is None:
-            return {**decision, "start": False, "blueprint": None}, refused
+            return {**decision, "start": False, "blueprint": None, "waits": waits}, refused
         issues, blueprints = set_aside(bp, issue, issues, blueprints)
 
 
@@ -283,17 +295,28 @@ def used_already(bp, repo):
     return R.used(records_of(bp, repo))[0]
 
 
+def waits_for_the_week(bp, cap, repo):
+    """Whether this build, not yet begun, could take the builds of the last seven days past the week's limit. One that has
+    begun goes on to its own cap, and one of another repository leaves no records here to count."""
+    import mason_record as R  # mason_record imports this module
+    if isinstance(bp, str) or records_of(bp, repo):
+        return False
+    since = (R.now() - datetime.timedelta(days=C.DAYS_IN_A_WEEK)).strftime(R.STAMP)
+    begun = [r for found in R.since(repo, since).values() for r in found if r["began"] >= since]
+    return C.over_the_week(cap, R.used(begun)[0])
+
+
 def refuse(repo, owner, refused, issues, pulls, elsewhere_closed):
     """Put each blueprint refused a start on the bench, and tell him so in the message that ends a build."""
     import mason_message as M  # mason_message imports this module
     import mason_record as R
-    for issue, bp, why, can in refused:
+    for issue, bp, why, can, without_him in refused:
         records, abroad = records_of(bp, repo), isinstance(bp, str)
         pull = None if abroad else M.pull_to_tell(bp, pulls)
         said = "waits for your answer: no lead was started, since %s" % why
         restarts = R.restarts_used(records) if records and records[-1]["next"] else 0
         cap = None if abroad else C.number(next(i for i in issues if i["number"] == bp))
-        text = M.write(owner, bp, said, can, issues, pull, records, restarts, cap, elsewhere_closed)
+        text = M.write(owner, bp, said, can, issues, pull, records, restarts, cap, elsewhere_closed, without_him)
         gh("-X", "POST", "repos/%s/issues/%d/labels" % (repo, issue), "-f", "labels[]=" + BENCH)
         where, place = M.tell(repo, issue, pull, text)
         if place != issue:
@@ -316,8 +339,10 @@ def describe(event_name, event, owner, decision, refused=()):
         said = "starts nothing (not an event that starts a build)"
     else:
         said = "nothing is ready"
-    said += "".join("; benched #%d, since %s" % (issue, why) for issue, _, why, _ in refused
+    said += "".join("; benched #%d, since %s" % (issue, why) for issue, _, why, _, _ in refused
                     if issue != decision["bench"])
+    said += "".join("; #%d waits, since the builds of the last seven days leave too little of the week's $%d" % (issue, C.A_WEEK)
+                    for issue in decision.get("waits", ()))
     return "gate: event=%s owner=%s decided: %s" % (what, sent, said)
 
 
@@ -333,7 +358,8 @@ def main():
         pulls, remote = pages("repos/%s/pulls?state=all&per_page=100" % repo), read_other_repos(issues)
         decision, refused = decide_with_caps(
             event_name, event, owner, issues, pulls, os.environ.get("HAS_TOKEN") == "true", remote, read_blueprints(issues),
-            lambda bp: C.source(gh, *home_of(bp, repo)), lambda bp: used_already(bp, repo))
+            lambda bp: C.source(gh, *home_of(bp, repo)), lambda bp: used_already(bp, repo),
+            lambda bp, cap: waits_for_the_week(bp, cap, repo))
         refuse(repo, owner, refused, issues, pulls, closed_elsewhere(signal_of(event), remote))
     lines = outputs(decision)
     with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as out:
