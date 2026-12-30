@@ -269,6 +269,60 @@ class NextWork(unittest.TestCase):
         self.assertIn("Sort: owner/app#1 Idea 1 (its planning was begun 2 times and never filed: put it off, and say why)",
                       self.next())
 
+    def errand(self, number, said="Mason: taken. Small.", **more):
+        self.github.add(number, "Errand: %d" % number, "His words.\n\n" + said, ["mason-idea"], **more)
+
+    def errands(self):
+        return [l for l in self.next().splitlines() if l.startswith("Errand:")]
+
+    def test_c15_the_first_taken_errand_stands_on_its_own_line_ahead_of_the_plan(self):
+        self.github.idea(1, "Mason: taken. Small.")
+        self.errand(2, "Mason: taken. Large.")
+        self.errand(3)
+        self.assertEqual(self.next(), "Errand: owner/app#3 Errand: 3\nPlan: owner/app#1 Idea 1\n")
+
+    def test_c15_it_stands_ahead_of_a_finish_line_and_never_shows_as_a_plan(self):
+        self.errand(1)
+        self.assertEqual(self.next(), "Errand: owner/app#1 Errand: 1\n")
+        self.github.blueprint(100)
+        self.assertEqual(self.next(), "Errand: owner/app#1 Errand: 1\n"
+                                      "Finish: owner/app#100 Blueprint 100 (a blueprint that no build was given)\n")
+
+    def test_c16_nothing_that_waits_in_its_repo_holds_an_errand_up(self):
+        holds = {
+            "five pull requests": lambda: [self.github.add(50 + n, pull=True) for n in range(N.HIS_LIST)],
+            "two builds": lambda: self.under_way(2),
+            "a release under way": self.running,
+            "a release stopped": lambda: self.failed(comments=1, touched="2026-12-29T14:00:00Z"),
+            "a release to mend": self.failed}
+        for name, hold in holds.items():
+            with self.subTest(name=name):
+                self.github = GitHub()
+                self.github.idea(1, "Mason: taken. Small.")
+                self.errand(2)
+                hold()
+                self.assertEqual(self.errands(), ["Errand: owner/app#2 Errand: 2"])
+                self.assertNotIn("Plan:", self.next())
+                self.assertIn("- owner/app#1 Idea 1 (Small.), not planned now: ", self.said())
+                self.assertIn("- owner/app#2 Errand: 2 (Small.)\n", self.said())
+
+    def test_c17_an_errand_claimed_in_the_last_three_hours_is_passed_over(self):
+        self.errand(2, "Mason: taken. Large.")
+        for since, taken_up in (("2026-12-29T12:10Z", 2), ("2026-12-29T11:50Z", 1)):
+            with self.subTest(since=since):
+                self.github.issues = self.github.issues[:1]
+                self.errand(1, "Mason: taken. Small. Planning since %s." % since)
+                self.assertEqual(self.errands(), ["Errand: owner/app#%d Errand: %d" % (taken_up, taken_up)])
+
+    def test_c17_one_claimed_twice_is_to_be_put_off_and_one_put_off_is_listed_with_what_it_waits_for(self):
+        self.errand(1, "Mason: taken. Small. Planning since 2026-12-28T10:00Z. Planning since 2026-12-28T20:00Z.")
+        self.errand(2, "Mason: later. Until January 5, 2027.")
+        self.errand(3, "Mason: taken. Large.")
+        self.assertEqual(self.errands(), ["Errand: owner/app#3 Errand: 3"])
+        self.assertIn("Sort: owner/app#1 Errand: 1 (its planning was begun 2 times and never filed: put it off, and say why)",
+                      self.next())
+        self.assertIn("Put off:\n- owner/app#2 Errand: 2 (Until January 5, 2027.)\n", self.said())
+
     def test_n8_the_repo_whose_changes_merge_without_him_is_neither_counted_nor_held_up(self):
         self.github.idea(1, "Mason: taken. Small.", repo="Apologetics-Bootcamp")
         for n in range(N.HIS_LIST):
