@@ -36,7 +36,7 @@ Before you take `mason-bench` off for a build that the workflow leads, take step
 ## Reach the repos
 
 - Attach each repo the work touches with `mcp__claude-code-remote__add_repo` before the first read of it, and with `access: "push"` before the first write (a push, an issue, a label, a comment, a pull request). Reason: a Duet session reaches only the repos attached to it.
-- When the skill folder is not on disk, the ticket check runs from a clone of `foundations`: attach `faadiallop/foundations`, clone it into a new folder outside the work's repo (`git clone --depth 1 https://github.com/faadiallop/foundations <folder>`), and run `python3 -I <folder>/plugins/mason/skills/mason/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`. File no ticket until it prints "ok". Remove the clone afterwards.
+- When the skill folder is not on disk, the ticket check runs from a clone of `foundations`: attach `faadiallop/foundations`, clone it into a new folder outside the work's repo (`git clone --depth 1 https://github.com/faadiallop/foundations <folder>`), and run the skill's scripts from it, such as `python3 -I <folder>/plugins/mason/skills/mason/scripts/check_tickets.py BLUEPRINT.md T1.md T2.md`. File no ticket until it prints "ok". Remove the clone afterwards.
 
 ## His standing word
 
@@ -85,4 +85,4 @@ The background task leads the build by `references/build.md`, with these changes
 
 ## After the merge
 
-When a Duet pull request is merged into a branch other than the repo's default (such as `next`), the Duet session that learns of the merge, from the pull request's activity or from the owner, closes the blueprint and each ticket its body names with `Closes #N`, each with a comment naming the merge commit. Reason: GitHub closes linked issues only on a merge into the default branch. This is the one place a session closes a blueprint or a ticket that the owner did not drop.
+When a Duet pull request is merged into a branch other than the repo's default (such as `next`), the Duet session that learns of the merge, from the pull request's activity or from the owner, closes the blueprint and each ticket its body names with `Closes #N`, each with a comment naming the merge commit. Reason: GitHub closes linked issues only on a merge into the default branch. Beside this, only the scheduled run closes a blueprint or a ticket that the owner did not drop.

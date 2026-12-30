@@ -17,13 +17,15 @@ PICK = re.compile(r"^\s*(Pick:\s+\S.*?)\s*$")
 PICK_LINK = re.compile(r"^Pick:\s+https?://\S+/(?:tree|blob)/mason/prototypes-[1-9]\d*(?:/\S*)?$")
 NONE = re.compile(r"\bnone\b", re.I)
 CAP = re.compile(r"^[^\w\n]*Building cap:(?:[^\w\n]*\$(\d+(?:\.\d{1,2})?)| *(none, built in Duet))[^\w\n]*$", re.M)
-SPENDING = re.compile(r"^[^\w\n]*Spending cap:[^\w\n]*\$(\d+(?:\.\d{1,2})?)[^\w\n]*$", re.M)
+SPENDING = re.compile(r"^[^\w\n]*Spending cap:(?:[^\w\n]*\$(\d+(?:\.\d{1,2})?)[^\w\n]*$)?", re.M)
 MOST_FOR_TESTS, MOST_A_WEEK = 8, 90
 NEW_COST = re.compile(r"^[^\w\n]*New cost:[^\w$\n]*([$\w].*?)[^\w\n]*$", re.M)
-ACCEPTED = ", accepted by the owner"
+ACCEPTED = re.compile(r"[$\w].*, accepted by the owner on [A-Z][a-z]+ \d{1,2}, \d{4}")
+IDEA = re.compile(r"^Idea:[^\S\n]*(.*?)[^\S\n]*$", re.M)
+IDEAS = re.compile(r"none|(?:[\w.-]+/[\w.-]+)?#[1-9]\d*(?:, (?:[\w.-]+/[\w.-]+)?#[1-9]\d*)*")
 PART = re.compile(r"^\s*[-*]\s+(\S.*?)\s*$")
 NO_PART = re.compile(r"none\.?", re.I)
-PART_COST = re.compile(r"\bCost: (\$0|already paid)(?=[.;,]|$)")
+PART_COST = re.compile(r"\bCost: (\$0|already paid)(?=\. [A-Z]|\.?$)")
 PART_NEEDS = {"Licence:": re.compile(r"\bLicence: \w"), "Cost:": re.compile(r"\bCost: \S"),
               "Also looked at, <date>:": re.compile(r"\bAlso looked at, \w+ \d{1,2}, \d{4}: \w")}
 GONE = ("Decisions", "Criteria", "Where each criterion is tested")
@@ -110,8 +112,8 @@ def new_cost(text):
 
 
 def may_be_paid(cost):
-    """Whether work with this new cost may start: it costs nothing new, or he has accepted what it costs."""
-    return cost == "$0" or bool(cost) and cost.endswith(ACCEPTED) and cost != ACCEPTED
+    """Whether work with this new cost may start: it costs nothing new, or he accepted that very cost on a day it names."""
+    return cost == "$0" or bool(cost and ACCEPTED.fullmatch(cost))
 
 
 def cost_faults(blueprint):
@@ -119,11 +121,12 @@ def cost_faults(blueprint):
     if cost is None:
         faults.append('blueprint: no one line on what is new to pay for; write "New cost: $0"')
     elif not may_be_paid(cost):
-        faults.append('blueprint: "New cost: %s" may not start; plan it with free parts and write "New cost: $0", or put the '
-                      'cost to him, and once he says yes end the line with "%s"' % (cost, ACCEPTED))
-    dear = [float(m.group(1)) for m in SPENDING.finditer(blueprint) if float(m.group(1)) > MOST_FOR_TESTS]
-    faults += ["blueprint: the Spending cap is over $%d; keep to the paid checks this change can reach, or split the work"
-               % MOST_FOR_TESTS for _ in dear[:1]]
+        faults.append('blueprint: "New cost: %s" may not start; plan it with free parts and write "New cost: $0", or file '
+                      'nothing and put the idea off with its cost' % cost)
+    caps = [m.group(1) for m in SPENDING.finditer(blueprint)]
+    if caps and (len(caps) > 1 or not caps[0] or float(caps[0]) > MOST_FOR_TESTS):
+        faults.append('blueprint: the Spending cap is not one line, "Spending cap: $N", of $%d at most; keep to the paid checks '
+                      "this change can reach, or split the work" % MOST_FOR_TESTS)
     parts = [m.group(1) for m in map(PART.match, section(blueprint, "Outside parts") or []) if m]
     if not parts:
         faults.append('blueprint: no "## Outside parts" section that says what the work takes from outside the repo; give each '
@@ -144,7 +147,10 @@ def pick_lines(text):
 
 
 def blueprint_faults(blueprint):
-    faults = []
+    named = IDEA.findall(blueprint)
+    faults = [] if len(named) == 1 and IDEAS.fullmatch(named[0]) else [
+        'blueprint: no one line that names the idea it builds; write "Idea: #N", with owner/repo before the "#" for one in '
+        'another repo, or "Idea: none"']
     if not " ".join(section(blueprint, "What and why") or []).strip():
         faults.append('blueprint: no "## What and why" section')
     for title in GONE:

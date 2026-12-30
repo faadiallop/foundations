@@ -27,7 +27,9 @@ Blocked by: T1
     - C3: tested through the browser, with a second visit.
 """
 
-HEAD = """# Dark mode
+HEAD = """Idea: #7
+
+# Dark mode
 
 ## What and why
 Readers asked for a dark page.
@@ -255,12 +257,18 @@ class Check(unittest.TestCase):
                 self.assertFault(found, "New cost: $0")
 
     def test_n1_a_new_cost_that_he_has_not_accepted_is_a_fault(self):
-        for bad in ("$5 a month", "none", "$0 now, $5 a month later", "about nothing"):
+        for bad in ("$5 a month", "none", "$0 now, $5 a month later", "about nothing", "$5 a month, accepted by the owner",
+                    "$5 a month, accepted by the owner on some day", ", accepted by the owner on Jan 3, 2027"):
             with self.subTest(bad=bad):
-                self.assertFault(faults(BLUEPRINT.replace("New cost: $0", "New cost: " + bad)), "accepted by the owner")
+                self.assertFault(faults(BLUEPRINT.replace("New cost: $0", "New cost: " + bad)), "may not start")
+
+    def test_n1_the_fault_does_not_tell_an_agent_the_words_that_would_let_the_cost_pass(self):
+        for fault in faults(BLUEPRINT.replace("New cost: $0", "New cost: $5 a month")):
+            self.assertNotIn("accepted", fault)
 
     def test_n1_no_new_cost_or_one_that_he_accepted_passes(self):
-        for good in ("New cost: $0", "`New cost: $0`", "- New cost: $0.", "New cost: $0\r", "New cost: $5 a month, accepted by the owner"):
+        for good in ("New cost: $0", "`New cost: $0`", "- New cost: $0.", "New cost: $0\r",
+                     "New cost: $5 a month, accepted by the owner on Jan 3, 2027"):
             with self.subTest(good=good):
                 self.assertEqual(faults(BLUEPRINT.replace("New cost: $0", good)), [])
 
@@ -289,7 +297,26 @@ class Check(unittest.TestCase):
     def test_n2_a_part_that_costs_him_something_new_cannot_stand_beside_no_new_cost(self):
         dear = self.PART.replace("Cost: $0", "Cost: $5 a month")
         self.assertFault(self.with_part(dear), "New cost")
-        self.assertEqual(self.with_part(dear, "$5 a month, accepted by the owner"), [])
+        self.assertEqual(self.with_part(dear, "$5 a month, accepted by the owner on Jan 3, 2027"), [])
+
+    def test_n2_nor_can_one_whose_cost_only_begins_as_nothing(self):
+        for dear in ("$0.01 a call", "$0, then $5 a month", "already paid, and $10 a month more"):
+            with self.subTest(dear=dear):
+                self.assertFault(self.with_part(self.PART.replace("Cost: $0", "Cost: " + dear)), "New cost")
+
+    def test_n9_a_blueprint_says_which_idea_it_builds_or_that_it_builds_none(self):
+        for line, fine in (("Idea: #7", True), ("Idea: owner/app#7", True), ("Idea: #7, owner/site#8", True), ("Idea: none", True),
+                           ("", False), ("Idea: the dark page", False), ("**Idea:** #7", False), ("Idea: #7\nIdea: #8", False)):
+            with self.subTest(line=line):
+                found = faults(BLUEPRINT.replace("Idea: #7", line, 1))
+                self.assertEqual(found == [], fine, found)
+                if not fine:
+                    self.assertFault(found, "Idea: none")
+
+    def test_n3_a_spending_cap_that_cannot_be_read_or_stands_twice_is_a_fault(self):
+        for bad in ("Spending cap: $10,000", "Spending cap: a little", "Spending cap: $2\n\nSpending cap: $3"):
+            with self.subTest(bad=bad):
+                self.assertFault(faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $8\n\n" + bad)), "Spending cap")
 
     def test_n3_paid_checks_over_the_ceiling_are_a_fault(self):
         for spend, fine in (("$8", True), ("$2.50", True), ("$8.01", False), ("$18", False)):

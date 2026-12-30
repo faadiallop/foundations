@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_begin as B  # noqa: E402
 import mason_end as E  # noqa: E402
 import mason_gate as G  # noqa: E402
+import mason_message as M  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
 from fake_github import Build, LEAD, OWNER as PERSON, Shaky, WORKFLOW  # noqa: E402
@@ -1159,6 +1160,14 @@ class T230C29OneMessage(Run):
                 self.github.pull("mason/b10", draft=True)
                 self.lead(work, outcome=ends, status=ends)
                 self.told(first, self.ITSELF, benched=bench)
+
+    def test_n14_so_do_a_restart_that_did_nothing_the_third_one_and_one_that_github_refused(self):
+        for why in ("nothing", "restarts", "refused"):
+            with self.subTest(why=why):
+                self.assertTrue(M.answers_itself(10, why, [], None))
+        for why in ("token", "failed", "cancelled"):
+            with self.subTest(why=why):
+                self.assertFalse(M.answers_itself(10, why, [], None))
 
     def test_n14_one_that_only_he_can_answer_does_not_say_so(self):
         def ready(at):

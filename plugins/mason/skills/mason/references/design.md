@@ -1,12 +1,12 @@
 # Design
 
-Settle every decision before the blueprint is written. By the owner's standing word (`SKILL.md`), Mason settles them, and asks him only where he asked to be asked ("With him", below).
+Settle every decision before the blueprint is written. Mason settles them, and asks the owner only where he asked to be asked ("With him", below).
 
 Planner model: `opus`, effort `high`
 
 **Give the planning to one fresh agent** on that model and effort (in Claude Code, the Agent tool with both set). Its brief is his words whole, the repo, and this file, `references/versions.md` and `references/blueprint.md` to follow, as far as the written blueprint. It asks nothing and files nothing: it hands the blueprint back, and you have it judged and file it. Where it cannot start an agent that one of those files calls for, it hands back that agent's brief as well, and you start it. Where no agent can be started at all, plan it yourself. Reason: he used to catch a poor plan by reading it. Now the thinking is done before, and he allowed the higher effort for it. The line above is a starting point, to be raised only where plans fall short.
 
-1. **Read first.** Read the repo's own instructions, and the code and documents the task touches. Facts are yours to find: look up whatever can be looked up.
+1. **Read first.** Read the repo's own instructions, and the code and documents the task touches. Facts are yours to find: look up whatever can be looked up, and what others have already built for this ("Free parts only" in `references/blueprint.md`).
 2. **List the decisions:** each point where the change could go more than one way and he would notice and care which.
 3. **Settle each one,** by the first of these that speaks to it:
    1. what he has said: in this request, in the idea, on his goals page, in the repo's instructions, or in an earlier blueprint;

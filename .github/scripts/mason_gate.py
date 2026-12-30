@@ -167,24 +167,29 @@ def set_aside(bp, issue, issues, blueprints):
 
 def decide_with_caps(event_name, event, owner, issues, pulls, has_token, remote, blueprints, source, used, has_to_wait):
     """The decision, with the issues that wait for the week's limit, and each start refused before it, as the issue to
-    bench, its blueprint, why, and what he can do."""
+    bench, its blueprint, why, what he can do, and whether Mason's scheduled run does it without him."""
     refused, waits = [], []
     while True:
         decision = decide(event_name, event, owner, issues, pulls, has_token, remote, blueprints)
         if decision["bench"]:
-            refused.append((decision["bench"], decision["blueprint"], decision["why"], decision["can"]))
+            refused.append((decision["bench"], decision["blueprint"], decision["why"], decision["can"], False))
         if not decision["start"]:
             return {**decision, "waits": waits}, refused
         bp, issue = decision["blueprint"], decision["issue"]
         found, unbench = source(bp), C.unbench(BENCH, "#%d" % decision["issue"], "start the build")
         why = C.refusal(found, owner)
         cost = None if why else C.cost_refusal(found)
+        late = not (why or cost) and has_to_wait(bp, C.number(found))
+        if late and C.over_the_week(C.number(found), 0):
+            cost = C.size_refusal(C.number(found))
         if why:
             said, remedy, label_starts_it = why
-            refused.append((issue, bp, said, C.asked(remedy, still_open(bp, issues), used(bp), unbench if label_starts_it else "")))
+            can = C.asked(remedy, still_open(bp, issues), used(bp), unbench if label_starts_it else "")
+            refused.append((issue, bp, said, can, False))
         elif cost:
-            refused.append((issue, bp, cost[0], cost[1] + unbench))
-        elif has_to_wait(bp, C.number(found)):
+            said, remedy, without_him = cost
+            refused.append((issue, bp, said, remedy + unbench, without_him))
+        elif late:
             waits.append(issue)
         else:
             return {**decision, "waits": waits}, refused
@@ -305,13 +310,13 @@ def refuse(repo, owner, refused, issues, pulls, elsewhere_closed):
     """Put each blueprint refused a start on the bench, and tell him so in the message that ends a build."""
     import mason_message as M  # mason_message imports this module
     import mason_record as R
-    for issue, bp, why, can in refused:
+    for issue, bp, why, can, without_him in refused:
         records, abroad = records_of(bp, repo), isinstance(bp, str)
         pull = None if abroad else M.pull_to_tell(bp, pulls)
         said = "waits for your answer: no lead was started, since %s" % why
         restarts = R.restarts_used(records) if records and records[-1]["next"] else 0
         cap = None if abroad else C.number(next(i for i in issues if i["number"] == bp))
-        text = M.write(owner, bp, said, can, issues, pull, records, restarts, cap, elsewhere_closed)
+        text = M.write(owner, bp, said, can, issues, pull, records, restarts, cap, elsewhere_closed, without_him)
         gh("-X", "POST", "repos/%s/issues/%d/labels" % (repo, issue), "-f", "labels[]=" + BENCH)
         where, place = M.tell(repo, issue, pull, text)
         if place != issue:
@@ -334,7 +339,7 @@ def describe(event_name, event, owner, decision, refused=()):
         said = "starts nothing (not an event that starts a build)"
     else:
         said = "nothing is ready"
-    said += "".join("; benched #%d, since %s" % (issue, why) for issue, _, why, _ in refused
+    said += "".join("; benched #%d, since %s" % (issue, why) for issue, _, why, _, _ in refused
                     if issue != decision["bench"])
     said += "".join("; #%d waits, since the builds of the last seven days leave too little of the week's $%d" % (issue, C.A_WEEK)
                     for issue in decision.get("waits", ()))

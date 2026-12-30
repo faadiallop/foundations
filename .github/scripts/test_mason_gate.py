@@ -568,6 +568,10 @@ class T229C24Cap(Build):
         self.assertIn("building cap", said.getvalue())
 
 
+ACCEPTED = "$5 a month, accepted by the owner on Jan 3, 2027"
+ITSELF = "You need do nothing"
+
+
 class N1NewCost(Build):
     """The one thing that stops work to ask him: something he would have to pay for and does not pay for today."""
 
@@ -585,15 +589,34 @@ class N1NewCost(Build):
 
     def test_n1_a_blueprint_that_would_cost_something_new_starts_no_lead_and_the_message_names_the_cost(self):
         self.github.blueprint(10, cost="$5 a month for a voice service")
-        self.assert_benched("$5 a month for a voice service", "free parts", ", accepted by the owner")
+        self.assert_benched("$5 a month for a voice service", "free parts", "tell Mason yes")
+        self.assertNotIn(ITSELF, self.github.bodies(10)[0])
+
+    def test_n1_the_message_does_not_give_an_agent_the_words_that_would_let_the_cost_pass(self):
+        self.github.blueprint(10, cost="$5 a month for a voice service")
+        self.gate()
+        self.assertNotIn("accepted by the owner", self.github.bodies(10)[0])
 
     def test_n1_nor_does_one_that_does_not_say(self):
         self.github.blueprint(10, cost=None)
-        self.assert_benched("`New cost: $0`")
+        self.assert_benched("`New cost: $0`", ITSELF)
 
     def test_n1_one_whose_cost_he_accepted_starts(self):
-        self.github.blueprint(10, cost="$5 a month, accepted by the owner")
+        self.github.blueprint(10, cost=ACCEPTED)
         self.assertEqual(self.gate(), {"start": "true", "blueprint": "#10"})
+
+    def test_n21_a_build_that_brings_a_cost_he_accepted_tells_him_so_once_when_it_begins(self):
+        self.github.blueprint(10, cost=ACCEPTED)
+        for lead in (1, 2):
+            self.assertEqual(self.run_script(B), 0)
+            told = [b for b in self.github.bodies(10) if b.startswith("@" + OWNER)]
+            self.assertEqual(len(told), 1, lead)
+        self.assertIn(ACCEPTED, told[0])
+        self.assertIn("take `mason-ready` off #10", told[0])
+
+    def test_n21_one_that_brings_none_says_nothing(self):
+        self.assertEqual(self.run_script(B), 0)
+        self.assertEqual([b for b in self.github.bodies(10) if b.startswith("@")], [])
 
     def test_n1_the_next_blueprint_is_not_held_up_by_it(self):
         self.github.blueprint(10, cost="$5 a month")
@@ -646,6 +669,14 @@ class N4TheWeeksLimit(Build):
         self.github.blueprint(20, cap="$8")
         self.github.ticket(21, 20)
         self.assertEqual(self.gate(), {"start": "true", "blueprint": "#20"})
+
+    def test_n4_one_whose_own_cap_is_over_the_limit_could_never_start_and_is_put_on_the_bench(self):
+        self.github.blueprint(10, cap="$%d" % (C.A_WEEK + 1))
+        self.assertEqual(self.gate(), {"start": "false", "blueprint": ""})
+        self.assertIn("mason-bench", self.github.labels(10))
+        said, = self.github.bodies(10)
+        self.assertIn("$%d" % (C.A_WEEK + 1), said)
+        self.assertIn("split", said)
 
     def test_n4_a_build_that_has_begun_goes_on_to_its_own_cap(self):
         self.past(5, C.A_WEEK)

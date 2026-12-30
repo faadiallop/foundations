@@ -25,12 +25,12 @@ When the session runs in Claude Duet, read `references/duet.md` before taking an
 2. **He starts Mason with no new task.** Go to The bench, below. A build that is under way is the workflow's: start nothing. (A lead running in the workflow, started by its prompt and not by him, reads `references/build.md` and carries on.)
 3. **He gives an idea for the list, or says to build one that was put off or turned down; or a scheduled task's prompt asks for a run that keeps the work going.** Read `references/ideas.md`.
 4. **He asks to review a piece of writing,** any prose, in any words ("review chapter five"). Read `references/review.md`. A change to code or to a skill is not writing here: it takes the lines below.
-5. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer, then plan and build the fix by `references/blueprint.md`, without asking.
+5. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, say with the answer that you are building the fix, then plan and build it by `references/blueprint.md`, without asking.
 6. **He asks to be asked,** in words such as "let's design", "ask me" or "show me three", **or the work is his own writing.** Read `references/design.md`, and follow "With him" there. It ends with his last answer and sends you on: to the competing versions, the blueprint and the build, or, where the decisions call for no change, to a list of them and an end.
 7. **A change with decisions in it.** Read `references/design.md`: Mason settles them, without asking him, and goes on to the competing versions where the work owes them (`references/versions.md`), and to the blueprint.
 8. **A change with none.** Read `references/blueprint.md` and write its blueprint, its criteria in a slice under "No decision".
 
-A change has decisions in it when it could be built more than one way and he would notice and care which. A change with a screen always has, and so does one that makes an architecture decision with no precedent in the repo (how data is stored, how parts talk, how the work is divided). When unsure, take line 7. When a blueprint's tickets are filed, `references/blueprint.md` hands the build to the workflow. A session leads a build only in a repo that lacks the caller file. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
+A change has decisions in it when it could be built more than one way and he would notice and care which. A change to a screen has them where it gains a layout or an interaction, and so does one that makes an architecture decision with no precedent in the repo (how data is stored, how parts talk, how the work is divided). When unsure, take line 7. When a blueprint's tickets are filed, `references/blueprint.md` hands the build to the workflow. A session leads a build only in a repo that lacks the caller file. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
 
 ## The note that ends finished work
 
@@ -52,14 +52,16 @@ The tickets carry the whole state, so read nothing else to find it:
 | Unstarted | open, with no other Mason label |
 | Building | open, labelled `mason-building`, with a comment giving the UTC time it started |
 | Done | closed |
-| On the bench | open, labelled `mason-bench`, with a comment naming the owner by his GitHub login, saying what happened and the answer Mason recommends. Taking the label off starts a new run |
+| On the bench | open, labelled `mason-bench`, with a comment saying what happened and the answer Mason recommends. It names the owner by his GitHub login only where it waits for him. Taking the label off starts a new run |
 | Reopened | open, with a comment giving the finding or the failed check, until its builder reports the mend with its tests passing |
 
 Where the workflow builds, a ticket marked as building while no build is at work is abandoned, however long ago it was marked, and the next build puts it back to unstarted. Only where a session leads the build without the workflow does time tell: a ticket building for more than 3 hours has failed, since its builder is gone.
 
 Reach GitHub through its REST API (`gh api`). Cloud sessions refuse the `gh` commands built on GraphQL, such as `gh issue list` and `gh pr create`. Create a Mason label where a repo lacks it.
 
-Before filing anything in a public repo, take out what is private: secrets, personal details, and what a private repo holds. If the work cannot be stated without it, say so and file nothing.
+Never retype an issue's text to change it, since a long one reaches you cut short. Save it (`gh api repos/OWNER/REPO/issues/N --jq .body > body.md`), change only your own lines, and send the file (`gh api -X PATCH repos/OWNER/REPO/issues/N -F body=@body.md`).
+
+Before filing anything in a public repo, take out what is private: secrets, personal details, what a private repo holds, and what his goals page says. If the work cannot be stated without it, say so and file nothing.
 
 ## Asking for the owner's word
 
@@ -73,9 +75,9 @@ Every step that waits on his word follows this section: a question where he aske
 
 ## The bench
 
-The bench is everything that waits on the owner. The scheduled run answers by itself what his standing word covers (`references/ideas.md`, "When work stops"), so what he finds here is chiefly new costs and the merges that are his. When he starts Mason with no new task, put it to him, or say in one line that it is clear. It covers the repos he names or, when he names none, every repo of his with an open Mason ticket or a bench item. It starts nothing: the workflow starts every build. Gather it afresh each time:
+The bench is everything that waits on the owner. Mason's scheduled run answers by itself what his standing word covers, so what he finds here is chiefly new costs and the merges that are his. When he starts Mason with no new task, put it to him, or say in one line that it is clear. It covers the repos he names or, when he names none, every repo of his with an open Mason ticket or a bench item. It starts nothing: the workflow starts every build. Gather it afresh each time:
 
-- new costs: open ideas whose last line reads `Mason: later. Until he says yes to ...`, and blueprints on the bench for one;
+- new costs: open ideas whose last line reads `Mason: later. Until he says yes to ...`, and open blueprints whose `New cost:` line names one he has not accepted;
 - open issues and pull requests labelled `mason-bench`, in one search (`gh api -X GET search/issues -f 'q=user:OWNER is:open label:mason-bench (is:issue OR is:pr)' -f advanced_search=true`; GitHub refuses a search that names neither `is:issue` nor `is:pr`): tickets and reviews that reached a limit (three attempts, three reviews), criteria that need a change, including one that changes an existing test, and pull requests from scheduled writing runs;
 - held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test (outside the repo that the merge rule counts as machinery in full), whatever a repo's own rules keep for him, and his papers and chapters. List a pull request that both searches find once.
 
@@ -84,10 +86,10 @@ Group it by repo. In each repo with a bench item or an open draft, list the open
 - **`duet/bN`:** bench item N is in progress with Duet, not waiting on him. List it as such in one line, with no question, and tell him to leave `mason-bench` on it, since taking the label off starts a paid build.
 - **`mason/bN`:** the workflow's build of blueprint N. List it as under way in one line, with no question. Where that blueprint or one of its tickets is on the bench, put that bench item to him, and leave the draft out. Once the pull request is marked ready, it waits on him like any held one.
 
-Put each other item in a message of its own, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. For a ticket or review that reached a limit, the answers are to retry, to change the ticket, or to drop it. For a build that reached its building cap, or whose blueprint has none the workflow can go by, the answer is a number for the whole build, what was used already included: say what was used, what is done and what is left, and recommend the number in the comment, with $10 an hour in place of the $2 for a ticket you expect to take over 15 minutes. Where the comment says that another account wrote or edited the blueprint, show him its text as it stands first. For his writing (a chapter or a paper, such as a held pull request from a scheduled writing run), one answer is to review it: when he chooses that, read `references/review.md`, which carries the item from there; the writing's open branch is the pull request's. Act on each other answer he gives in this order:
+Put each other item in a message of its own, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. What reached a limit (a ticket, a review, a restart, a building cap) the scheduled run answers: name those in one line, and ask nothing about them unless he wants to answer himself. For a new cost, say what it is, what it would do, and what the free parts lack. Where the comment says that another account wrote or edited the blueprint, show him its text as it stands first. For his writing (a chapter or a paper, such as a held pull request from a scheduled writing run), one answer is to review it: when he chooses that, read `references/review.md`, which carries the item from there; the writing's open branch is the pull request's. Act on each other answer he gives in this order:
 
 1. Write his answer on the issue as a comment, first. The lead of the run that starts sees only the issue, nothing of this conversation.
-2. Do what only a session can: for a change, edit the ticket as he said; for a new building cap, change the `Building cap: $N` line in the blueprint's issue to his number, or add it; for a drop, close the ticket as not planned.
+2. Do what only a session can: for a change, edit the ticket as he said; for a new building cap, change the `Building cap: $N` line in the blueprint's issue to the number for the whole build, what was used already included; for a drop, close the ticket as not planned; for a yes to a new cost, end the blueprint's `New cost:` line with `, accepted by the owner on Jan 3, 2027`, with the day's date, or make the idea's verdict `taken. First: <the cost>, accepted by the owner on Jan 3, 2027.` Only his own yes to that very cost, given in the conversation, is ever written so.
 3. Take `mason-bench` off last, which starts a new run of the workflow. Lead nothing yourself.
 
-A session's part ends once the queue has the work: after it marks a judged blueprint ready, and after it puts a bench item back. A session closes no ticket and no blueprint, except a ticket that he drops from the bench, or that the scheduled run drops by `references/ideas.md`. The workflow's leads close the rest; an issue closed by hand outside a run wakes nothing, so work waiting on it would sit unstarted. Name any repo you could not read.
+A session's part ends once the queue has the work: after it marks a judged blueprint ready, and after it puts a bench item back. A session closes no ticket and no blueprint, except a ticket that he drops from the bench, and what the scheduled run drops or closes. The workflow's leads close the rest; an issue closed by hand outside a run wakes nothing, so work waiting on it would sit unstarted. Name any repo you could not read.

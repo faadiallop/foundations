@@ -128,7 +128,11 @@ jobs:
 
 ## Keeping the work going
 
-A scheduled Claude task of the owner's runs Mason every few hours. It reads his goals page for their order, sorts and ranks his ideas (the issues labelled `mason-idea`), answers the stops that his standing word covers, plans the next idea and hands it to the workflow above, and once a week looks for open source that could replace something he pays for. [`next_work.py`](plugins/mason/skills/mason/scripts/next_work.py) lists what a run has to do, and [`ideas.md`](plugins/mason/skills/mason/references/ideas.md) says how. To set it up, make a scheduled task with no computer needed, whose prompt names the repositories to attach with push access, the address of the goals page, and that file, followed for one run. The task acts from the owner's own account, so what holds it is the scripts: no build starts with a new cost he has not accepted, and none past the week's limit.
+A scheduled Claude task of the owner's runs Mason every few hours, by [`ideas.md`](plugins/mason/skills/mason/references/ideas.md). It reads his goals page for their order, sorts and ranks his ideas (the issues labelled `mason-idea`), answers the stops that his standing word covers, plans the next idea and hands it to the workflow above. Once a week it looks for new open-source projects and new ways of building with agents, and keeps what it finds in [`open-source-watch.md`](open-source-watch.md). Three scripts do the parts that need no judgement: [`next_work.py`](plugins/mason/skills/mason/scripts/next_work.py) lists what a run has to do, [`sort_idea.py`](plugins/mason/skills/mason/scripts/sort_idea.py) writes a verdict without touching his words, and [`new_projects.py`](plugins/mason/skills/mason/scripts/new_projects.py) searches GitHub and Hugging Face.
+
+To set it up, make a scheduled task that needs no computer. Its prompt names the repositories to attach with push access, his GitHub login, the address of his goals page, the hour of the day's first run, and that file, to be followed for one run.
+
+The task acts from the owner's own account, so what holds it is the scripts: no build starts with a new cost he has not accepted, and none begins that would take the week past its limit. Two settings hold what no script here can see. GitHub's budget for Actions, at $0 with a stop, keeps builds in private repositories to the minutes his plan includes. Usage credits, switched off in Claude's settings, keep the work to his Claude plan.
 
 ## The weekly digest
 

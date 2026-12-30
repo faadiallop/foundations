@@ -12,7 +12,7 @@ To turn it on, enable `mason` among the account's plugins (Customize > Plugins),
 
 The owner's standing word covers all of it (`skills/mason/SKILL.md`): he approves no plan, no decision of design, no pick and no cap. One thing stops the work to ask him, a new cost.
 
-An idea he gives for the list is filed as an issue labelled `mason-idea`, then sorted: taken, put off until something comes first, or turned down with its reason. The taken ones are ranked by a script, by the order of his goals, and planned in turn by a scheduled task (`skills/mason/references/ideas.md`). A task that ends in an answer gets its answer. A change goes down this line:
+An idea he gives for the list is filed as an issue labelled `mason-idea`, then sorted: taken, put off until something comes first, or turned down with its reason. The taken ones are ranked by a script, by the order of his goals, and planned in turn by a scheduled task (`skills/mason/references/ideas.md`), which also looks once a week for new open-source projects that would serve the work. A task that ends in an answer gets its answer. A change goes down this line:
 
 1. **Design.** A fresh planner, on a stronger model than the builders and at high effort, lists the decisions and settles each from what the owner has said, the principles of the domain, and free over paid. It asks him, one question at a time, only where he asked to be asked or the writing is his own.
 2. **Prototypes.** Only after the other decisions are settled, Mason builds three competing prototypes in one round, by step 9 of the domain principles: for an architecture decision with no precedent, and for a screen change that gains an interaction or layout with no precedent. The three are kept on a branch `mason/prototypes-<N>`, and a fresh agent that built none of them runs them and picks one, by a measure written down beforehand. Where there is neither, this step is left out.
@@ -34,7 +34,7 @@ The tickets carry the state. If a session ends midway, type `/mason` in a new on
 | File | Holds |
 | --- | --- |
 | `skills/mason/SKILL.md` | the router: how to find the step, the form and states of a ticket, the shared rules for asking the owner's word, and the bench |
-| `skills/mason/references/ideas.md` | filing and sorting an idea, the scheduled run that keeps the work going, the answers it gives when work stops, and the weekly look at open source |
+| `skills/mason/references/ideas.md` | filing and sorting an idea, the scheduled run that keeps the work going, the answers it gives when work stops, and the weekly look for new projects |
 | `skills/mason/references/design.md` | the design step, with the planner's model named at its top |
 | `skills/mason/references/versions.md` | the three competing prototypes and the pick |
 | `skills/mason/references/blueprint.md` | the blueprint, the search for free parts, the judging with the judge's model, and the cutting of tickets |
@@ -42,6 +42,8 @@ The tickets carry the state. If a session ends midway, type `/mason` in a new on
 | `skills/mason/references/duet.md` | everything that differs in Claude Duet: machinery goes to the workflow, and a blueprint that holds meaning is filed with `mason-bench` on and built in a background task, with no paid workflow run |
 | `skills/mason/scripts/check_tickets.py` | the check that every criterion is in a ticket, and that nothing is newly paid for without the owner's yes |
 | `skills/mason/scripts/next_work.py` | the list of what the scheduled run has to do, with his ideas in their order |
+| `skills/mason/scripts/sort_idea.py` | writes the verdict on an idea, or the claim of the session that plans it, and leaves his words as they are |
+| `skills/mason/scripts/new_projects.py` | searches GitHub and Hugging Face for the open-source projects that lately appeared, for the needs in `open-source-watch.md` or for a plan's own words |
 | `skills/mason/scripts/file_field.py` | the filing step: files a blueprint and one ticket, marked `mason-ready`, that build the seated file for a field with none |
 
 Each script's tests lie beside it. `python3 -I checks/verify.py` runs them from the repo root.
@@ -53,8 +55,6 @@ Each script's tests lie beside it. `python3 -I checks/verify.py` runs them from 
 - **A bench that sees other conversations.** A question put to the owner waits in the conversation that asked it. The bench reads GitHub: issues and pull requests labelled `mason-bench`, and open pull requests.
 - **A lock on who starts it.** Its description tells agents to leave it to the owner, and nothing enforces that. The field that would enforce it is one the repo's checks do not read yet.
 - **A glossary,** decision records, playbooks and retros, until a run shows the need.
-
-Nothing here had been run when it was written. The first run is its trial.
 
 ## Why the criteria come first, and why another reviews
 

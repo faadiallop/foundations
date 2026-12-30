@@ -1,15 +1,18 @@
 import io
 import itertools
 import json
+import shlex
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import next_work as N  # noqa: E402
 
 OWNER, ORDER = "owner", "app,site,book"
+NOW = datetime(2026, 12, 29, 15, 0)
 
 
 class GitHub:
@@ -19,11 +22,13 @@ class GitHub:
         self.issues, self.asked, self.days = [], [], itertools.count(1)
 
     def add(self, number, title="x", body="", labels=(), repo="app", state="open", reason=None, pull=False, draft=False,
-            who=OWNER):
+            who=OWNER, closed=None):
         self.issues.append({
             "number": number, "title": title, "body": body, "state": state, "state_reason": reason, "draft": draft,
-            "labels": [{"name": n} for n in labels], "user": {"login": who}, "pull": pull,
-            "created_at": "2026-12-%02dT00:00:00Z" % next(self.days),
+            "labels": [{"name": n} for n in labels], "pull": pull,
+            "user": {"login": who, "type": "Bot" if who.endswith("[bot]") else "User"},
+            "created_at": (datetime(2026, 1, 1) + timedelta(days=next(self.days))).strftime("%Y-%m-%dT00:00:00Z"),
+            "closed_at": closed or (state == "closed" and "2026-06-01T00:00:00Z") or None,
             "repository_url": "https://api.github.com/repos/%s/%s" % (OWNER, repo)})
 
     def idea(self, number, said="", **more):
@@ -32,16 +37,29 @@ class GitHub:
     def blueprint(self, number, body="", labels=(), **more):
         self.add(number, "Blueprint %d" % number, body, ["mason-blueprint", *labels], **more)
 
-    def ticket(self, number, blueprint, labels=(), **more):
-        self.add(number, "T%d" % number, "Blueprint: #%d\n" % blueprint, ["mason-ticket", *labels], **more)
+    def ticket(self, number, blueprint, labels=(), blockers="none", **more):
+        name = "#%d" % blueprint if isinstance(blueprint, int) else blueprint
+        self.add(number, "T%d" % number, "Blueprint: %s\n\n## What to build\nAs #100 did.\n\n## Blocked by\n\n- %s\n" % (
+            name, blockers), ["mason-ticket", *labels], **more)
 
     def __call__(self, query, page):
+        """As GitHub does, it lists the first thousand that a search finds and refuses to go past them."""
         self.asked.append(query)
-        words = query.split()
+        if page * N.PAGE > 1000:
+            raise OSError("HTTP 422: Only the first 1000 search results are available")
+        words = shlex.split(query)
+        after = {w.split(":", 1)[0]: w.split(":", 1)[1] for w in words if ":" in w}
+        phrase = next((w for w in words if w.startswith("Blueprint: ")), "")
         found = [i for i in self.issues
                  if ("is:pr" in words) == i["pull"]
                  and ("is:open" not in words or i["state"] == "open")
+                 and ("is:closed" not in words or i["state"] == "closed")
+                 and ("reason:completed" not in words or i["state_reason"] == "completed")
                  and ("draft:false" not in words or not i["draft"])
+                 and i["created_at"][:10] >= after.get("created", ">=")[2:]
+                 and (i["closed_at"] or "")[:10] >= after.get("closed", ">=")[2:]
+                 and after.get("repo", N.repo_of(i)) == N.repo_of(i)
+                 and phrase in i["body"]
                  and all(w[6:] in {l["name"] for l in i["labels"]} for w in words if w.startswith("label:"))
                  and all(w[7:] == i["user"]["login"] for w in words if w.startswith("author:"))]
         return {"total_count": len(found), "items": found[(page - 1) * N.PAGE:page * N.PAGE]}
@@ -57,7 +75,7 @@ class NextWork(unittest.TestCase):
     def said(self):
         out = io.StringIO()
         with redirect_stdout(out):
-            self.assertEqual(N.main(["--owner", OWNER, "--order", self.goals], self.github), 0)
+            self.assertEqual(N.main(["--owner", OWNER, "--order", self.goals], self.github, NOW), 0)
         return out.getvalue()
 
     def next(self):
@@ -86,9 +104,15 @@ class NextWork(unittest.TestCase):
         lines = [l for l in self.said().split("\n\nPut off:")[0].splitlines() if l.startswith("- ")]
         return [int(l.split("#")[1].split()[0]) for l in lines]
 
-    def test_n6_ideas_go_by_goal_then_faults_then_what_frees_others_then_size_then_age(self):
+    def test_n6_ideas_go_by_goal_then_faults_then_the_core_then_what_frees_others_then_size_then_age(self):
         self.assertEqual(self.order(("book", "Small."), ("app", "Large."), ("site", "Small."), ("app", "Fault, large."),
-                                    ("app", "Small."), ("app", "Frees #3, large."), ("app", "Small.")), [4, 6, 5, 7, 2, 3, 1])
+                                    ("app", "Small."), ("app", "Frees #3, large."), ("app", "Small."), ("app", "Core, large.")),
+                         [4, 8, 6, 5, 7, 2, 3, 1])
+
+    def test_n6_what_stands_after_a_colon_tells_what_is_taken_and_moves_nothing(self):
+        self.assertEqual(self.order(("app", "Large: the small first part, which mends a fault."), ("app", "Medium.")), [2, 1])
+        self.github = GitHub()
+        self.assertEqual(self.order(("app", "Small: pages for book lovers."), ("site", "Small.")), [1, 2])
 
     def test_n6_the_goals_in_another_order_put_the_same_ideas_in_another_order(self):
         ideas = (("app", "Small."), ("site", "Small."), ("book", "Small."))
@@ -167,12 +191,88 @@ class NextWork(unittest.TestCase):
         self.github.issues.pop(1)
         self.assertIn("Plan: owner/book#1", self.next())
 
+    def test_n8_a_strangers_pull_requests_hold_nothing_up_and_a_bots_count(self):
+        for who, planned in (("stranger", True), ("claude[bot]", False)):
+            with self.subTest(who=who):
+                self.github = GitHub()
+                self.github.idea(1, "Mason: taken. Small.")
+                for n in range(N.HIS_LIST):
+                    self.github.add(50 + n, pull=True, who=who)
+                self.assertEqual("Plan:" in self.next(), planned)
+
+    def test_n22_an_idea_that_is_passed_over_for_now_says_why(self):
+        self.github.idea(1, "Mason: taken. Small.")
+        self.github.idea(2, "Mason: taken. Small.", repo="site")
+        self.under_way(2)
+        for n in range(N.HIS_LIST):
+            self.github.add(50 + n, pull=True, repo="site")
+        said = self.said()
+        self.assertIn("- owner/app#1 Idea 1 (Small.), not planned now: 2 builds there wait their turn", said)
+        self.assertIn("- owner/site#2 Idea 2 (Small.), not planned now: 5 pull requests there wait for his merge", said)
+
+    def test_n23_an_idea_that_another_session_is_planning_is_passed_over_for_four_hours(self):
+        self.github.idea(2, "Mason: taken. Large.")
+        for since, planned in (("2026-12-29T14:10Z", 2), ("2026-12-29T10:50Z", 1)):
+            with self.subTest(since=since):
+                self.github.issues = self.github.issues[:1]
+                self.github.idea(1, "Mason: taken. Small. Planning since %s." % since)
+                self.assertIn("Plan: owner/app#%d" % planned, self.next())
+        self.assertNotIn("not planned now: ", self.said())
+
+    def test_n23_one_whose_planning_was_begun_twice_and_never_filed_is_to_be_put_off(self):
+        self.github.idea(1, "Mason: taken. Small: a part. Planning since 2026-12-28T10:00Z. Planning since 2026-12-28T20:00Z.")
+        self.assertNotIn("Plan:", self.next())
+        self.assertIn("not planned now: its planning was begun 2 times and never filed", self.said())
+        self.assertIn("Sort: owner/app#1 Idea 1 (its planning was begun 2 times and never filed: put it off, and say why)",
+                      self.next())
+
+    def test_n8_the_repo_whose_changes_merge_without_him_is_neither_counted_nor_held_up(self):
+        self.github.idea(1, "Mason: taken. Small.", repo="Apologetics-Bootcamp")
+        for n in range(N.HIS_LIST):
+            self.github.add(50 + n, pull=True, repo="Apologetics-Bootcamp")
+        self.assertIn("Plan: owner/Apologetics-Bootcamp#1", self.next())
+        self.assertNotIn("Apologetics-Bootcamp: ", self.said())
+
+    def test_n19_what_was_built_in_the_last_day_is_listed(self):
+        self.github.blueprint(100, state="closed", reason="completed", closed="2026-12-28T16:00:00Z")
+        self.github.blueprint(110, state="closed", reason="completed", closed="2026-12-28T14:00:00Z")
+        self.github.blueprint(120, state="closed", reason="not_planned", closed="2026-12-29T01:00:00Z")
+        self.assertIn("Built in the last day:\n- owner/app#100 Blueprint 100\n\n", self.said())
+
     def test_n9_an_idea_that_a_blueprint_names_is_not_planned_again(self):
         for n, ref in enumerate(("Idea: #1", "Idea: owner/app#2"), 1):
             self.github.idea(n, "Mason: taken. Small.")
             self.github.blueprint(100 * n, ref + "\n\n## What and why")
             self.github.ticket(100 * n + 1, 100 * n)
         self.assertNotIn("Plan:", self.next())
+
+    def test_n9_the_line_that_names_it_is_read_however_it_is_dressed(self):
+        for line in ("Idea: Owner/App#1", "**Idea:** #1", "Idea: #1.", "- Idea: owner/app#1 (the first part)", "idea: #1"):
+            with self.subTest(line=line):
+                self.github = GitHub()
+                self.github.idea(1, "Mason: taken. Small.")
+                self.github.blueprint(100, line)
+                self.github.ticket(101, 100)
+                self.assertNotIn("Plan:", self.next())
+
+    def test_n9_one_that_a_stranger_wrote_names_nothing(self):
+        self.github.idea(1, "Mason: taken. Small.")
+        self.github.blueprint(100, "Idea: #1", who="stranger")
+        self.github.blueprint(110, "Idea: #1", who="stranger", state="closed", reason="completed")
+        self.assertIn("Plan: owner/app#1", self.next())
+
+    def test_n9_an_idea_he_opened_again_after_it_was_built_is_not_closed_again(self):
+        self.github.idea(1, "Mason: taken. First.", reason="reopened")
+        self.github.blueprint(100, "Idea: #1", state="closed", reason="completed")
+        self.assertIn("Plan: owner/app#1", self.next())
+        self.assertNotIn("Close:", self.next())
+
+    def test_n9_a_blueprint_can_name_more_ideas_than_one(self):
+        for n in range(1, 5):
+            self.github.idea(n, "Mason: taken. Small.")
+        self.github.blueprint(100, "Idea: #1\nIdea: owner/app#2, #3")
+        self.github.ticket(101, 100)
+        self.assertIn("Plan: owner/app#4", self.next())
 
     def test_n9_an_open_idea_whose_blueprint_is_built_is_to_be_closed(self):
         self.github.idea(1, "Mason: taken. Small.")
@@ -194,18 +294,42 @@ class NextWork(unittest.TestCase):
         self.assertEqual([l.split()[:2] for l in self.next().splitlines()],
                          [["Bench:", "owner/app#100"], ["Bench:", "owner/app#111"], ["Sort:", "owner/app#1"]])
 
-    def test_n10_a_blueprint_on_the_bench_for_a_new_cost_says_that_it_waits_for_him(self):
+    def test_n10_a_blueprint_on_the_bench_for_a_new_cost_waits_for_him_and_not_for_the_run(self):
         self.github.blueprint(100, "New cost: $5 a month", ["mason-ready", "mason-bench"])
-        self.github.blueprint(110, "New cost: $5 a month, accepted by the owner", ["mason-ready", "mason-bench"])
-        said = self.next()
-        self.assertEqual(said.count("a new cost, so it waits for him"), 1)
-        self.assertIn("Bench: owner/app#100 Blueprint 100 (a new cost, so it waits for him)", said)
+        self.github.blueprint(110, "New cost: $5 a month, accepted by the owner on Jan 3, 2027", ["mason-ready", "mason-bench"])
+        self.assertEqual(self.next(), "Bench: owner/app#110 Blueprint 110\n")
+        self.assertIn("Waits for his yes to a new cost:\n- owner/app#100 Blueprint 100 ($5 a month)", self.said())
+
+    def test_n10_one_on_the_bench_takes_no_place_in_the_builders_line(self):
+        self.github.idea(1, "Mason: taken. Small.")
+        self.under_way(2)
+        self.github.issues[1]["labels"].append({"name": "mason-bench"})
+        self.assertIn("Plan: owner/app#1", self.next())
 
     def test_n13_a_blueprint_that_was_written_and_never_cut_into_tickets_is_finished_before_a_new_one_is_planned(self):
         self.github.idea(1, "Mason: taken. Small.")
         self.github.blueprint(100, labels=["mason-bench"], repo="posts")
         self.assertIn("Finish: owner/posts#100 Blueprint 100", self.next())
         self.assertNotIn("Plan:", self.next())
+
+    def test_n13_one_that_waits_for_his_yes_to_a_cost_holds_up_no_planning(self):
+        self.github.idea(1, "Mason: taken. Small.")
+        self.github.blueprint(100, "New cost: $5 a month\n", labels=["mason-bench"])
+        self.assertEqual(self.next(), "Plan: owner/app#1 Idea 1\n")
+        self.assertIn("Waits for his yes to a new cost:\n- owner/app#100 Blueprint 100 ($5 a month)", self.said())
+
+    def test_n24_so_does_an_idea_that_was_put_off_for_a_cost(self):
+        self.github.idea(1, "Mason: later. Until he says yes to $5 a month for maps: the free ones have no search.")
+        self.github.idea(2, "Mason: later. Until #9 is built.")
+        said = self.said()
+        self.assertIn("Waits for his yes to a new cost:\n"
+                      "- owner/app#1 Idea 1 ($5 a month for maps: the free ones have no search.)", said)
+        self.assertIn("Put off:\n- owner/app#2 Idea 2 (Until #9 is built.)\n", said)
+
+    def test_n13_one_that_duet_builds_is_named_as_such(self):
+        self.github.blueprint(100, labels=["mason-bench"])
+        self.github.ticket(101, 100)
+        self.assertIn("Left to Duet:\n- owner/app#100 Blueprint 100", self.said())
 
     def test_n13_of_two_such_the_one_that_serves_the_higher_goal_comes_first(self):
         self.github.blueprint(100, repo="book")
@@ -219,6 +343,20 @@ class NextWork(unittest.TestCase):
                 self.github.blueprint(100, labels=["mason-bench"])
                 self.github.ticket(101, 100, state=state)
                 self.assertNotIn("Finish:", self.next())
+
+    def test_n12_work_that_only_waits_on_an_open_ticket_starts_nothing(self):
+        self.github.blueprint(100, labels=["mason-ready"])
+        self.github.ticket(101, 100, ["mason-bench"])
+        self.github.ticket(102, 100, blockers="#101")
+        self.assertNotIn("Start:", self.next())
+        self.github.issues[1]["state"] = "closed"
+        self.assertIn("Start:", self.next())
+
+    def test_n12_the_repo_that_holds_the_ticket_is_the_one_to_start(self):
+        self.github.blueprint(100, labels=["mason-ready"])
+        self.github.ticket(101, "owner/app#100", repo="site")
+        self.assertIn("Start: the Mason workflow in owner/site, where owner/app#100 waits", self.next())
+        self.assertNotIn("workflow in owner/app,", self.next())
 
     def test_n12_a_repo_where_work_waits_and_nothing_is_building_is_to_be_started(self):
         self.under_way(2)
@@ -234,6 +372,22 @@ class NextWork(unittest.TestCase):
         for n in range(1, N.PAGE + 3):
             self.github.idea(n, "Mason: taken. Small.")
         self.assertIn("#%d " % (N.PAGE + 2), self.said())
+
+    def test_n11_more_finished_work_than_github_will_list_does_not_stop_it(self):
+        for n in range(1000, 3100, 2):
+            self.github.blueprint(n, state="closed", reason="completed")
+            self.github.ticket(n + 1, n, state="closed")
+        self.github.idea(1, "Mason: taken. Small.")
+        self.github.idea(2, "Mason: taken. Large.")
+        self.github.blueprint(100, "Idea: #1")
+        self.github.ticket(101, 100, state="closed")
+        self.github.blueprint(110, "Idea: #2", state="closed", reason="completed")
+        self.assertEqual(self.next().splitlines(), ["Close: owner/app#2 Idea 2, built by owner/app#110"])
+
+    def test_n13_one_whose_tickets_lie_in_another_repo_is_not_finished_either(self):
+        self.github.blueprint(100)
+        self.github.add(101, "T101", "Blueprint: owner/app#100\n", ["mason-ticket"], repo="site", state="closed")
+        self.assertNotIn("Finish:", self.next())
 
     def test_n11_github_out_of_reach_is_said_and_nothing_is_guessed(self):
         def down(query, page):

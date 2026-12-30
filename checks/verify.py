@@ -636,7 +636,7 @@ def prose_test_problems(tree):
 
 TICKET_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_check_tickets\.py$')
 FILING_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_file_field\.py$')
-NEXT_TEST = re.compile(r'^plugins/[^/]+/skills/[^/]+/scripts/test_next_work\.py$')
+SKILL_SCRIPT = re.compile(r'^(plugins/[^/]+/skills/[^/]+/scripts)/(\w+)\.py$')
 
 GATE_DIR = '.github/scripts'
 GATE_TESTS = ('test_mason_gate.py', 'test_mason_lead_model.py', 'test_mason_stop.py', 'test_mason_end.py', 'test_mason_digest.py',
@@ -645,11 +645,15 @@ GATE_TESTS = ('test_mason_gate.py', 'test_mason_lead_model.py', 'test_mason_stop
 def script_problems(root, tree):
     tests = sorted(p for p in tree if TICKET_TEST.match(p))
     bad = [] if tests else ['no test_check_tickets.py under plugins/<name>/skills/<skill>/scripts/']
-    for wanted, name in ((FILING_TEST, 'test_file_field.py'), (NEXT_TEST, 'test_next_work.py')):
-        found = sorted(p for p in tree if wanted.match(p))
-        if not found:
-            bad.append('no %s under plugins/<name>/skills/<skill>/scripts/' % name)
-        tests += found
+    filing = sorted(p for p in tree if FILING_TEST.match(p))
+    if not filing:
+        bad.append('no test_file_field.py under plugins/<name>/skills/<skill>/scripts/')
+    tests += filing
+    beside = {m.groups() for m in map(SKILL_SCRIPT.match, tree) if m}
+    bad += ['%s/%s.py: no test_%s.py beside it' % (folder, name, name) for folder, name in sorted(beside)
+            if not name.startswith('test_') and (folder, 'test_' + name) not in beside
+            and name not in ('check_tickets', 'file_field')]
+    tests += sorted({'%s/%s.py' % found for found in beside if found[1].startswith('test_')} - set(tests))
     runs = [(os.path.dirname(os.path.join(root, *p.split('/'))), os.path.basename(p), p) for p in tests]
     for name in GATE_TESTS:
         path = GATE_DIR + '/' + name
