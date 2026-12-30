@@ -132,7 +132,7 @@ A scheduled Claude task of the owner's runs Mason every few hours, by [`ideas.md
 
 To set it up, make a scheduled task that needs no computer. Its prompt names the repositories to attach with push access, his GitHub login, the address of his goals page, the hour of the day's first run, and that file, to be followed for one run.
 
-The task acts from the owner's own account, so what holds it is the scripts: no build starts with a new cost he has not accepted, and none begins that would take the week past its limit. Two settings hold what no script here can see. GitHub's budget for Actions, at $0 with a stop, keeps builds in private repositories to the minutes his plan includes. Usage credits, switched off in Claude's settings, keep the work to his Claude plan.
+The task acts from the owner's own account, so what holds it is the scripts: no build starts with a new cost he has not accepted, and none begins on a blueprint of its own repository that would take the last seven days there past their limit. Two settings hold what no script here can see. GitHub's budget for Actions, at $0 with a stop, keeps builds in private repositories to the minutes his plan includes. Usage credits, switched off in Claude's settings, keep the work to his Claude plan.
 
 ## The weekly digest
 

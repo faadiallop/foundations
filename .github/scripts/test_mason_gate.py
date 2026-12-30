@@ -687,6 +687,11 @@ class N4TheWeeksLimit(Build):
         self.past(5, C.A_WEEK, days=8)
         self.assertEqual(self.gate(), {"start": "true", "blueprint": "#10"})
 
+    def test_n4_nor_does_it_where_its_record_was_changed_since(self):
+        self.past(5, C.A_WEEK, days=8)
+        self.github.comments[5][0]["updated_at"] = (BEGAN - datetime.timedelta(days=1)).strftime(R.STAMP)
+        self.assertEqual(self.gate(), {"start": "true", "blueprint": "#10"})
+
 
 class T230C33DraftIsWork(unittest.TestCase):
 

@@ -76,7 +76,7 @@ A lead that takes up an issue which was on the bench reads the answer in its com
 
 ## Review
 
-When every ticket is closed, start one reviewer: a fresh agent on the reviewer model that has seen none of this conversation and took no part in the build. Its brief is the blueprint in full, the work's branch and its base, and the reviewer's brief below.
+When every ticket is closed, start one reviewer: a fresh agent on the reviewer model that has seen none of this conversation and took no part in the build. Its brief is the blueprint in full, the work's branch and its base, and the reviewer's brief below. Where a ticket was dropped, the brief names it and says that its criteria no longer count, and that whatever is left of it in the branch is something no criterion asks for.
 
 - **Every review covers the whole work,** by a fresh reviewer, never the same one twice.
 - **Mason comments each finished review on the blueprint's issue:** begin it `Review N, <date>:`, then its result. Mason counts reviews from those comments, so a new session counts the same, and so does the workflow. A `Mason lead N` comment there is the workflow's record of a lead, not a review: leave it as it stands.

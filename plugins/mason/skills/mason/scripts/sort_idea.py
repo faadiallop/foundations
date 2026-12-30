@@ -47,8 +47,10 @@ def fault_of(said):
 
 
 def with_verdict(body, said):
-    kept = [line for line in (body or "").split("\n") if not VERDICT.match(line.rstrip("\r"))]
-    return "\n".join(kept).rstrip() + "\n\nMason: " + said
+    kept = body or ""
+    while VERDICT.search(kept):
+        kept = VERDICT.sub("", kept)
+    return kept.rstrip() + "\n\nMason: " + said
 
 
 def claimed(issue, now):

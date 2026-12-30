@@ -258,7 +258,8 @@ class Check(unittest.TestCase):
 
     def test_n1_a_new_cost_that_he_has_not_accepted_is_a_fault(self):
         for bad in ("$5 a month", "none", "$0 now, $5 a month later", "about nothing", "$5 a month, accepted by the owner",
-                    "$5 a month, accepted by the owner on some day", ", accepted by the owner on Jan 3, 2027"):
+                    "$5 a month, accepted by the owner on some day", ", accepted by the owner on Jan 3, 2027", "$0+", "$0?",
+                    "$9, accepted by the owner on Jan 3, 2027, and $20 more"):
             with self.subTest(bad=bad):
                 self.assertFault(faults(BLUEPRINT.replace("New cost: $0", "New cost: " + bad)), "may not start")
 
@@ -267,7 +268,7 @@ class Check(unittest.TestCase):
             self.assertNotIn("accepted", fault)
 
     def test_n1_no_new_cost_or_one_that_he_accepted_passes(self):
-        for good in ("New cost: $0", "`New cost: $0`", "- New cost: $0.", "New cost: $0\r",
+        for good in ("New cost: $0", "`New cost: $0`", "- New cost: $0.", "New cost: $0\r", "**New cost:** $0 ", "**New cost: $0.**",
                      "New cost: $5 a month, accepted by the owner on Jan 3, 2027"):
             with self.subTest(good=good):
                 self.assertEqual(faults(BLUEPRINT.replace("New cost: $0", good)), [])

@@ -45,6 +45,18 @@ class SortIdea(unittest.TestCase):
         self.sort("taken. Large, frees #9: the first part alone.")
         self.assertEqual(self.issue["body"], HIS + "\n\nMason: taken. Large, frees #9: the first part alone.")
 
+    def test_n25_a_line_of_his_that_reads_like_a_verdict_is_kept(self):
+        his = "Say this where an idea is refused:\r\nMason: later. Until he says so.\r\nThen stop."
+        self.issue["body"] = his
+        for said in ("taken. Small.", "taken. First."):
+            self.sort(said)
+            self.assertEqual(self.issue["body"], his + "\n\nMason: " + said)
+
+    def test_n25_of_two_verdicts_at_the_end_none_is_left(self):
+        self.issue["body"] = HIS + "\n\nMason: later. Until #9 is built.\n\nMason: taken. Small.\n"
+        self.sort("taken. First.")
+        self.assertEqual(self.issue["body"], HIS + "\n\nMason: taken. First.")
+
     def test_n20_what_it_writes_is_what_the_next_run_reads(self):
         for said, verdict in (("taken. Core, medium, for site.", ("taken", "Core, medium, for site.")),
                               ("taken. First.", ("taken", "First.")),
@@ -80,12 +92,12 @@ class SortIdea(unittest.TestCase):
         self.assertEqual(N.being_planned(self.issue, self.now), "being planned since 2026-12-29T15:00Z")
         self.assertTrue(self.issue["body"].startswith(HIS))
 
-    def test_n23_what_another_session_is_planning_cannot_be_claimed_until_four_hours_are_over(self):
+    def test_n23_what_another_session_is_planning_cannot_be_claimed_until_three_hours_are_over(self):
         self.sort("taken. Medium.")
         self.sort("--claim")
-        self.now = datetime(2026, 12, 29, 18, 59)
+        self.now = datetime(2026, 12, 29, 17, 59)
         self.assertIn("being planned since", self.sort("--claim", code=4))
-        self.now = datetime(2026, 12, 29, 19, 0)
+        self.now = datetime(2026, 12, 29, 18, 0)
         self.sort("--claim")
         self.assertEqual(self.issue["body"].count("Planning since"), 2)
         self.now = datetime(2026, 12, 30, 19, 0)

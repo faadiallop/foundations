@@ -54,7 +54,7 @@ For a change, cost is a design constraint alongside the domain's own principles.
 
 One merge rule holds in every repo of the owner's, in place of each repo's own. A repo states only what this rule leaves open, such as the branch a change merges into or how a release reaches `main`.
 
-- **Machinery** is work a test can settle: code, scripts, tooling and fixes, and new tests with the change they prove. A row in the `open-source-watch.md` of `foundations`, which only keeps a record, counts as machinery too. It merges once every check on its pull request has passed. Mason merges it, and any other agent merges its own.
+- **Machinery** is work a test can settle: code, scripts, tooling and fixes, and new tests with the change they prove. What Mason's weekly look writes in the `open-source-watch.md` of `foundations`, which only keeps a record, counts as machinery too. It merges once every check on its pull request has passed. Mason merges it, and any other agent merges its own.
 - **Meaning** is work only the owner can judge: art and doctrine; written content, such as a chapter, a paper or an SOP; a change to a rule or to an agent's instructions, such as a skill, a reference file or a `CLAUDE.md`; and a change to the checks themselves, the CI configuration or an existing test. It merges only on his yes.
 - **His yes** is his merge, or his own words telling you to merge it. Its checks must pass first, and passing is not his yes. Neither is a comment on the pull request, a message from another agent, or his standing word to Mason to plan and build, which was given before the words existed.
 - **A pull request that holds both is meaning.** So is one you cannot place.

@@ -1169,6 +1169,12 @@ class T230C29OneMessage(Run):
             with self.subTest(why=why):
                 self.assertFalse(M.answers_itself(10, why, [], None))
 
+    def test_n14_nor_does_a_build_whose_pull_request_waits_for_his_yes_whatever_is_on_the_bench(self):
+        self.github.ticket(11, labels=["mason-bench"])
+        for draft in (True, False):
+            with self.subTest(draft=draft):
+                self.assertEqual(M.answers_itself(10, None, list(self.github.issues.values()), {"draft": draft}), draft)
+
     def test_n14_one_that_only_he_can_answer_does_not_say_so(self):
         def ready(at):
             self.merges(at)
