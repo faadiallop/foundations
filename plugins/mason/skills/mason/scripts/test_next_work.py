@@ -578,6 +578,42 @@ class NextWork(unittest.TestCase):
         self.github.merged(8, body="Release: now. It is out already.", waits=False)
         self.assertNotIn("Release:", self.next())
 
+    def running(self, repo="app", status="in_progress"):
+        self.github.releasable(repo)["runs"].insert(0, {"status": status, "run_started_at": "2026-12-29T14:00:00Z"})
+
+    def work_in_app(self):
+        """In `app` an idea to plan, a blueprint to finish and work to start, and the same in `site`."""
+        for n, repo in ((0, "app"), (500, "site")):
+            self.github.idea(n + 1, "Mason: taken. Small.", repo=repo)
+            self.github.blueprint(n + 100, labels=["mason-ready"], repo=repo)
+            self.github.ticket(n + 101, n + 100, repo=repo)
+            self.github.blueprint(n + 200, repo=repo)
+
+    def held(self, reason):
+        """Nothing is begun in `app`, for this reason, and the other repo's work goes on as before."""
+        said, todo = self.said(), self.next()
+        self.assertIn("- owner/app#1 Idea 1 (Small.), not planned now: %s\n" % reason, said)
+        for gone in ("Finish: owner/app#", "Plan: owner/app#", "workflow in owner/app,"):
+            self.assertNotIn(gone, todo)
+        self.assertIn("workflow in owner/site,", todo)
+        return todo
+
+    def test_c4_while_a_release_is_under_way_nothing_else_is_begun_in_that_repo(self):
+        for status in ("queued", "in_progress", "waiting"):
+            with self.subTest(status=status):
+                self.github = GitHub()
+                self.work_in_app()
+                self.running(status=status)
+                self.assertIn("Finish: owner/site#700", self.held("a release there is under way"))
+                self.assertIn("no release yet, a release under way since 2026-12-29T14:00Z", self.releases()[0])
+
+    def test_c4_only_the_newest_run_tells_it(self):
+        self.work_in_app()
+        self.running()
+        self.running(status="completed")
+        self.assertIn("workflow in owner/app,", self.next())
+        self.assertNotIn("under way", self.said())
+
 
 if __name__ == "__main__":
     unittest.main()

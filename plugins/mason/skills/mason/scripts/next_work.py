@@ -86,13 +86,17 @@ def waiting_for_release(get, repo, base):
 
 def release_of(ask, get, repo, now):
     """What stands to be released in this repo, or None where it has no release workflow."""
-    if release_runs(get, repo) is None:
+    runs = release_runs(get, repo)
+    if runs is None:
         return None
+    since = None
+    if runs and runs[0]["status"] != "completed":
+        since = datetime.strptime(runs[0]["run_started_at"], SECONDS).strftime(STAMP)
     about = get("repos/" + repo)
     repo = about["full_name"]
     waiting = waiting_for_release(get, repo, about["default_branch"])
     gone_out = read(ask, "repo:%s is:issue label:release" % repo)
-    return {"repo": repo, "waiting": waiting,
+    return {"repo": repo, "waiting": waiting, "since": since,
             "waited": sum((now - datetime.strptime(p["merged_at"], SECONDS) for p in waiting), timedelta()),
             "last": max((i["created_at"] for i in gone_out), default=None)}
 
@@ -102,10 +106,11 @@ def many(count, one, more):
 
 
 def standing(release):
-    return "%s: %s for a release, %s between them, %s" % (
+    return "%s: %s for a release, %s between them, %s%s" % (
         release["repo"], many(len(release["waiting"]), "pull request waits", "pull requests wait"),
         many(release["waited"].days, "day", "days"),
-        "last release " + release["last"][:10] if release["last"] else "no release yet")
+        "last release " + release["last"][:10] if release["last"] else "no release yet",
+        ", a release under way since " + release["since"] if release["since"] else "")
 
 
 def release_line(release):
@@ -205,7 +210,7 @@ def cost_he_has_not_accepted(blueprint):
     return cost if cost and not may_be_paid(cost) else None
 
 
-def queue(ask, owner, handed, tickets):
+def queue(ask, owner, handed, tickets, held):
     """How many blueprints stand in each repo's line, and a start for each repo where work is ready and nothing is building."""
     line, left = {}, []
     for b in handed:
@@ -222,7 +227,7 @@ def queue(ask, owner, handed, tickets):
         if not still_open.intersection(named(BLOCKED_BY, t)):
             ready.setdefault(repo_of(t), b)
     return line, ["Start: the Mason workflow in %s, where %s waits and nothing is building" % (repo, ref(b))
-                  for repo, b in ready.items() if repo not in busy]
+                  for repo, b in ready.items() if repo not in busy and repo.lower() not in held]
 
 
 def waiting_for_his_merge(ask, owner):
@@ -277,10 +282,11 @@ def report(ask, get, owner, order, now):
     ideas = read(ask, his + " is:open label:mason-idea")
     in_hand = read(ask, his + " is:open label:mason-blueprint")
     tickets = read(ask, "user:%s is:issue is:open label:mason-ticket" % owner)
-    line, starts = queue(ask, owner, [b for b in in_hand if READY in labels(b)], tickets)
-    his_list = waiting_for_his_merge(ask, owner)
     found = {repo: release_of(ask, get, repo, now) for repo in ("%s/%s" % (owner, n) for n in dict.fromkeys(order))}
     releases, unreleased = [r for r in found.values() if r], [repo for repo, r in found.items() if not r]
+    held = {r["repo"].lower(): "a release there is under way" for r in releases if r["since"]}
+    line, starts = queue(ask, owner, [b for b in in_hand if READY in labels(b)], tickets, held)
+    his_list = waiting_for_his_merge(ask, owner)
 
     built = {idea: b for b in finished_since(ask, his, ideas) for idea in named(IDEA_LINE, b)}
     planned = {idea for b in in_hand for idea in named(IDEA_LINE, b)}
@@ -294,13 +300,15 @@ def report(ask, get, owner, order, now):
 
     def full(issue):
         """Why nothing more is planned now for this one's repo, or None."""
+        if repo_of(issue).lower() in held:
+            return held[repo_of(issue).lower()]
         if his_list.get(repo_of(issue), 0) >= HIS_LIST:
             return "%d pull requests there wait for his merge" % his_list[repo_of(issue)]
         in_line = line.get(repo_of(issue), 0)
         return "%d builds there wait their turn" % in_line if in_line >= IN_LINE else None
 
     def passed_over(idea):
-        return being_planned(idea, now) or begun_in_vain(idea) or full(idea)
+        return held.get(repo_of(idea).lower()) or being_planned(idea, now) or begun_in_vain(idea) or full(idea)
     dear = [b for b in in_hand if cost_he_has_not_accepted(b)]
     handed = [b for b in in_hand if READY in labels(b) and b not in dear]
     half_filed = sorted((b for b in in_hand if READY not in labels(b) and b not in dear and never_handed_over(ask, owner, b, now)),
