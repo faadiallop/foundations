@@ -42,6 +42,22 @@ def search(query, page):
     return json.loads(out)
 
 
+def fetch(path):
+    out = subprocess.run(["gh", "api", "-X", "GET", path], capture_output=True, text=True, check=True, timeout=120).stdout
+    return json.loads(out)
+
+
+def release_runs(get, repo):
+    """The newest run of the repo's release workflow, or None where it has no such workflow: the one refusal that is an
+    answer."""
+    try:
+        return get("repos/%s/actions/workflows/release.yml/runs?per_page=1" % repo)["workflow_runs"]
+    except subprocess.CalledProcessError as err:
+        if "HTTP 404" in (err.stderr or ""):
+            return None
+        raise
+
+
 def read(ask, query):
     found, page = [], 1
     while True:
@@ -191,13 +207,15 @@ def section(title, lines, notes=()):
     return [title + ":", *("- " + line for line in lines), *("(%s)" % note for note in notes), ""]
 
 
-def report(ask, owner, order, now):
+def report(ask, get, owner, order, now):
     his = "user:%s is:issue author:%s" % (owner, owner)
     ideas = read(ask, his + " is:open label:mason-idea")
     in_hand = read(ask, his + " is:open label:mason-blueprint")
     tickets = read(ask, "user:%s is:issue is:open label:mason-ticket" % owner)
     line, starts = queue(ask, owner, [b for b in in_hand if READY in labels(b)], tickets)
     his_list = waiting_for_his_merge(ask, owner)
+    for name in order:
+        release_runs(get, "%s/%s" % (owner, name))
 
     built = {idea: b for b in finished_since(ask, his, ideas) for idea in named(IDEA_LINE, b)}
     planned = {idea for b in in_hand for idea in named(IDEA_LINE, b)}
@@ -244,7 +262,7 @@ def report(ask, owner, order, now):
     return "\n".join([*out, "Next:", *(todo + starts + plans[:1] or ["Nothing."])])
 
 
-def main(argv, ask=search, now=None):
+def main(argv, ask=search, get=fetch, now=None):
     parser = argparse.ArgumentParser(prog="next_work.py")
     parser.add_argument("--owner", required=True)
     parser.add_argument("--order", required=True, type=lambda given: [n.strip().lower() for n in given.split(",") if n.strip()])
@@ -253,7 +271,7 @@ def main(argv, ask=search, now=None):
     except SystemExit as stop:
         return stop.code or 2
     try:
-        print(report(ask, opts.owner, opts.order, now or datetime.now(timezone.utc).replace(tzinfo=None)))
+        print(report(ask, get, opts.owner, opts.order, now or datetime.now(timezone.utc).replace(tzinfo=None)))
     except (OSError, subprocess.SubprocessError, ValueError, KeyError) as err:
         said = " ".join((getattr(err, "stderr", None) or str(err)).split())
         print("GitHub could not be read whole (%s), so nothing is said of what comes next." % said, file=sys.stderr)

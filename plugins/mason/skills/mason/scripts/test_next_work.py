@@ -2,6 +2,7 @@ import io
 import itertools
 import json
 import shlex
+import subprocess
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -20,6 +21,12 @@ class GitHub:
 
     def __init__(self):
         self.issues, self.asked, self.days = [], [], itertools.count(1)
+        self.got = []
+
+    def get(self, path):
+        """What `gh api` answers to the reads that are no search. By default no repo has the workflow asked for."""
+        self.got.append(path)
+        raise subprocess.CalledProcessError(1, "gh", stderr="gh: Not Found (HTTP 404)")
 
     def add(self, number, title="x", body="", labels=(), repo="app", state="open", reason=None, pull=False, draft=False,
             who=OWNER, closed=None, touched="2026-12-29T11:00:00Z"):
@@ -75,7 +82,7 @@ class NextWork(unittest.TestCase):
     def said(self):
         out = io.StringIO()
         with redirect_stdout(out):
-            self.assertEqual(N.main(["--owner", OWNER, "--order", self.goals], self.github, NOW), 0)
+            self.assertEqual(N.main(["--owner", OWNER, "--order", self.goals], self.github, self.github.get, NOW), 0)
         return out.getvalue()
 
     def next(self):
@@ -449,7 +456,7 @@ class NextWork(unittest.TestCase):
             raise OSError("no route")
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], down), 3)
+            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], down, self.github.get), 3)
         self.assertEqual(out.getvalue(), "")
         self.assertIn("no route", err.getvalue())
 
@@ -458,8 +465,24 @@ class NextWork(unittest.TestCase):
             return {"total_count": 1, "incomplete_results": True, "items": []}
         err = io.StringIO()
         with redirect_stderr(err):
-            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], partial), 3)
+            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], partial, self.github.get), 3)
         self.assertIn("incomplete", err.getvalue())
+
+    def refused(self, get):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], self.github, get, NOW), 3)
+        self.assertEqual(out.getvalue(), "")
+        return err.getvalue()
+
+    def test_c8_no_such_workflow_is_an_answer_and_another_error_is_github_not_read(self):
+        self.github.idea(1, "Mason: taken. Small.")
+        self.assertIn("Plan: owner/app#1", self.next())
+        self.assertTrue(any("release.yml" in path for path in self.github.got))
+
+        def broken(path):
+            raise subprocess.CalledProcessError(1, "gh", stderr="gh: Server Error (HTTP 500)")
+        self.assertIn("GitHub could not be read whole (gh: Server Error (HTTP 500))", self.refused(broken))
 
 
 if __name__ == "__main__":
