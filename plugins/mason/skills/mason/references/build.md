@@ -112,7 +112,7 @@ When the last review raised nothing that must be mended, write its title and bod
 
 Then merge it, if the merge rule and the repo's own rules let an agent merge it, and the work ends there. Otherwise leave it ready, and the work ends there too: the workflow's message asks him for his yes. A session that leads the build tells him itself what was merged or waits, what was set aside, and what is still weak or unchecked.
 
-It waits for his yes when it holds meaning under the merge rule in the `domain-principles` skill: among it, a change to the CI configuration (what decides which checks run and what counts as passing) or to an existing test, except in the repo that the rule counts as machinery in full. New tests and changes to dependencies are machinery, and are not held.
+It waits for his yes when it holds what the merge rule in the `domain-principles` skill keeps for him: among it, a change to the CI configuration (what decides which checks run and what counts as passing) or to an existing test, except in the repo that the rule counts as machinery in full. New tests and changes to dependencies are machinery, and are not held. Where that rule lets meaning merge on review, the last review of the whole branch is that review.
 
 In a repo with no check that runs its tests, the pull request adds one.
 
