@@ -6,7 +6,8 @@ Usage: python3 -I new_projects.py --list open-source-watch.md
 With the list alone, it looks for each need under its heading "What to look for" and prints what was born in the last four
 months. With --for, it looks for those words instead, and prints the older projects that are still kept up as well. What the
 list names already is left out. It searches GitHub, and Hugging Face for words that begin with "hf:". It reads only, and
-takes up to five minutes. One marked SAME NAME AS is most likely a copy, and may carry harm: leave it.
+takes up to five minutes. One marked SAME NAME AS is most likely a copy, and may carry harm: leave it. One with many stars
+that nobody has forked is not asked for: on Dec 22, 2026 alone some 390 such fakes were put up, each with about 500 stars.
 """
 import argparse
 import json
@@ -19,7 +20,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 LATELY, KEPT_UP = timedelta(days=120), timedelta(days=90)
-NOTICED, KNOWN = 50, 200
+NOTICED, KNOWN, REAL = 50, 200, "forks:>=1"
 EACH = 6
 PAUSE = 2.1  # GitHub allows thirty searches a minute
 TIMES_KNOWN = 5
@@ -78,9 +79,9 @@ def look(words, own_words, since, kept, ask_github, ask_models):
     if words.startswith("hf:"):
         born = [m for m in ask_models(words[3:]) if m["createdAt"][:10] >= since]
         return [("hf:" + m["id"], lambda m=m: model_line(m)) for m in born[:EACH]]
-    found = ask_github("%s created:>=%s stars:>=%d" % (words, since, NOTICED))
+    found = ask_github("%s created:>=%s stars:>=%d %s" % (words, since, NOTICED, REAL))
     if own_words:
-        found = found + ask_github("%s created:<%s pushed:>=%s stars:>=%d" % (words, since, kept, KNOWN))
+        found = found + ask_github("%s created:<%s pushed:>=%s stars:>=%d %s" % (words, since, kept, KNOWN, REAL))
     return [(p["full_name"], lambda p=p: project_line(p, ask_github)) for p in found]
 
 

@@ -72,8 +72,8 @@ class NewProjects(unittest.TestCase):
 
     def test_n15_only_what_was_born_in_the_last_months_is_asked_for(self):
         self.run_it("--list", "LIST")
-        self.assertEqual(self.asked, ["speech browser created:>=2026-08-31 stars:>=50",
-                                      "voice device created:>=2026-08-31 stars:>=50"])
+        self.assertEqual(self.asked, ["speech browser created:>=2026-08-31 stars:>=50 forks:>=1",
+                                      "voice device created:>=2026-08-31 stars:>=50 forks:>=1"])
 
     def test_n15_what_the_list_names_already_in_whatever_letters_is_left_out(self):
         self.projects["speech browser"] = [project("them/known"), project("Them/Dull"), project("new/one")]
@@ -111,8 +111,8 @@ class NewProjects(unittest.TestCase):
     def test_n16_words_of_a_plans_own_find_the_older_ones_still_kept_up_as_well(self):
         self.projects["post scheduler"] = [project("a/any")]
         said = self.run_it("--for", "post scheduler")
-        self.assertEqual(self.asked, ["post scheduler created:>=2026-08-31 stars:>=50",
-                                      "post scheduler created:<2026-08-31 pushed:>=2026-09-30 stars:>=200"])
+        self.assertEqual(self.asked, ["post scheduler created:>=2026-08-31 stars:>=50 forks:>=1",
+                                      "post scheduler created:<2026-08-31 pushed:>=2026-09-30 stars:>=200 forks:>=1"])
         self.assertIn("post scheduler:", said)
 
     def test_n16_and_leave_the_needs_of_the_list_alone_but_name_what_it_has_weighed(self):
