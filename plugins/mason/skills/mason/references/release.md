@@ -2,7 +2,7 @@
 
 A repo with a release workflow, `release.yml` in `.github/workflows/`, gathers its changes on `next`, and people meet them only when a release goes out. In any other repo a merge is the release, and nothing here applies.
 
-This page says when a release is due, how he is asked, and what to do when one stops. How a release is prepared and started, what it tests, what it may use and who may start it stand in that repo's own instructions (its `CLAUDE.md`), which win.
+This page says when a release is due, how he is asked, and what to do when one stops. How a release is prepared and started, what it tests, what it may use and who may start it stand in that repo's own instructions (its `CLAUDE.md`), which win, save where the merge rule in the `domain-principles` skill says that a release needs no yes from him.
 
 ## When one goes out
 
@@ -14,9 +14,9 @@ A release takes along everything that waits. The scheduled run reads what is due
 
 ## Start it, or ask him once
 
-Where the repo's instructions let an agent start a due release without asking, make the list they ask for, start the release as they say, and tell him, in the run's note or the conversation, what went out. Put no question on the bench.
+Where that merge rule or the repo's instructions let an agent start a due release without asking, make the list the repo asks for, start the release as the repo says, and tell him, in the run's note or the conversation, what went out. Put no question on the bench.
 
-Otherwise, for a release that is due:
+The rest of this section is for a repo that keeps his yes. For a release that is due:
 
 1. **Make the list** that the repo's instructions ask for before a release.
 2. **Put the question on the bench:** an open issue whose title begins "Before a release", labelled `mason-bench`. Where the repo's own step files such an issue, add the label to that one and file no other.
