@@ -2,6 +2,7 @@ import io
 import itertools
 import json
 import shlex
+import subprocess
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -20,14 +21,48 @@ class GitHub:
 
     def __init__(self):
         self.issues, self.asked, self.days = [], [], itertools.count(1)
+        self.got, self.releases, self.shas = [], {}, itertools.count(1)
+
+    def get(self, path):
+        """What `gh api` answers to the reads that are no search. By default no repo has the workflow asked for."""
+        self.got.append(path)
+        route, _, query = path.partition("?")
+        _, owner, name, *rest = route.split("/", 3)
+        held, rest = self.releases.get(name.lower()), "".join(rest)
+        asked = dict(pair.split("=") for pair in query.split("&") if pair)
+        size, page = int(asked.get("per_page", 30)), int(asked.get("page", 1))
+        part = slice((page - 1) * size, page * size)
+        if held is not None:
+            if not rest:
+                return {"full_name": "%s/%s" % (owner, name), "default_branch": "main"}
+            if rest == "actions/workflows/release.yml/runs":
+                return {"total_count": len(held["runs"]), "workflow_runs": held["runs"][part]}
+            if rest == "compare/main...next":
+                return {"total_commits": len(held["ahead"]), "commits": [{"sha": s} for s in held["ahead"][part]]}
+            if rest == "pulls" and (asked["state"], asked["base"]) == ("closed", "next"):
+                return held["pulls"][part]
+        raise subprocess.CalledProcessError(1, "gh", stderr="gh: Not Found (HTTP 404)")
+
+    def releasable(self, repo="app"):
+        """Give the repo a release workflow and a branch `next`."""
+        return self.releases.setdefault(repo, {"runs": [], "ahead": [], "pulls": []})
+
+    def merged(self, number, ago=timedelta(days=1), body="", repo="app", waits=True, at=None):
+        """A pull request merged into `next`, which waits unless the default branch has its merge commit."""
+        held, sha = self.releasable(repo), "sha%d" % next(self.shas)
+        held["pulls"].append({"number": number, "body": body, "merge_commit_sha": sha,
+                              "merged_at": (at or NOW - ago).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        if waits:
+            held["ahead"].append(sha)
 
     def add(self, number, title="x", body="", labels=(), repo="app", state="open", reason=None, pull=False, draft=False,
-            who=OWNER, closed=None, touched="2026-12-29T11:00:00Z"):
+            who=OWNER, closed=None, touched="2026-12-29T11:00:00Z", opened=None, comments=0):
         self.issues.append({
             "number": number, "title": title, "body": body, "state": state, "state_reason": reason, "draft": draft,
             "labels": [{"name": n} for n in labels], "pull": pull,
             "user": {"login": who, "type": "Bot" if who.endswith("[bot]") else "User"},
-            "created_at": (datetime(2026, 1, 1) + timedelta(days=next(self.days))).strftime("%Y-%m-%dT00:00:00Z"),
+            "created_at": opened or (datetime(2026, 1, 1) + timedelta(days=next(self.days))).strftime("%Y-%m-%dT00:00:00Z"),
+            "comments": comments,
             "closed_at": closed or (state == "closed" and "2026-06-01T00:00:00Z") or None, "updated_at": touched,
             "repository_url": "https://api.github.com/repos/%s/%s" % (OWNER, repo)})
 
@@ -75,7 +110,7 @@ class NextWork(unittest.TestCase):
     def said(self):
         out = io.StringIO()
         with redirect_stdout(out):
-            self.assertEqual(N.main(["--owner", OWNER, "--order", self.goals], self.github, NOW), 0)
+            self.assertEqual(N.main(["--owner", OWNER, "--order", self.goals], self.github, self.github.get, NOW), 0)
         return out.getvalue()
 
     def next(self):
@@ -449,7 +484,7 @@ class NextWork(unittest.TestCase):
             raise OSError("no route")
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], down), 3)
+            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], down, self.github.get), 3)
         self.assertEqual(out.getvalue(), "")
         self.assertIn("no route", err.getvalue())
 
@@ -458,8 +493,209 @@ class NextWork(unittest.TestCase):
             return {"total_count": 1, "incomplete_results": True, "items": []}
         err = io.StringIO()
         with redirect_stderr(err):
-            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], partial), 3)
+            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], partial, self.github.get), 3)
         self.assertIn("incomplete", err.getvalue())
+
+    def refused(self, get):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(N.main(["--owner", OWNER, "--order", ORDER], self.github, get, NOW), 3)
+        self.assertEqual(out.getvalue(), "")
+        return err.getvalue()
+
+    def test_c8_no_such_workflow_is_an_answer_and_another_error_is_github_not_read(self):
+        self.github.idea(1, "Mason: taken. Small.")
+        self.assertIn("Plan: owner/app#1", self.next())
+        self.assertTrue(any("release.yml" in path for path in self.github.got))
+
+        def broken(path):
+            raise subprocess.CalledProcessError(1, "gh", stderr="gh: Server Error (HTTP 500)")
+        self.assertIn("GitHub could not be read whole (gh: Server Error (HTTP 500))", self.refused(broken))
+
+    def released(self, number, opened, repo="app"):
+        self.github.add(number, "Release", labels=["release"], repo=repo, state="closed", opened=opened)
+
+    def releases(self):
+        return self.said().split("Releases:\n")[1].split("\n\n")[0].splitlines()
+
+    def test_c1_each_repo_with_a_release_workflow_says_what_waits_and_when_it_last_went_out(self):
+        self.released(1, "2026-12-01T10:00:00Z")
+        self.released(2, "2026-12-20T10:00:00Z")
+        self.github.merged(11, timedelta(days=1.6))
+        self.github.merged(12, timedelta(days=1.6))
+        self.github.merged(13, waits=False, at=datetime(2026, 12, 20, 10, 0, 1))
+        self.github.merged(14)
+        self.github.releases["app"]["pulls"][-1]["merged_at"] = None
+        self.github.releasable("book")
+        said = self.releases()
+        self.assertIn("- owner/app: 2 pull requests wait for a release, 3 days between them, last release 2026-12-20", said)
+        self.assertIn("- owner/book: 0 pull requests wait for a release, 0 days between them, no release yet", said)
+        self.assertIn("- No release workflow: owner/site", said)
+
+    def test_c1_the_repos_with_no_release_workflow_are_named_in_one_line(self):
+        self.assertEqual(self.releases(), ["- No release workflow: owner/app, owner/site, owner/book"])
+
+    def test_c1_every_page_of_commits_and_of_pull_requests_is_read(self):
+        for n in range(N.PAGE + 20):
+            self.github.merged(1000 + n, waits=False)
+        self.github.releasable()["ahead"] += ["plain%d" % n for n in range(N.PAGE + 20)]
+        self.github.merged(11)
+        self.assertIn("- owner/app: 1 pull request waits for a release, 1 day between them, no release yet", self.releases())
+
+    def test_c8_any_other_read_that_fails_is_github_not_read_even_a_404(self):
+        def no_next(path):
+            if "/runs" in path:
+                return {"total_count": 0, "workflow_runs": []}
+            return self.github.get(path)
+        self.assertIn("HTTP 404", self.refused(no_next))
+
+    def pile(self, repo="app", over=timedelta(days=1)):
+        """Seven merges that have waited 30 days between them, and `over` more."""
+        for n in range(6):
+            self.github.merged(20 + n, timedelta(days=4), repo=repo)
+        self.github.merged(26, timedelta(days=6) + over, repo=repo)
+
+    def test_c2_at_thirty_days_between_them_the_release_is_due(self):
+        for over, due in ((timedelta(seconds=-1), False), (timedelta(), True), (timedelta(days=1), True)):
+            with self.subTest(over=over):
+                self.github = GitHub()
+                self.pile(over=over)
+                lines = [l for l in self.next().splitlines() if l.startswith("Release:")]
+                self.assertEqual(lines, ["Release: owner/app, due: 7 changes have waited %d days between them"
+                                         % (30 + over.days)] if due else [])
+
+    def test_c3_a_change_that_asks_to_go_out_now_makes_the_release_due_at_once(self):
+        for line in ("Release: now. Sign-in fails.", "- Release: now. Sign-in fails.", "**Release:** now. Sign-in fails.",
+                     "**Release: now.** Sign-in fails.", "* **Release: now**. Sign-in fails.\r"):
+            with self.subTest(line=line):
+                self.github = GitHub()
+                self.github.merged(7, body="What it does.\n\n%s\nMore." % line)
+                self.github.merged(8)
+                self.assertIn("Release: owner/app, due: owner/app#7 asks to go out now: Sign-in fails.\n", self.next())
+
+    def test_c3_the_same_words_in_the_middle_of_a_sentence_or_in_one_that_waits_no_more_do_not_count(self):
+        self.github.merged(7, body="Put the line Release: now. in a pull request that cannot wait.")
+        self.github.merged(8, body="Release: now. It is out already.", waits=False)
+        self.assertNotIn("Release:", self.next())
+
+    def running(self, repo="app", status="in_progress"):
+        self.github.releasable(repo)["runs"].insert(0, {"status": status, "run_started_at": "2026-12-29T14:00:00Z"})
+
+    def work_in_app(self):
+        """In `app` an idea to plan, a blueprint to finish and work to start, and the same in `site`."""
+        for n, repo in ((0, "app"), (500, "site")):
+            self.github.idea(n + 1, "Mason: taken. Small.", repo=repo)
+            self.github.blueprint(n + 100, labels=["mason-ready"], repo=repo)
+            self.github.ticket(n + 101, n + 100, repo=repo)
+            self.github.blueprint(n + 200, repo=repo)
+
+    def held(self, reason):
+        """Nothing is begun in `app`, for this reason, and the other repo's work goes on as before."""
+        said, todo = self.said(), self.next()
+        self.assertIn("- owner/app#1 Idea 1 (Small.), not planned now: %s\n" % reason, said)
+        for gone in ("Finish: owner/app#", "Plan: owner/app#", "workflow in owner/app,"):
+            self.assertNotIn(gone, todo)
+        self.assertIn("workflow in owner/site,", todo)
+        return todo
+
+    def test_c4_while_a_release_is_under_way_nothing_else_is_begun_in_that_repo(self):
+        for status in ("queued", "in_progress", "waiting"):
+            with self.subTest(status=status):
+                self.github = GitHub()
+                self.work_in_app()
+                self.running(status=status)
+                self.assertIn("Finish: owner/site#700", self.held("a release there is under way"))
+                self.assertIn("no release yet, a release under way since 2026-12-29T14:00Z", self.releases()[0])
+
+    def test_c4_only_the_newest_run_tells_it(self):
+        self.work_in_app()
+        self.running()
+        self.running(status="completed")
+        self.assertIn("workflow in owner/app,", self.next())
+        self.assertNotIn("under way", self.said())
+
+    def failed(self, number=12, labels=(), opened="2026-12-28T10:00:00Z", touched="2026-12-28T10:00:00Z", **more):
+        self.github.releasable()
+        self.github.add(number, "A release stopped", labels=["release-failed", *labels], opened=opened, touched=touched,
+                        **more)
+
+    STOPPED = "Release: owner/app, stopped by owner/app#12, the 2nd time since the last release"
+
+    def stopped_after_one_before(self, **more):
+        self.released(1, "2026-12-01T10:00:00Z")
+        self.failed(5, opened="2026-11-20T10:00:00Z", state="closed")
+        self.failed(6, opened="2026-12-10T10:00:00Z", state="closed")
+        self.failed(**more)
+
+    def test_c5_a_stopped_release_holds_its_repo_and_its_mending_takes_the_place_of_planning(self):
+        for name, more in (("untouched", {}), ("commented on yesterday", {"comments": 1, "touched": "2026-12-28T15:00:00Z"}),
+                           ("touched an hour ago, with no comment", {"touched": "2026-12-29T14:00:00Z"})):
+            with self.subTest(name=name):
+                self.github = GitHub()
+                self.work_in_app()
+                self.stopped_after_one_before(**more)
+                todo = self.held("a release there is stopped")
+                self.assertIn(self.STOPPED + "\n", todo)
+                self.assertNotIn("Plan:", todo)
+                self.assertNotIn("Finish:", todo)
+
+    def test_c5_one_that_somebody_has_in_hand_is_left_to_him_and_the_other_repos_work_is_planned(self):
+        self.work_in_app()
+        self.stopped_after_one_before(comments=1, touched="2026-12-29T14:00:00Z")
+        todo = self.held("a release there is stopped")
+        self.assertNotIn("stopped by", todo)
+        self.assertIn("Finish: owner/site#700", todo)
+
+    def test_c5_one_on_the_bench_waits_for_him_and_holds_nothing(self):
+        self.work_in_app()
+        self.stopped_after_one_before(labels=["mason-bench"])
+        todo = self.next()
+        self.assertNotIn("stopped by", todo)
+        self.assertIn("workflow in owner/app,", todo)
+        self.assertIn("Finish: owner/app#200", todo)
+
+    def test_c6_an_open_question_before_a_release_since_the_last_one_is_listed_and_holds_nothing(self):
+        for opened, with_him in (("2026-12-28T10:00:00Z", True), ("2026-11-28T10:00:00Z", False)):
+            with self.subTest(opened=opened):
+                self.github = GitHub()
+                self.work_in_app()
+                self.released(1, "2026-12-01T10:00:00Z")
+                self.github.releasable()
+                self.github.add(9, "Before a release: a new privacy notice", labels=["mason-bench"], opened=opened,
+                                who="claude[bot]")
+                said = self.said()
+                part = said.split("Waits for his yes to a release:\n")[1].split("\n\n")[0]
+                line = "- owner/app#9 Before a release: a new privacy notice (opened 2026-12-28)"
+                self.assertEqual(line in part, with_him)
+                self.assertEqual("#9" in said, with_him)
+                self.assertNotIn("not planned now", said)
+                self.assertIn("workflow in owner/app,", said)
+
+    def test_c7_no_release_is_called_due_while_one_is_under_way_stopped_or_with_him(self):
+        states = {
+            "under way": lambda: self.running(),
+            "stopped": lambda: self.failed(comments=1, touched="2026-12-29T14:00:00Z"),
+            "with him": lambda: self.github.add(9, "Before a release", labels=["mason-bench"],
+                                                opened="2026-12-28T10:00:00Z")}
+        for name, state in states.items():
+            with self.subTest(name=name):
+                self.github = GitHub()
+                self.pile()
+                self.github.merged(7, body="Release: now. Sign-in fails.")
+                self.assertIn("Release: owner/app, due:", self.next())
+                state()
+                self.assertNotIn("Release:", self.next())
+
+    def test_c7_release_lines_stand_first_and_a_repo_has_one_at_most(self):
+        self.github.idea(1)
+        self.github.blueprint(100, labels=["mason-ready", "mason-bench"])
+        self.pile()
+        self.github.merged(7, body="Release: now. Sign-in fails.")
+        self.github.merged(8, body="Release: now. So does sign-out.")
+        self.pile("site")
+        lines = self.next().splitlines()
+        self.assertEqual([l.split(" due: ")[0] for l in lines[:2]], ["Release: owner/app,", "Release: owner/site,"])
+        self.assertEqual(sum(l.startswith("Release:") for l in lines), 2)
 
 
 if __name__ == "__main__":
