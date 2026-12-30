@@ -23,7 +23,7 @@ Read the repo's own rules before writing (its `CLAUDE.md` and the like). They wi
 
 One document, in this order: a first line `Idea: #N`, with the idea it builds (`owner/repo#N` for one in another repo; a comma between two) or `Idea: none`, then `## What and why`, `## Outside parts`, then the slices. It has no "Decisions", "Criteria" or "Where each criterion is tested" section: they live in the slices.
 
-1. `## What and why`: the problem and the change, as the one who will use it sees them, and what is left out of the work. It ends with the lines on money, below.
+1. `## What and why`: the problem and the change, as the one who will use it sees them, and what is left out of the work. It ends with the lines on money, below, and, under them, the "Release:" line where there is one.
 2. `## Outside parts`: a line for each thing the work newly takes from outside the repo, or `- None.`:
 
    ```
@@ -65,6 +65,8 @@ One document, in this order: a first line `Idea: #N`, with the idea it builds (`
 - `Building cap: $N`: the most its building may use, with every lead, restart, builder, review and mend added together, counted at API prices, and without the paid checks. The workflow holds the build to it, and stops when it is reached. Work it out as $4 for the build plus $2 for each ticket; a ticket you expect to take over 15 minutes counts $10 an hour in place of its $2. A blueprint that Duet builds itself carries `Building cap: none, built in Duet` in its place, since nothing there can count what is used. A build that has not begun waits while the builds of the last seven days in its repo leave too little of the week's limit (`MOST_A_WEEK` in `scripts/check_tickets.py`).
 - `Spending cap: $N`, only where the blueprint names a paid check: the most that all its paid checks may use together. Keep it as low as the proof allows, since he is not asked: a free check wherever one can show the behaviour, then the fewest cases that the change can reach, each run once, on the cheapest model that can judge them, and none that already passed on the same words. The ticket check holds it to $8.
 
+**Under them, only in a repo with a release workflow** (`release.yml` in `.github/workflows/`), the one who plans a change says that it cannot wait for the next release, by one line: `Release: now. <why>`. It is for two kinds only: a fault that does harm each day it stays (people cannot use the thing, are told what is false, or have something private shown), and a big new ability, one whose idea was sized large or which he asked to have out now. Any other mend or addition waits, though people would notice it, and carries no "Release:" line (`references/release.md`).
+
 A slice is a thin cut through every layer the change touches: when it is done, something works from end to end and can be checked by itself. Size each slice for one fresh context: a builder who starts with nothing but the ticket finishes it. A slice is blocked only by slices that truly gate it. Every slice carries at least one criterion. The slice list is the blueprint's own `###` headings; there is no separate list. Work that only prepares the ground rides with the first slice that needs it.
 
 ## Have it judged
@@ -80,6 +82,7 @@ Every blueprint is judged before it is filed, whatever its size. The judge stand
 > 3. For each new file, step, rule or check it plans, search the repo and the skills for something that already does the job, and say whether to reuse it, extend it or drop the new one.
 > 4. For each outside part, and for each thing it would pay for, search today's open source yourself. Name any free one that the plan passed over, or dropped without a try or a plain fact against it.
 > 5. Is each criterion proved by the cheapest check that would fail without the change?
+> 6. Only in a repo with a release workflow: could a change that carries a `Release: now.` line wait, and can one without it not wait? The two kinds it is for stand in the mason skill's `references/blueprint.md`, under "Write it".
 >
 > Report each finding with its place in the blueprint, what shows it (a file and line, a page, or a command and its output) and the change you would make. Name the reference files you opened. If there is nothing, say "No findings". End with one line: "Build it", or "Do not build it" with the reason.
 
