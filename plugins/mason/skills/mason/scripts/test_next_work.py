@@ -34,10 +34,10 @@ class GitHub:
         part = slice((page - 1) * size, page * size)
         if held is not None:
             if not rest:
-                return {"full_name": "%s/%s" % (owner, name), "default_branch": "main"}
+                return {"full_name": "%s/%s" % (owner, name), "default_branch": held["base"]}
             if rest == "actions/workflows/release.yml/runs":
                 return {"total_count": len(held["runs"]), "workflow_runs": held["runs"][part]}
-            if rest == "compare/main...next":
+            if rest == "compare/%s...next" % held["base"]:
                 return {"total_commits": len(held["ahead"]), "commits": [{"sha": s} for s in held["ahead"][part]]}
             if rest == "pulls" and (asked["state"], asked["base"]) == ("closed", "next"):
                 return held["pulls"][part]
@@ -45,7 +45,7 @@ class GitHub:
 
     def releasable(self, repo="app"):
         """Give the repo a release workflow and a branch `next`."""
-        return self.releases.setdefault(repo, {"runs": [], "ahead": [], "pulls": []})
+        return self.releases.setdefault(repo, {"base": "main", "runs": [], "ahead": [], "pulls": []})
 
     def merged(self, number, ago=timedelta(days=1), body="", repo="app", waits=True, at=None):
         """A pull request merged into `next`, which waits unless the default branch has its merge commit."""
@@ -539,6 +539,11 @@ class NextWork(unittest.TestCase):
         for n in range(N.PAGE + 20):
             self.github.merged(1000 + n, waits=False)
         self.github.releasable()["ahead"] += ["plain%d" % n for n in range(N.PAGE + 20)]
+        self.github.merged(11)
+        self.assertIn("- owner/app: 1 pull request waits for a release, 1 day between them, no release yet", self.releases())
+
+    def test_c1_next_is_compared_with_the_repos_own_default_branch(self):
+        self.github.releasable()["base"] = "trunk"
         self.github.merged(11)
         self.assertIn("- owner/app: 1 pull request waits for a release, 1 day between them, no release yet", self.releases())
 
