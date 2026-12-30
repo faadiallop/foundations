@@ -33,6 +33,8 @@ CLAIM = re.compile(r"\bPlanning since (\d{4}-\d\d-\d\dT\d\d:\d\dZ)")
 HIS_YES = re.compile(r"until he says yes to (.+)", re.I)
 IDEA_LINE = re.compile(r"^[^\w\n]*Idea:(.*)$", re.M | re.I)
 BLUEPRINT_LINE = re.compile(r"^Blueprint:(.*)$", re.M)
+NOW_LINE = re.compile(r"^[^\S\n]*(?:[-*+][^\S\n]+)?[*_]*Release:[*_]*[^\S\n]*now\b[*_]*(?:\.|(?=\s*$))[*_]*(.*)$",
+                      re.M | re.I)
 BLOCKED_BY = re.compile(r"^## Blocked by[^\S\n]*\n(.*?)(?=^## |\Z)", re.M | re.S)
 REF = re.compile(r"([\w.-]+/[\w.-]+)?#(\d+)")
 
@@ -108,6 +110,12 @@ def standing(release):
 
 def release_line(release):
     """The line that the run is to act on, or None."""
+    for p in sorted(release["waiting"], key=lambda p: p["merged_at"]):
+        asked = NOW_LINE.search(p["body"] or "")
+        if asked:
+            why = asked.group(1).strip()
+            return "Release: %s, due: %s#%d asks to go out now%s" % (
+                release["repo"], release["repo"], p["number"], ": " + why if why else "")
     if release["waited"] >= DUE:
         return "Release: %s, due: %s %s between them" % (
             release["repo"], many(len(release["waiting"]), "change has waited", "changes have waited"),

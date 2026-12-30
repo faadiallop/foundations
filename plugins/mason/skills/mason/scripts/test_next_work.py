@@ -564,6 +564,20 @@ class NextWork(unittest.TestCase):
                 self.assertEqual(lines, ["Release: owner/app, due: 7 changes have waited %d days between them"
                                          % (30 + over.days)] if due else [])
 
+    def test_c3_a_change_that_asks_to_go_out_now_makes_the_release_due_at_once(self):
+        for line in ("Release: now. Sign-in fails.", "- Release: now. Sign-in fails.", "**Release:** now. Sign-in fails.",
+                     "**Release: now.** Sign-in fails.", "* **Release: now**. Sign-in fails.\r"):
+            with self.subTest(line=line):
+                self.github = GitHub()
+                self.github.merged(7, body="What it does.\n\n%s\nMore." % line)
+                self.github.merged(8)
+                self.assertIn("Release: owner/app, due: owner/app#7 asks to go out now: Sign-in fails.\n", self.next())
+
+    def test_c3_the_same_words_in_the_middle_of_a_sentence_or_in_one_that_waits_no_more_do_not_count(self):
+        self.github.merged(7, body="Put the line Release: now. in a pull request that cannot wait.")
+        self.github.merged(8, body="Release: now. It is out already.", waits=False)
+        self.assertNotIn("Release:", self.next())
+
 
 if __name__ == "__main__":
     unittest.main()
