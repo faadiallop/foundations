@@ -82,11 +82,11 @@ class Repo(unittest.TestCase):
         self.assertIn("No summary this time", text)
         self.assertIn("- #1 New wording", text)
 
-    def test_before_a_release_it_says_what_trainees_would_hear_and_that_it_waits(self):
+    def test_before_a_release_it_says_what_trainees_would_hear_and_that_it_does_not_wait(self):
         self.merge(1, "New wording", {"skills/x/lesson.txt": "New wording\n"})
         text = D.digest("owner", "o/r", self.base, self.git("rev-parse", "HEAD").strip(), TEACHING, TESTS,
                         lambda kind, diff: "- A point.", before_release=True)
-        self.assertIn("waits for your yes", text)
+        self.assertIn("does not wait for you", text)
         self.assertNotIn("Nothing waits on you", text)
         self.assertIn("- #1 New wording", text)
         self.assertIn(D.SHOWN % self.git("rev-parse", "HEAD").strip(), text)
