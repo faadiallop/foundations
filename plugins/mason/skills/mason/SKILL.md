@@ -13,7 +13,7 @@ He has said yes beforehand, once, to the work he brings (Dec 29, 2026: "I just w
 
 **One thing stops work to ask him: a new cost,** which is anything he would have to pay for and does not pay for today, a higher bill from something he has among it. Take the free part ("Free parts only" in `references/blueprint.md`). Usage on his Claude plan is no new cost, and it is kept small all the same.
 
-His word does not cover the merge of meaning, which waits for his yes by the merge rule in the `domain-principles` skill, nor a step that cannot be undone, which is not taken at all, nor a release where a repo keeps his yes for it (`references/release.md`). None of these holds up other work.
+His word does not cover the merge of meaning, which waits for his yes by the merge rule in the `domain-principles` skill (writing he has reviewed has that yes: `references/review.md`), nor a step that cannot be undone, which is not taken at all, nor a release where a repo keeps his yes for it (`references/release.md`). None of these holds up other work.
 
 ## Find the step
 
