@@ -707,6 +707,17 @@ class NextWork(unittest.TestCase):
                 state()
                 self.assertNotIn("Release:", self.next())
 
+    def test_c7_one_that_is_closed_stops_no_release_from_being_due(self):
+        self.pile()
+        self.failed(state="closed")
+        self.assertIn("Release: owner/app, due: 7 changes", self.next())
+
+    def test_c6_a_closed_question_before_a_release_is_no_longer_with_him(self):
+        self.pile()
+        self.github.add(9, "Before a release", labels=["mason-bench"], opened="2026-12-28T10:00:00Z", state="closed")
+        self.assertIn("Release: owner/app, due: 7 changes", self.next())
+        self.assertNotIn("#9", self.said())
+
     def test_c7_release_lines_stand_first_and_a_repo_has_one_at_most(self):
         self.github.idea(1)
         self.github.blueprint(100, labels=["mason-ready", "mason-bench"])
