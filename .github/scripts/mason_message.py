@@ -18,6 +18,10 @@ LEFT = {
     "refused": "GitHub refused the start of the next lead three times",
 }
 
+ANSWERED = {"cap", "restarts", "nothing", "refused"}
+ITSELF = ("- You need do nothing, unless a comment on the bench names you: Mason's scheduled run answers the rest by your "
+          "standing word.")
+
 
 def both(names):
     return " and ".join([", ".join(names[:-1]), names[-1]] if names[1:] else names)
@@ -111,7 +115,15 @@ def waiting(here, issue, still_open, issues, pull, pulls, elsewhere_closed):
     return "stopped with work left", by_hand
 
 
-def write(owner, blueprint, said, can, issues, pull, records, restarts, cap, elsewhere_closed):
+def answers_itself(blueprint, why, issues, pull):
+    """Whether the scheduled run can answer this stop: one of its own limits, or work that a lead put on the bench."""
+    if why or pull and not pull.get("draft"):
+        return why in ANSWERED
+    return any(G.BENCH in G.names(i) for i in issues if i["number"] == blueprint and i["state"] == "open") or any(
+        G.BENCH in G.names(t) for t in G.tickets_of(blueprint, issues) if t["state"] == "open")
+
+
+def write(owner, blueprint, said, can, issues, pull, records, restarts, cap, elsewhere_closed, itself=False):
     """The whole message. A blueprint of another repository keeps no records here, so nothing is counted for it."""
     abroad = isinstance(blueprint, str)
     tickets = [i for i in issues if (G.other_blueprint_of(i) or "").lower() == blueprint.lower()] if abroad else (
@@ -123,6 +135,7 @@ def write(owner, blueprint, said, can, issues, pull, records, restarts, cap, els
         "- Unfinished: %s" % unfinished(tickets, issues, pull, saved, elsewhere_closed),
         "- Done: %s" % (R.listed(sorted(done)) or "no ticket yet"),
         *([] if abroad else ["- Restarts: %d of %d used" % (restarts, R.RESTARTS), "- Used by all its leads: %s" % use(records, cap)]),
+        *([ITSELF] if itself else []),
         "- What you can do: %s." % can.rstrip(".")])
 
 

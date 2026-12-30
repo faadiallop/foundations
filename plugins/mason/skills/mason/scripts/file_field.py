@@ -38,11 +38,16 @@ Blocked by: none
     - C3: tested through the reviewer's reading.
 """ % {"field": field, "seats": seat_list}
     blueprint = """# %(title)s
+Idea: none
 
 ## What and why
 %(field)s has no reference file in the domain principles. A session worked it from three seats (%(seats)s). This builds its seated file in one pull request for the owner's yes.
 
+New cost: $0
 Building cap: $14
+
+## Outside parts
+- None.
 
 ## Slices
 

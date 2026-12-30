@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_begin as B  # noqa: E402
 import mason_end as E  # noqa: E402
 import mason_gate as G  # noqa: E402
+import mason_message as M  # noqa: E402
 import mason_record as R  # noqa: E402
 import mason_stop as S  # noqa: E402
 from fake_github import Build, LEAD, OWNER as PERSON, Shaky, WORKFLOW  # noqa: E402
@@ -701,7 +702,7 @@ class T228AnotherReposBlueprint(Run):
     def setUp(self):
         super().setUp()
         self.github.issues = {}
-        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "Building cap: $60"}
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "New cost: $0\nBuilding cap: $60"}
         for number in (11, 12):
             self.github.ticket(number, "faadiallop/bootcamp#5")
 
@@ -813,7 +814,7 @@ class T228C20LostMachine(Run):
 class T229C25WhatIsLeft(Run):
 
     def begin(self, minutes=0, cap="$22", **env):
-        self.github.issues[10]["body"] = "Building cap: %s" % cap
+        self.github.issues[10]["body"] = "New cost: $0\nBuilding cap: %s" % cap
         self.code = self.run_script(B, minutes=minutes, **env)
         return self.outputs().get("limit")
 
@@ -853,7 +854,7 @@ class T229C25WhatIsLeft(Run):
         self.assertEqual(self.begin(cap="$60", minutes=60 * 24), "39.80")
 
     def test_c25_a_blueprint_in_another_repo_gives_each_lead_its_number_less_a_dollar(self):
-        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "Building cap: $22"}
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "New cost: $0\nBuilding cap: $22"}
         for run in ("501", "502"):
             self.assertEqual(self.begin(BLUEPRINT="faadiallop/bootcamp#5", GITHUB_RUN_ID=run), "21.00")
         self.assertEqual(self.github.comments, {})
@@ -1141,6 +1142,51 @@ class T230C29OneMessage(Run):
         self.told("reached its building cap of $22 and stopped with work left", "$21.04 of its $22 building cap",
                   "Building cap: $27.04", benched=True)
 
+    ITSELF = "You need do nothing, unless a comment on the bench names you"
+
+    def test_n14_a_stop_that_the_scheduled_run_answers_says_that_he_need_do_nothing(self):
+        def capped(at):
+            self.costs(21.04, "error_max_budget_usd")
+            self.close(11)(at)
+
+        def benched(at):
+            self.github.ticket(11, labels=["mason-bench"])
+            self.github.ticket(12, blockers="- #11")
+        for name, work, first, ends, bench in (
+                ("the cap", capped, "reached its building cap of $22 and stopped with work left", "failure", True),
+                ("a ticket", benched, "waits for your answer on #11", "success", False)):
+            with self.subTest(name=name):
+                self.setUp()
+                self.github.pull("mason/b10", draft=True)
+                self.lead(work, outcome=ends, status=ends)
+                self.told(first, self.ITSELF, benched=bench)
+
+    def test_n14_so_do_a_restart_that_did_nothing_the_third_one_and_one_that_github_refused(self):
+        for why in ("nothing", "restarts", "refused"):
+            with self.subTest(why=why):
+                self.assertTrue(M.answers_itself(10, why, [], None))
+        for why in ("token", "failed", "cancelled"):
+            with self.subTest(why=why):
+                self.assertFalse(M.answers_itself(10, why, [], None))
+
+    def test_n14_nor_does_a_build_whose_pull_request_waits_for_his_yes_whatever_is_on_the_bench(self):
+        self.github.ticket(11, labels=["mason-bench"])
+        for draft in (True, False):
+            with self.subTest(draft=draft):
+                self.assertEqual(M.answers_itself(10, None, list(self.github.issues.values()), {"draft": draft}), draft)
+
+    def test_n14_one_that_only_he_can_answer_does_not_say_so(self):
+        def ready(at):
+            self.merges(at)
+            self.github.pulls[0].update(state="open", draft=False, merged_at=None)
+        for name, work, env in (("his yes", ready, {}), ("a secret", self.close(11), {"MASON_START_TOKEN": ""})):
+            with self.subTest(name=name):
+                self.setUp()
+                self.github.pull("mason/b10", draft=True)
+                self.lead(work, **env)
+                said, = [b for n in (10, 90) for b in self.messages(n)]
+                self.assertNotIn(self.ITSELF, said)
+
     def test_c29_a_build_that_was_cancelled_says_so(self):
         self.github.pull("mason/b10", draft=True)
         self.lead(self.close(11), outcome="cancelled", status="cancelled")
@@ -1410,7 +1456,7 @@ class T230C31ACallThatFailsOnce(Run):
 
     def abroad(self):
         self.github.issues = {}
-        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "Building cap: $60"}
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "New cost: $0\nBuilding cap: $60"}
         self.github.ticket(11, "faadiallop/bootcamp#5")
         return {"BLUEPRINT": "faadiallop/bootcamp#5", "LEAD": "success"}
 
@@ -1596,7 +1642,7 @@ class T230C30TheGateFailed(Run):
 
     def test_c30_a_blueprint_of_another_repository_is_not_started_over_and_over(self):
         self.github.issues = {}
-        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "Building cap: $60"}
+        self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], "body": "New cost: $0\nBuilding cap: $60"}
         self.github.ticket(11, "faadiallop/bootcamp#5")
         self.no_gate()
         self.assertEqual(self.github.starts, [])

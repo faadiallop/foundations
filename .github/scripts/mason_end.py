@@ -175,7 +175,8 @@ def follow(repo, owner, blueprint, run, seen, build, elsewhere_closed, has_token
                 G.BENCH, blueprint)
         pull = M.pull_to_tell(blueprint, pulls, records)
         cap = record["cap"] or C.number(next(i for i in issues if i["number"] == blueprint))
-        text = M.write(owner, blueprint, said, can, issues, pull, records, R.restarts_used(records), cap, elsewhere_closed)
+        text = M.write(owner, blueprint, said, can, issues, pull, records, R.restarts_used(records), cap, elsewhere_closed,
+                       M.answers_itself(blueprint, decision["bench"], issues, pull))
         record["told"], place = M.tell(repo, blueprint, pull, text)
         if benched and place != blueprint:
             record["bench"] = M.on_the_bench(owner, said, can)
