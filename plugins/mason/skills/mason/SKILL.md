@@ -15,6 +15,8 @@ He has said yes beforehand, once, to the work he brings (Dec 29, 2026: "I just w
 
 His word does not cover the merge of meaning, which waits for his yes by the merge rule in the `domain-principles` skill (writing he has reviewed has that yes: `references/review.md`), nor a step that cannot be undone, which is not taken at all, nor a release where a repo keeps his yes for it (`references/release.md`). None of these holds up other work.
 
+In an errand, the steps that `references/errands.md` names wait for his hand or his yes and are then taken: the rule on a step that cannot be undone does not forbid them.
+
 ## Find the step
 
 Work from what exists, not from what an earlier session meant to do: read the repo's tickets first (Tickets, below). Then take the first line that fits, and read only the file it names. A release comes before these lines: where he wishes to release something, or answers "Shall I release it?", read `references/release.md`.
@@ -26,11 +28,12 @@ When the session runs in Claude Duet, read `references/duet.md` before taking an
 3. **He gives an idea for the list, or says to build one that was put off or turned down; or a scheduled task's prompt asks for a run that keeps the work going.** Read `references/ideas.md`.
 4. **He reviews a piece of writing,** any prose, naming Mason or not: he asks to review it, in any words ("review chapter five"), or gives notes or questions on it. Read `references/review.md`. A change to code or to a skill is not writing here: it takes the lines below.
 5. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, however small, read `references/blueprint.md` before you write any of the fix. The same reply then gives the answer, says that you are building the fix, and goes on to its blueprint and build, without asking. Where no repo holds the code, as with a few lines pasted in the chat, the blueprint and the mended code stand in that reply, and nothing is filed.
-6. **He asks to be asked,** in words such as "let's design", "ask me" or "show me three", **or the work is his own writing.** Read `references/design.md`, and follow "With him" there. It ends with his last answer and sends you on: to the competing versions, the blueprint and the build, or, where the decisions call for no change, to a list of them and an end.
-7. **A change with decisions in it.** Read `references/design.md`: Mason settles them, without asking him, and goes on to the competing versions where the work owes them (`references/versions.md`), and to the blueprint.
-8. **A change with none.** Read `references/blueprint.md` and write its blueprint, its criteria in a slice under "No decision".
+6. **An errand:** work whose end is something done outside every repo, such as opening an account on a website. Read `references/errands.md`.
+7. **He asks to be asked,** in words such as "let's design", "ask me" or "show me three", **or the work is his own writing.** Read `references/design.md`, and follow "With him" there. It ends with his last answer and sends you on: to the competing versions, the blueprint and the build, or, where the decisions call for no change, to a list of them and an end.
+8. **A change with decisions in it.** Read `references/design.md`: Mason settles them, without asking him, and goes on to the competing versions where the work owes them (`references/versions.md`), and to the blueprint.
+9. **A change with none.** Read `references/blueprint.md` and write its blueprint, its criteria in a slice under "No decision".
 
-A change has decisions in it when it could be built more than one way and he would notice and care which. A change to a screen has them where it gains a layout or an interaction, and so does one that makes an architecture decision with no precedent in the repo (how data is stored, how parts talk, how the work is divided). When unsure, take line 7. When a blueprint's tickets are filed, `references/blueprint.md` hands the build to the workflow. A session leads a build only in a repo that lacks the caller file. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
+A change has decisions in it when it could be built more than one way and he would notice and care which. A change to a screen has them where it gains a layout or an interaction, and so does one that makes an architecture decision with no precedent in the repo (how data is stored, how parts talk, how the work is divided). When unsure, take line 8. When a blueprint's tickets are filed, `references/blueprint.md` hands the build to the workflow. A session leads a build only in a repo that lacks the caller file. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
 
 ## The note that ends finished work
 
@@ -87,6 +90,8 @@ Group it by repo. In each repo with a bench item or an open draft, list the open
 - **`mason/bN`:** the workflow's build of blueprint N. List it as under way in one line, with no question. Where that blueprint or one of its tickets is on the bench, put that bench item to him, and leave the draft out. Once the pull request is marked ready, it waits on him like any held one.
 
 An issue whose title begins "Before a release" asks for his yes to a release, and one labelled `release-failed` is a release that was stopped: read `references/release.md`, and put either to him and act on his answer as that page says, not by the three steps below. Never take `mason-bench` off either one.
+
+An errand found there (an issue titled `Errand: ...`) is put to him in the same form of question, and the session he answers in then carries it on by `references/errands.md`, in place of the three steps below: it claims the errand, takes `mason-bench` off and works, and leaves nothing to a workflow.
 
 Put each other item in a message of its own, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. What reached a limit (a ticket, a review, a restart, a building cap) the scheduled run answers: name those in one line, and ask nothing about them unless he wants to answer himself. For a new cost, say what it is, what it would do, and what the free parts lack. Where the comment says that another account wrote or edited the blueprint, show him its text as it stands first. For his writing (a chapter or a paper, such as a held pull request from a scheduled writing run), one answer is to review it: when he chooses that, read `references/review.md`, which carries the item from there; the writing's open branch is the pull request's. Act on each other answer he gives in this order:
 
