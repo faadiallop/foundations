@@ -107,7 +107,7 @@ One pull request covers the whole work, from the work's branch into its base. It
 When the last review raised nothing that must be mended, write its title and body, wait until every CI check on its newest commit has finished, and only when all have passed mark it ready (`gh pr ready <number>`).
 
 - **Title:** the blueprint's.
-- **Body:** say first whether it changes CI files, dependencies, Mason or `foundations`. Then what changed; for each criterion, the test that proves it and the command; the review's result; every finding set aside, with its one-line reason; what is still weak or unchecked; and `Closes #N` for the blueprint, for each ticket, and for the idea on the blueprint's `Idea:` line (`Closes owner/repo#N` for one in another repo).
+- **Body:** say first whether it changes CI files, dependencies, Mason or `foundations`. Where the blueprint has a "Release:" line, carry it as a line of its own, word for word, since the list of what waits for a release reads it there. Then what changed; for each criterion, the test that proves it and the command; the review's result; every finding set aside, with its one-line reason; what is still weak or unchecked; and `Closes #N` for the blueprint, for each ticket, and for the idea on the blueprint's `Idea:` line (`Closes owner/repo#N` for one in another repo).
 
 Then merge it, if the merge rule and the repo's own rules let an agent merge it, and the work ends there. Otherwise leave it ready, and the work ends there too: the workflow's message asks him for his yes. A session that leads the build tells him itself what was merged or waits, what was set aside, and what is still weak or unchecked.
 
