@@ -301,8 +301,31 @@ class StoppingTheLead(Case):
             self.addCleanup(other.kill)
             self.assertTrue(K.stop_lead(str(path), sleep=lambda seconds: time.sleep(0.002)))
             self.assertLess(lead.wait(5), 0)
-            self.assertNotIn(child, K.processes())
+            # Never assertNotIn: its failure prints the command line of every process on the machine.
+            if child in K.processes():
+                self.fail("what Claude Code started (process %d, under the script %r) is still running" % (child, script))
             self.assertIsNone(other.poll())
+
+    def test_c2_a_child_left_running_fails_it_and_no_other_command_line_is_shown(self):
+        other = subprocess.Popen([sys.executable, "-I", "-c", "import time; time.sleep(60)", "planted-marker-4d1"])
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        # Stop Claude Code alone, and end what it leaves behind once the test under it has reported.
+        only_the_lead = "\n".join([
+            "import atexit, signal, mason_signin as K",
+            "left = set()",
+            "def stop(claude, sleep=None):",
+            "    running = K.processes()",
+            "    lead = {pid for pid, (_, words) in running.items() if claude in words[:2]}",
+            "    left.update(K.under(lead, running) - lead)",
+            "    K.signal_all(lead, signal.SIGKILL)",
+            "    return bool(lead)",
+            "K.stop_lead = stop",
+            "atexit.register(lambda: K.signal_all(left, signal.SIGKILL))"])
+        said = failure_of("test_mason_signin.StoppingTheLead.test_c8_claude_code_and_what_it_started_are_stopped_and_nothing_else",
+                          {"TMPDIR": str(self.temp)}, only_the_lead)
+        self.assertFalse("planted-marker-4d1" in said, "the failure shows the command line of a process it did not start")
+        self.assertTrue("still running" in said, "the failure does not say that what it started is still running")
 
     def test_c8_it_says_when_there_is_no_lead_to_stop(self):
         self.assertFalse(K.stop_lead(str(self.temp / "claude")))
