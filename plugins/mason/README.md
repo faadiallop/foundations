@@ -1,6 +1,6 @@
 # Mason
 
-Mason is the owner's workbench: the one place he brings an idea or a task, and the one place he answers what waits on him. It is one skill, and only the owner starts it, or the scheduled task he set up. Type `/mason` (in full, `/mason:mason`) with the idea or the task, or ask "what's on the bench?".
+Mason is the owner's workbench: the one place he brings an idea or a task, and the one place he answers what waits on him. It is one skill, and only the owner starts it, or the scheduled task he set up. Type `/mason` (in full, `/mason:mason`) with the idea or the task, or ask "what's on the bench?". To review a piece of writing, just ask ("review chapter five") or give your notes on it: that starts it without its name.
 
 To turn it on, enable `mason` among the account's plugins (Customize > Plugins), or in Claude Code run:
 
