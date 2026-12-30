@@ -33,8 +33,8 @@ CLAIM = re.compile(r"\bPlanning since (\d{4}-\d\d-\d\dT\d\d:\d\dZ)")
 HIS_YES = re.compile(r"until he says yes to (.+)", re.I)
 IDEA_LINE = re.compile(r"^[^\w\n]*Idea:(.*)$", re.M | re.I)
 BLUEPRINT_LINE = re.compile(r"^Blueprint:(.*)$", re.M)
-NOW_LINE = re.compile(r"^[^\S\n]*(?:[-*+][^\S\n]+)?[*_]*Release:[*_]*[^\S\n]*now\b[*_]*(?:\.|(?=\s*$))[*_]*(.*)$",
-                      re.M | re.I)
+NOW_LINE = re.compile(r"^[^\S\n]*(?:[-*+][^\S\n]+)?[*_]*Release[*_]*:[*_]*[^\S\n]*[*_]*now(?![^\W_])[*_]*(?:\.|(?=\s*$))"
+                      r"[*_]*(.*)$", re.M | re.I)
 BLOCKED_BY = re.compile(r"^## Blocked by[^\S\n]*\n(.*?)(?=^## |\Z)", re.M | re.S)
 REF = re.compile(r"([\w.-]+/[\w.-]+)?#(\d+)")
 

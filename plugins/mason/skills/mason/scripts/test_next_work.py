@@ -566,7 +566,10 @@ class NextWork(unittest.TestCase):
 
     def test_c3_a_change_that_asks_to_go_out_now_makes_the_release_due_at_once(self):
         for line in ("Release: now. Sign-in fails.", "- Release: now. Sign-in fails.", "**Release:** now. Sign-in fails.",
-                     "**Release: now.** Sign-in fails.", "* **Release: now**. Sign-in fails.\r"):
+                     "**Release: now.** Sign-in fails.", "* **Release: now**. Sign-in fails.\r",
+                     "**Release**: now. Sign-in fails.", "- **Release**: now. Sign-in fails.",
+                     "__Release__: now. Sign-in fails.", "- __Release__: now. Sign-in fails.",
+                     "__Release: now__. Sign-in fails.", "Release: **now**. Sign-in fails."):
             with self.subTest(line=line):
                 self.github = GitHub()
                 self.github.merged(7, body="What it does.\n\n%s\nMore." % line)
@@ -576,6 +579,7 @@ class NextWork(unittest.TestCase):
     def test_c3_the_same_words_in_the_middle_of_a_sentence_or_in_one_that_waits_no_more_do_not_count(self):
         self.github.merged(7, body="Put the line Release: now. in a pull request that cannot wait.")
         self.github.merged(8, body="Release: now. It is out already.", waits=False)
+        self.github.merged(9, body="Put **Release**: now. in one that cannot wait.\n**Release**: nowadays.")
         self.assertNotIn("Release:", self.next())
 
     def running(self, repo="app", status="in_progress"):
