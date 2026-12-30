@@ -13,11 +13,11 @@ He has said yes beforehand, once, to the work he brings (Dec 29, 2026: "I just w
 
 **One thing stops work to ask him: a new cost,** which is anything he would have to pay for and does not pay for today, a higher bill from something he has among it. Take the free part ("Free parts only" in `references/blueprint.md`). Usage on his Claude plan is no new cost, and it is kept small all the same.
 
-His word does not cover the merge of meaning, which waits for his yes by the merge rule in the `domain-principles` skill, nor a step that cannot be undone, which is not taken at all. Neither holds up other work.
+His word does not cover the merge of meaning, which waits for his yes by the merge rule in the `domain-principles` skill, nor a step that cannot be undone, which is not taken at all, nor a release where a repo keeps his yes for it (`references/release.md`). None of these holds up other work.
 
 ## Find the step
 
-Work from what exists, not from what an earlier session meant to do: read the repo's tickets first (Tickets, below). Then take the first line that fits, and read only the file it names.
+Work from what exists, not from what an earlier session meant to do: read the repo's tickets first (Tickets, below). Then take the first line that fits, and read only the file it names. A release comes before these lines: where he wishes to release something, or answers "Shall I release it?", read `references/release.md`.
 
 When the session runs in Claude Duet, read `references/duet.md` before taking any line, the bench included: it holds everything that differs there.
 
@@ -85,6 +85,8 @@ Group it by repo. In each repo with a bench item or an open draft, list the open
 
 - **`duet/bN`:** bench item N is in progress with Duet, not waiting on him. List it as such in one line, with no question, and tell him to leave `mason-bench` on it, since taking the label off starts a paid build.
 - **`mason/bN`:** the workflow's build of blueprint N. List it as under way in one line, with no question. Where that blueprint or one of its tickets is on the bench, put that bench item to him, and leave the draft out. Once the pull request is marked ready, it waits on him like any held one.
+
+An issue whose title begins "Before a release" asks for his yes to a release: read `references/release.md`, and put it to him and act on his answer as that page says, not by the three steps below.
 
 Put each other item in a message of its own, each in the form of a question the section above sets out: what it is and why it waits on him go in the reason. What reached a limit (a ticket, a review, a restart, a building cap) the scheduled run answers: name those in one line, and ask nothing about them unless he wants to answer himself. For a new cost, say what it is, what it would do, and what the free parts lack. Where the comment says that another account wrote or edited the blueprint, show him its text as it stands first. For his writing (a chapter or a paper, such as a held pull request from a scheduled writing run), one answer is to review it: when he chooses that, read `references/review.md`, which carries the item from there; the writing's open branch is the pull request's. Act on each other answer he gives in this order:
 
