@@ -33,8 +33,9 @@ class GitHub:
         self.issues[number] = {"number": number, "state": state, "body": body, "closed_at": closed_at,
                                "state_reason": reason, "labels": [{"name": n} for n in labels]}
 
-    def blueprint(self, number, labels=(), state="open", cap="$60"):
-        self.issue(number, ["mason-blueprint", *labels], "Building cap: %s\n" % cap if cap else "No number.\n", state)
+    def blueprint(self, number, labels=(), state="open", cap="$60", cost="$0"):
+        lines = ["New cost: %s\n" % cost if cost else "", "Building cap: %s\n" % cap if cap else "No number.\n"]
+        self.issue(number, ["mason-blueprint", *labels], "".join(lines), state)
 
     def ticket(self, number, blueprint=10, labels=(), blockers="none", **more):
         ref = "#%d" % blueprint if isinstance(blueprint, int) else blueprint

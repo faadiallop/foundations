@@ -1,6 +1,6 @@
 # Build
 
-In a workflow run, a lead agent leads, and asks nothing of the owner: where a step needs his word, it puts the work on the bench and stops. Every bench comment it writes names him by his GitHub login, so that he is notified. In a repo that lacks the caller file, a Mason session leads instead (the blueprint step says when). The lead starts the builders, accepts and merges their work, has the whole reviewed, and carries one pull request, a draft until the work is reviewed and its checks have passed. The lead writes none of the change itself. Mason runs no test itself: a ticket is accepted on its builder's report, as step 4 says.
+In a workflow run, a lead agent leads, and asks nothing of the owner: where a step needs an answer, it puts the work on the bench and stops. Every bench comment gives the answer the lead recommends. It names him by his GitHub login, which notifies him, only for one of the three things that stay his (`references/ideas.md`, "When work stops"): the scheduled run answers the rest by his standing word. In a repo that lacks the caller file, a Mason session leads instead (the blueprint step says when). The lead starts the builders, accepts and merges their work, has the whole reviewed, and carries one pull request, a draft until the work is reviewed and its checks have passed. The lead writes none of the change itself. Mason runs no test itself: a ticket is accepted on its builder's report, as step 4 says.
 
 Each ticket has one builder, who mends its own work.
 
@@ -34,7 +34,7 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 
 **No criterion is reworded or dropped by Mason or a builder.** A criterion judged to need a change goes on the bench with the answer Mason recommends, while the rest of the work carries on. The lead comments on the blueprint's issue and never edits its text: the workflow starts no lead on a blueprint that any account but the owner's edited last.
 
-**A step that cannot be undone, or that might break something that works today outside the work's own branch, goes on the bench before it is taken.**
+**A step that cannot be undone, or that might break something that works today outside the work's own branch, is not taken.** Find a way that can be undone, or leave that part out and say so in the pull request.
 
 ### The builder's brief
 
@@ -64,14 +64,14 @@ Take the lowest-numbered unstarted ticket whose blockers are all closed.
 
 ## When a builder stops
 
-When a builder stops after its third attempt, reports that a criterion cannot be tested as its line names, or reports that a criterion changes a behaviour an existing test guards, put the ticket on the bench: add `mason-bench`, take off `mason-building`, and comment what happened, with the command that shows it and the answer you recommend: retry, change the ticket, or drop it. For an existing test, set out the changed test as it would read, for his yes. Leave its branch as it stands. Hold every ticket it blocks, and carry on with the tickets it does not block. Then, when all that can be built is built, stop: the review waits until the bench is clear, and the pull request stays a draft.
+When a builder stops after its third attempt, reports that a criterion cannot be tested as its line names, or reports that a criterion changes a behaviour an existing test guards, put the ticket on the bench: add `mason-bench`, take off `mason-building`, and comment what happened, with the command that shows it and the answer you recommend: retry, change the ticket, or drop it. For an existing test, set out the changed test as it would read. Leave its branch as it stands. Hold every ticket it blocks, and carry on with the tickets it does not block. Then, when all that can be built is built, stop: the review waits until the bench is clear, and the pull request stays a draft.
 
-When he answers, in a conversation, a Mason session puts the item back as the bench section of `SKILL.md` says: his answer on the issue as a comment, the ticket edited or closed as not planned if that is the answer, and `mason-bench` taken off last. The next run's lead then carries it out.
+The scheduled run answers by `references/ideas.md`, or he does, in a conversation. Either way a Mason session puts the item back as the bench section of `SKILL.md` says: the answer on the issue as a comment, the ticket edited or closed as not planned if that is the answer, and `mason-bench` taken off last. The next run's lead then carries it out.
 
-A lead that takes up an issue which was on the bench reads the owner's answer in its comments and acts on it:
+A lead that takes up an issue which was on the bench reads the answer in its comments, from the owner's account and no other, and acts on it:
 
 - **Retry:** start a new builder as step 6 says, with a brief that carries what went wrong before: the bench comment and the builder's report. The first builder is gone, so there is none to send a message to.
-- **Change:** the ticket already reads as he said; build it as it now stands.
+- **Change:** the ticket already reads as the answer said; build it as it now stands.
 - **Drop:** the ticket is closed as not planned; say in the pull request what the work now lacks.
 
 ## Review
@@ -107,7 +107,7 @@ One pull request covers the whole work, from the work's branch into its base. It
 When the last review raised nothing that must be mended, write its title and body, wait until every CI check on its newest commit has finished, and only when all have passed mark it ready (`gh pr ready <number>`).
 
 - **Title:** the blueprint's.
-- **Body:** say first whether it changes CI files, dependencies, Mason or `foundations`. Then what changed; for each criterion, the test that proves it and the command; the review's result; every finding set aside, with its one-line reason; what is still weak or unchecked; and `Closes #N` for the blueprint and for each ticket.
+- **Body:** say first whether it changes CI files, dependencies, Mason or `foundations`. Then what changed; for each criterion, the test that proves it and the command; the review's result; every finding set aside, with its one-line reason; what is still weak or unchecked; and `Closes #N` for the blueprint, for each ticket, and for the idea on the blueprint's `Idea:` line.
 
 Then merge it, if the merge rule and the repo's own rules let an agent merge it, and the work ends there. Otherwise leave it ready, and the work ends there too: the workflow's message asks him for his yes. A session that leads the build tells him itself what was merged or waits, what was set aside, and what is still weak or unchecked.
 

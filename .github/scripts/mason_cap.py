@@ -5,9 +5,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "plugins", "mason", "skills", "mason", "scripts"))
-from check_tickets import building_cap  # noqa: E402
+from check_tickets import ACCEPTED, MOST_A_WEEK as A_WEEK, building_cap, may_be_paid, new_cost  # noqa: E402
 
-LEAST, KEPT_BACK = 2, 1
+LEAST, KEPT_BACK, DAYS_IN_A_WEEK = 2, 1, 7
 A_BUILD, A_TICKET, AN_HOUR = 4, 2, 10
 RULE = "$%d a build and $%d for each ticket still open" % (A_BUILD, A_TICKET)
 LONG = "Count a ticket you expect to take over 15 minutes at $%d an hour instead" % AN_HOUR
@@ -51,6 +51,22 @@ def refusal(found, owner):
         return ("it has no building cap that a build here can go by" + (": it says %s" % said if said else ""),
                 "Put that line, or your own number, into the blueprint's text from your own account.", True)
     return None
+
+
+def cost_refusal(found):
+    """Why no lead may start on this blueprint for what he would newly have to pay, and what can be done about it, or None
+    where one may."""
+    cost = new_cost(found["body"] or "")
+    if may_be_paid(cost):
+        return None
+    if cost is None:
+        return "it does not say whether it brings anything new to pay for", "Where it brings nothing, put the line `New cost: $0` into its text."
+    return ("it would bring something new to pay for: %s" % cost,
+            "Have it planned again with free parts, or say yes to that cost by ending its line with `%s`." % ACCEPTED)
+
+
+def over_the_week(cap, used):
+    return round(used + cap, 2) > A_WEEK
 
 
 def reached(cap, used):

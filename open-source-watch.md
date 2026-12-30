@@ -1,8 +1,10 @@
 # Open-source projects to keep an eye on
 
-One row for each open-source project the owner sends, or for the best of a list sent: what it is, the verdict, and what would change the verdict.
+One row for each open-source project the owner sends, for the best of a list sent, or for one that Mason's weekly look weighs: what it is, the verdict, and what would change the verdict.
 
-| Sent | Project | What it is | Verdict | Look again when |
+Last looked: 2026-12-29
+
+| Date | Project | What it is | Verdict | Look again when |
 | --- | --- | --- | --- | --- |
 | Dec 29, 2026 | [VoxCPM](https://github.com/OpenBMB/VoxCPM) | Voice model, Apache 2.0, 30 languages (VoxCPM2) | Not for the boot camp's voices: 2B parameters and about 8 GB of graphics memory, too big for a phone | A small version runs on a phone, or the site gets a graphics server |
 | Dec 29, 2026 | [Motion](https://github.com/motiondivision/motion) | Animation library for plain JavaScript, React and Vue, MIT | Best of nine web interface libraries for the boot camp, but not needed yet: it works without React, and the site's animations are plain CSS | The site needs springs or smooth layout shifts that CSS can't do |

@@ -1,3 +1,4 @@
+import datetime
 import json
 import re
 import subprocess
@@ -8,7 +9,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mason_gate as G  # noqa: E402
-from fake_github import Build  # noqa: E402
+from fake_github import BEGAN, Build, WORKFLOW  # noqa: E402
+import mason_begin as B  # noqa: E402
+import mason_cap as C  # noqa: E402
+import mason_record as R  # noqa: E402
 
 OWNER = "faadiallop"
 
@@ -29,7 +33,7 @@ def ticket(number, bp, blockers=(), labels=(), state="open"):
 
 
 def his_number(*args):
-    source = {"body": "Building cap: $22", "author": {"login": OWNER}, "lastEditedAt": None, "editor": None}
+    source = {"body": "New cost: $0\nBuilding cap: $22", "author": {"login": OWNER}, "lastEditedAt": None, "editor": None}
     return json.dumps({"data": {"repository": {"issue": source}}}) if args[0] == "graphql" else (
         json.dumps({"html_url": ""}))
 
@@ -360,7 +364,7 @@ class C3DecidesAfresh(unittest.TestCase):
             Path(event).write_text(json.dumps({"sender": {"login": OWNER}}))
             env = {"REPO": "faadiallop/x", "OWNER": OWNER, "GITHUB_EVENT_PATH": event,
                    "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_OUTPUT": out, "HAS_TOKEN": "true"}
-            pages = lambda path: issues if "/issues" in path else []
+            pages = lambda path: issues if "/issues?" in path else []
             with mock.patch.dict(os.environ, env), mock.patch.object(G, "pages", pages), \
                     mock.patch.object(G, "gh", his_number), \
                     mock.patch.object(G, "read_other_repos", lambda i: {}), \
@@ -542,7 +546,7 @@ class T229C24Cap(Build):
         self.github.elsewhere["faadiallop/bootcamp#5"] = {"state": "open", "labels": [], **more}
 
     def test_c24_a_blueprint_in_another_repo_is_held_to_the_same(self):
-        self.abroad(body="Building cap: $22")
+        self.abroad(body="New cost: $0\nBuilding cap: $22")
         self.assertEqual(self.gate(), {"start": "true", "blueprint": "faadiallop/bootcamp#5"})
         self.github.edited(5, "stranger")
         self.assertEqual(self.gate()["start"], "false")
@@ -562,6 +566,95 @@ class T229C24Cap(Build):
         self.assertEqual(said.getvalue().count("\n"), 1)
         self.assertIn("benched #10", said.getvalue())
         self.assertIn("building cap", said.getvalue())
+
+
+class N1NewCost(Build):
+    """The one thing that stops work to ask him: something he would have to pay for and does not pay for today."""
+
+    def gate(self):
+        self.assertEqual(self.run_script(G, payload={"sender": {"login": OWNER}}, HAS_TOKEN="true"), 0)
+        return self.outputs()
+
+    def assert_benched(self, *words):
+        self.assertEqual(self.gate(), {"start": "false", "blueprint": ""})
+        self.assertIn("mason-bench", self.github.labels(10))
+        said, = self.github.bodies(10)
+        for word in ("@" + OWNER, "take `mason-bench` off #10, last", *words):
+            self.assertIn(word, said)
+        self.assertNotIn("I recommend the line `Building cap", said)
+
+    def test_n1_a_blueprint_that_would_cost_something_new_starts_no_lead_and_the_message_names_the_cost(self):
+        self.github.blueprint(10, cost="$5 a month for a voice service")
+        self.assert_benched("$5 a month for a voice service", "free parts", ", accepted by the owner")
+
+    def test_n1_nor_does_one_that_does_not_say(self):
+        self.github.blueprint(10, cost=None)
+        self.assert_benched("`New cost: $0`")
+
+    def test_n1_one_whose_cost_he_accepted_starts(self):
+        self.github.blueprint(10, cost="$5 a month, accepted by the owner")
+        self.assertEqual(self.gate(), {"start": "true", "blueprint": "#10"})
+
+    def test_n1_the_next_blueprint_is_not_held_up_by_it(self):
+        self.github.blueprint(10, cost="$5 a month")
+        self.github.blueprint(20)
+        self.github.ticket(21, 20)
+        self.assertEqual(self.gate(), {"start": "true", "blueprint": "#20"})
+
+    def test_n1_a_cost_written_in_after_the_gate_gives_the_lead_no_limit(self):
+        self.github.blueprint(10, cost="$5 a month")
+        self.assertEqual(self.run_script(B), 1)
+        self.assertNotIn("limit", self.outputs())
+
+
+class N4TheWeeksLimit(Build):
+
+    def past(self, number, cost, days=1):
+        began = (BEGAN - datetime.timedelta(days=days)).strftime(R.STAMP)
+        record = {**R.new("400", 0, {}, False, 60, 59), "how": "by itself", "began": began, "ended": began, "minutes": 30,
+                  "cost": cost, "next": 0}
+        self.github.comment(number, R.body(record), WORKFLOW, began)
+
+    def gate(self):
+        import io
+        from contextlib import redirect_stderr
+        said = io.StringIO()
+        with redirect_stderr(said):
+            self.assertEqual(self.run_script(G, payload={"sender": {"login": OWNER}}, HAS_TOKEN="true"), 0)
+        self.log = said.getvalue()
+        return self.outputs()
+
+    def setUp(self):
+        super().setUp()
+        self.github.blueprint(10, cap="$20")
+        self.github.blueprint(5, state="closed")
+
+    def test_n4_a_build_that_fits_in_what_the_week_has_left_starts(self):
+        self.past(5, C.A_WEEK - 20)
+        self.assertEqual(self.gate(), {"start": "true", "blueprint": "#10"})
+
+    def test_n4_one_that_does_not_waits_and_nobody_is_asked(self):
+        self.past(5, C.A_WEEK - 19)
+        self.assertEqual(self.gate(), {"start": "false", "blueprint": ""})
+        self.assertNotIn("mason-bench", self.github.labels(10))
+        self.assertEqual(self.github.bodies(10), [])
+        self.assertIn("#10 waits", self.log)
+        self.assertIn("$%d" % C.A_WEEK, self.log)
+
+    def test_n4_a_smaller_one_behind_it_that_fits_starts(self):
+        self.past(5, C.A_WEEK - 19)
+        self.github.blueprint(20, cap="$8")
+        self.github.ticket(21, 20)
+        self.assertEqual(self.gate(), {"start": "true", "blueprint": "#20"})
+
+    def test_n4_a_build_that_has_begun_goes_on_to_its_own_cap(self):
+        self.past(5, C.A_WEEK)
+        self.past(10, 3)
+        self.assertEqual(self.gate(), {"start": "true", "blueprint": "#10"})
+
+    def test_n4_what_was_used_more_than_seven_days_ago_no_longer_counts(self):
+        self.past(5, C.A_WEEK, days=8)
+        self.assertEqual(self.gate(), {"start": "true", "blueprint": "#10"})
 
 
 class T230C33DraftIsWork(unittest.TestCase):

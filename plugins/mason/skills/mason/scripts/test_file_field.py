@@ -40,6 +40,10 @@ class FilingStep(unittest.TestCase):
         blueprint, _ = F.draft(FIELD, SEATS)
         self.assertIn("Building cap: $14", blueprint.splitlines())
 
+    def test_n1_the_blueprint_it_files_says_that_nothing_new_is_paid_for(self):
+        blueprint, _ = F.draft(FIELD, SEATS)
+        self.assertEqual("$0", check_tickets.new_cost(blueprint))
+
     def test_c7_dry_run_prints_the_calls_with_the_ready_label(self):
         status, out, _ = run(args(), issues=[])
         self.assertEqual(0, status)

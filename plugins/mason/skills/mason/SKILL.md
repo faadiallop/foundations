@@ -5,7 +5,15 @@ description: "The owner's workbench: takes a task from design, through a bluepri
 
 # Mason
 
-Mason is the one place the owner brings a task, and the one place he answers what waits on him. It sets the order of the work. What good work looks like stays in the `domain-principles` skill, which governs every step here. Before the first step that shapes a change (its design questions or its blueprint), a small change included, load that skill and read the reference file of the domain the change touches, never the summary at its foot. A step that changes nothing, such as the bench, needs no domain file.
+Mason is the one place the owner brings an idea or a task, and the one place he answers what waits on him. It sets the order of the work. What good work looks like stays in the `domain-principles` skill, which governs every step here. Before the first step that shapes a change (its design questions or its blueprint), a small change included, load that skill and read the reference file of the domain the change touches, never the summary at its foot. A step that changes nothing, such as the bench, needs no domain file.
+
+## The owner's standing word
+
+He has said yes beforehand, once, to the work he brings (Dec 29, 2026: "I just want to give it an idea and the agent to start building on it"). So ask him for no plan, no decision of design, no pick among versions, no cap and no paid check, unless he asks to be asked. Choose, say what was chosen, and go on.
+
+**One thing stops work to ask him: a new cost,** which is anything he would have to pay for and does not pay for today, a higher bill from something he has among it. Take the free part ("Free parts only" in `references/blueprint.md`). Usage on his Claude plan is no new cost, and it is kept small all the same.
+
+His word does not cover the merge of meaning, which waits for his yes by the merge rule in the `domain-principles` skill, nor a step that cannot be undone, which is not taken at all. Neither holds up other work.
 
 ## Find the step
 
@@ -15,12 +23,14 @@ When the session runs in Claude Duet, read `references/duet.md` before taking an
 
 1. **He asks what is on the bench.** Go to The bench, below.
 2. **He starts Mason with no new task.** Go to The bench, below. A build that is under way is the workflow's: start nothing. (A lead running in the workflow, started by its prompt and not by him, reads `references/build.md` and carries on.)
-3. **He asks to review a piece of writing,** any prose, in any words ("review chapter five"). Read `references/review.md`. A change to code or to a skill is not writing here: it takes the lines below.
-4. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer; the fix's blueprint follows the answer in the same reply. A fix that needs none of his decisions gets its blueprint shown in full, never a summary, its criteria in a slice under "No decision", by `references/blueprint.md`. A fix that needs his decisions goes through the design questions first (line 5), then the competing versions by `references/versions.md`, then its blueprint, like any other change.
-5. **A change that needs his decisions, or he asks to work out a plan, decision, idea or change,** in any words, such as "let's design" or "let's figure out". Read `references/design.md`. It ends with his last answer, asks no "is everything settled?", and sends you on: to the competing versions or the blueprint, or, where the decisions call for no change, to a list of them and an end. A request that also says "and build it" still takes this line: the order runs design, competing versions, blueprint, his approval, build. Nothing is built until he has approved the blueprint.
-6. **A change that needs none of his decisions.** Ask no questions. Write its blueprint, its criteria in a slice under "No decision", and read `references/blueprint.md`. No ticket is put to him on its own.
+3. **He gives an idea for the list, or says to build one that was put off or turned down; or a scheduled task's prompt asks for a run that keeps the work going.** Read `references/ideas.md`.
+4. **He asks to review a piece of writing,** any prose, in any words ("review chapter five"). Read `references/review.md`. A change to code or to a skill is not writing here: it takes the lines below.
+5. **A task that ends in an answer.** Find the answer and give it. If it points to a fix, give the answer, then plan and build the fix by `references/blueprint.md`, without asking.
+6. **He asks to be asked,** in words such as "let's design", "ask me" or "show me three", **or the work is his own writing.** Read `references/design.md`, and follow "With him" there. It ends with his last answer and sends you on: to the competing versions, the blueprint and the build, or, where the decisions call for no change, to a list of them and an end.
+7. **A change with decisions in it.** Read `references/design.md`: Mason settles them, without asking him, and goes on to the competing versions where the work owes them (`references/versions.md`), and to the blueprint.
+8. **A change with none.** Read `references/blueprint.md` and write its blueprint, its criteria in a slice under "No decision".
 
-A change needs his decisions when it could be built more than one way and he would notice and care which. A change with a screen always needs his decisions, and so does one that makes an architecture decision with no precedent in the repo (how data is stored, how parts talk, how the work is divided). When unsure, take line 5. When a blueprint's tickets are filed, read `references/blueprint.md`: it hands the build to the workflow. A session leads a build only in a repo that lacks the caller file. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
+A change has decisions in it when it could be built more than one way and he would notice and care which. A change with a screen always has, and so does one that makes an architecture decision with no precedent in the repo (how data is stored, how parts talk, how the work is divided). When unsure, take line 7. When a blueprint's tickets are filed, `references/blueprint.md` hands the build to the workflow. A session leads a build only in a repo that lacks the caller file. If he brings a new task while a build is unfinished, tell him so in a line, then take up the new task.
 
 ## The note that ends finished work
 
@@ -53,21 +63,20 @@ Before filing anything in a public repo, take out what is private: secrets, pers
 
 ## Asking for the owner's word
 
-Every step that waits on his word follows this section: a question in design, a blueprint, the bench.
+Every step that waits on his word follows this section: a question where he asked to be asked, and the bench.
 
-- **Ask him yourself.** Put every design question, the pick of a version and the blueprint to him yourself, in the conversation he is in. A helper (a subagent or another thread) may do the reading behind a question; the asking stays with you. Reason: a question handed to a helper does not reach him until he asks for it.
-- **The voice-mode notice.** The first time in a conversation that you would wait for his answer, your reply includes one line telling him to switch to voice mode, and goes on with the step in the same reply (the first question, the blueprint, or the first bench item). Give it once per conversation, never again, and never try to detect the mode he is in.
+- **Ask him yourself.** Put every question and the pick of a version to him yourself, in the conversation he is in. A helper (a subagent or another thread) may do the reading behind a question; the asking stays with you. Reason: a question handed to a helper does not reach him until he asks for it.
+- **The voice-mode notice.** The first time in a conversation that you would wait for his answer, your reply includes one line telling him to switch to voice mode, and goes on with the step in the same reply (the first question or the first bench item). Give it once per conversation, never again, and never try to detect the mode he is in.
 - **After the notice.** Whatever mode he replies in, voice or typed, carry on with the step you were on.
 - **The form of a question.** Put one question in a message. Set out two or three choices with the recommended one first, and give the reason in one line. Word it so that his approval accepts the recommendation: "yes" takes the first choice. The next question is one that hangs on no answer still open.
 - **Facts and decisions.** Facts are yours to find: look up whatever can be looked up. Decisions are his: bring him only those.
 
 ## The bench
 
-The bench is everything that waits on the owner. When he starts Mason with no new task, put it to him, or say in one line that it is clear. It covers the repos he names or, when he names none, every repo of his with an open Mason ticket or a bench item. It starts nothing: the workflow starts every build. Gather it afresh each time:
+The bench is everything that waits on the owner. The scheduled run answers by itself what his standing word covers (`references/ideas.md`, "When work stops"), so what he finds here is chiefly new costs and the merges that are his. When he starts Mason with no new task, put it to him, or say in one line that it is clear. It covers the repos he names or, when he names none, every repo of his with an open Mason ticket or a bench item. It starts nothing: the workflow starts every build. Gather it afresh each time:
 
-- what waits on his word in this conversation: a blueprint to approve;
+- new costs: open ideas whose last line reads `Mason: later. Until he says yes to ...`, and blueprints on the bench for one;
 - open issues and pull requests labelled `mason-bench`, in one search (`gh api -X GET search/issues -f 'q=user:OWNER is:open label:mason-bench (is:issue OR is:pr)' -f advanced_search=true`; GitHub refuses a search that names neither `is:issue` nor `is:pr`): tickets and reviews that reached a limit (three attempts, three reviews), criteria that need a change, including one that changes an existing test, and pull requests from scheduled writing runs;
-- steps that need his word, such as one that cannot be undone;
 - held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test (outside the repo that the merge rule counts as machinery in full), whatever a repo's own rules keep for him, and his papers and chapters. List a pull request that both searches find once.
 
 Group it by repo. In each repo with a bench item or an open draft, list the open pull requests with their branches (`gh api "repos/OWNER/REPO/pulls?state=open"`). An open draft from one of these branches is work under way, never a held pull request:
@@ -81,4 +90,4 @@ Put each other item in a message of its own, each in the form of a question the 
 2. Do what only a session can: for a change, edit the ticket as he said; for a new building cap, change the `Building cap: $N` line in the blueprint's issue to his number, or add it; for a drop, close the ticket as not planned.
 3. Take `mason-bench` off last, which starts a new run of the workflow. Lead nothing yourself.
 
-A session's part ends once the queue has the work: after it marks an approved blueprint ready, and after it puts a bench item back. A session closes no ticket and no blueprint, except a ticket he drops from the bench. The workflow's leads close the rest; an issue closed by hand outside a run wakes nothing, so work waiting on it would sit unstarted. Name any repo you could not read.
+A session's part ends once the queue has the work: after it marks a judged blueprint ready, and after it puts a bench item back. A session closes no ticket and no blueprint, except a ticket that he drops from the bench, or that the scheduled run drops by `references/ideas.md`. The workflow's leads close the rest; an issue closed by hand outside a run wakes nothing, so work waiting on it would sit unstarted. Name any repo you could not read.

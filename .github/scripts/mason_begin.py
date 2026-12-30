@@ -34,7 +34,7 @@ def main():
     repo, ref = os.environ["REPO"], os.environ["BLUEPRINT"]
     blueprint = R.number_of(ref)
     found = C.source(G.gh, *G.home_of(blueprint or ref, repo))
-    refusal = C.refusal(found, os.environ["OWNER"])
+    refusal = C.refusal(found, os.environ["OWNER"]) or C.cost_refusal(found)
     if refusal:
         print("begin: no lead starts on %s, since %s" % (ref, refusal[0]))
         return 1
