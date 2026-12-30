@@ -549,6 +549,21 @@ class NextWork(unittest.TestCase):
             return self.github.get(path)
         self.assertIn("HTTP 404", self.refused(no_next))
 
+    def pile(self, repo="app", over=timedelta(days=1)):
+        """Seven merges that have waited 30 days between them, and `over` more."""
+        for n in range(6):
+            self.github.merged(20 + n, timedelta(days=4), repo=repo)
+        self.github.merged(26, timedelta(days=6) + over, repo=repo)
+
+    def test_c2_at_thirty_days_between_them_the_release_is_due(self):
+        for over, due in ((timedelta(seconds=-1), False), (timedelta(), True), (timedelta(days=1), True)):
+            with self.subTest(over=over):
+                self.github = GitHub()
+                self.pile(over=over)
+                lines = [l for l in self.next().splitlines() if l.startswith("Release:")]
+                self.assertEqual(lines, ["Release: owner/app, due: 7 changes have waited %d days between them"
+                                         % (30 + over.days)] if due else [])
+
 
 if __name__ == "__main__":
     unittest.main()

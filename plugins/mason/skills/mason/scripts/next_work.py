@@ -21,6 +21,7 @@ PAGE = 100
 IN_LINE = 2
 HIS_LIST = 5
 MERGES_WITHOUT_HIM = {"apologetics-bootcamp"}  # the one repo that the merge rule counts as machinery in full
+DUE = timedelta(days=30)  # what the changes that wait for a release have waited between them when it is due
 HELD, CLAIMS = timedelta(hours=3), 2  # how long a session that began to plan or to file has the work to itself
 STAMP, SECONDS = "%Y-%m-%dT%H:%MZ", "%Y-%m-%dT%H:%M:%SZ"
 READY, BENCH, BUILDING = "mason-ready", "mason-bench", "mason-building"
@@ -103,6 +104,15 @@ def standing(release):
         release["repo"], many(len(release["waiting"]), "pull request waits", "pull requests wait"),
         many(release["waited"].days, "day", "days"),
         "last release " + release["last"][:10] if release["last"] else "no release yet")
+
+
+def release_line(release):
+    """The line that the run is to act on, or None."""
+    if release["waited"] >= DUE:
+        return "Release: %s, due: %s %s between them" % (
+            release["repo"], many(len(release["waiting"]), "change has waited", "changes have waited"),
+            many(release["waited"].days, "day", "days"))
+    return None
 
 
 def read(ask, query):
@@ -304,7 +314,8 @@ def report(ask, get, owner, order, now):
     out += section("Pull requests that wait for his merge", ["%s: %d" % r for r in sorted(his_list.items())])
     out += section("Releases", [standing(r) for r in releases] + (
         ["No release workflow: " + ", ".join(unreleased)] if unreleased else []))
-    todo = ["Bench: %s %s" % (ref(i), i["title"]) for i in benched]
+    todo = [line for line in map(release_line, releases) if line]
+    todo += ["Bench: %s %s" % (ref(i), i["title"]) for i in benched]
     todo += ["Close: %s %s, built by %s" % (ref(i), i["title"], ref(built[key(i)])) for i in close]
     todo += ["Sort: %s %s" % (ref(i), i["title"]) for i in free if verdict(i)[0] is None]
     todo += ["Sort: %s %s (%s: put it off, and say why)" % (ref(i), i["title"], begun_in_vain(i)) for i in in_vain]
