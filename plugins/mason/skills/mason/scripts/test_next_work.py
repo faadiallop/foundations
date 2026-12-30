@@ -21,20 +21,48 @@ class GitHub:
 
     def __init__(self):
         self.issues, self.asked, self.days = [], [], itertools.count(1)
-        self.got = []
+        self.got, self.releases, self.shas = [], {}, itertools.count(1)
 
     def get(self, path):
         """What `gh api` answers to the reads that are no search. By default no repo has the workflow asked for."""
         self.got.append(path)
+        route, _, query = path.partition("?")
+        _, owner, name, *rest = route.split("/", 3)
+        held, rest = self.releases.get(name.lower()), "".join(rest)
+        asked = dict(pair.split("=") for pair in query.split("&") if pair)
+        size, page = int(asked.get("per_page", 30)), int(asked.get("page", 1))
+        part = slice((page - 1) * size, page * size)
+        if held is not None:
+            if not rest:
+                return {"full_name": "%s/%s" % (owner, name), "default_branch": "main"}
+            if rest == "actions/workflows/release.yml/runs":
+                return {"total_count": len(held["runs"]), "workflow_runs": held["runs"][part]}
+            if rest == "compare/main...next":
+                return {"total_commits": len(held["ahead"]), "commits": [{"sha": s} for s in held["ahead"][part]]}
+            if rest == "pulls" and (asked["state"], asked["base"]) == ("closed", "next"):
+                return held["pulls"][part]
         raise subprocess.CalledProcessError(1, "gh", stderr="gh: Not Found (HTTP 404)")
 
+    def releasable(self, repo="app"):
+        """Give the repo a release workflow and a branch `next`."""
+        return self.releases.setdefault(repo, {"runs": [], "ahead": [], "pulls": []})
+
+    def merged(self, number, ago=timedelta(days=1), body="", repo="app", waits=True, at=None):
+        """A pull request merged into `next`, which waits unless the default branch has its merge commit."""
+        held, sha = self.releasable(repo), "sha%d" % next(self.shas)
+        held["pulls"].append({"number": number, "body": body, "merge_commit_sha": sha,
+                              "merged_at": (at or NOW - ago).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        if waits:
+            held["ahead"].append(sha)
+
     def add(self, number, title="x", body="", labels=(), repo="app", state="open", reason=None, pull=False, draft=False,
-            who=OWNER, closed=None, touched="2026-12-29T11:00:00Z"):
+            who=OWNER, closed=None, touched="2026-12-29T11:00:00Z", opened=None, comments=0):
         self.issues.append({
             "number": number, "title": title, "body": body, "state": state, "state_reason": reason, "draft": draft,
             "labels": [{"name": n} for n in labels], "pull": pull,
             "user": {"login": who, "type": "Bot" if who.endswith("[bot]") else "User"},
-            "created_at": (datetime(2026, 1, 1) + timedelta(days=next(self.days))).strftime("%Y-%m-%dT00:00:00Z"),
+            "created_at": opened or (datetime(2026, 1, 1) + timedelta(days=next(self.days))).strftime("%Y-%m-%dT00:00:00Z"),
+            "comments": comments,
             "closed_at": closed or (state == "closed" and "2026-06-01T00:00:00Z") or None, "updated_at": touched,
             "repository_url": "https://api.github.com/repos/%s/%s" % (OWNER, repo)})
 
@@ -483,6 +511,43 @@ class NextWork(unittest.TestCase):
         def broken(path):
             raise subprocess.CalledProcessError(1, "gh", stderr="gh: Server Error (HTTP 500)")
         self.assertIn("GitHub could not be read whole (gh: Server Error (HTTP 500))", self.refused(broken))
+
+    def released(self, number, opened, repo="app"):
+        self.github.add(number, "Release", labels=["release"], repo=repo, state="closed", opened=opened)
+
+    def releases(self):
+        return self.said().split("Releases:\n")[1].split("\n\n")[0].splitlines()
+
+    def test_c1_each_repo_with_a_release_workflow_says_what_waits_and_when_it_last_went_out(self):
+        self.released(1, "2026-12-01T10:00:00Z")
+        self.released(2, "2026-12-20T10:00:00Z")
+        self.github.merged(11, timedelta(days=1.6))
+        self.github.merged(12, timedelta(days=1.6))
+        self.github.merged(13, waits=False, at=datetime(2026, 12, 20, 10, 0, 1))
+        self.github.merged(14)
+        self.github.releases["app"]["pulls"][-1]["merged_at"] = None
+        self.github.releasable("book")
+        said = self.releases()
+        self.assertIn("- owner/app: 2 pull requests wait for a release, 3 days between them, last release 2026-12-20", said)
+        self.assertIn("- owner/book: 0 pull requests wait for a release, 0 days between them, no release yet", said)
+        self.assertIn("- No release workflow: owner/site", said)
+
+    def test_c1_the_repos_with_no_release_workflow_are_named_in_one_line(self):
+        self.assertEqual(self.releases(), ["- No release workflow: owner/app, owner/site, owner/book"])
+
+    def test_c1_every_page_of_commits_and_of_pull_requests_is_read(self):
+        for n in range(N.PAGE + 20):
+            self.github.merged(1000 + n, waits=False)
+        self.github.releasable()["ahead"] += ["plain%d" % n for n in range(N.PAGE + 20)]
+        self.github.merged(11)
+        self.assertIn("- owner/app: 1 pull request waits for a release, 1 day between them, no release yet", self.releases())
+
+    def test_c8_any_other_read_that_fails_is_github_not_read_even_a_404(self):
+        def no_next(path):
+            if "/runs" in path:
+                return {"total_count": 0, "workflow_runs": []}
+            return self.github.get(path)
+        self.assertIn("HTTP 404", self.refused(no_next))
 
 
 if __name__ == "__main__":

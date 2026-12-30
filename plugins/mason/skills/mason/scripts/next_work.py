@@ -12,6 +12,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_tickets import may_be_paid, new_cost, slices  # noqa: E402
@@ -56,6 +57,52 @@ def release_runs(get, repo):
         if "HTTP 404" in (err.stderr or ""):
             return None
         raise
+
+
+def waiting_for_release(get, repo, base):
+    """The pull requests merged into `next` whose merge commit the default branch does not have yet. When each was merged
+    does not tell that."""
+    commits, page = set(), 1
+    while True:
+        got = get("repos/%s/compare/%s...next?per_page=%d&page=%d" % (repo, quote(base), PAGE, page))
+        commits |= {c["sha"] for c in got["commits"]}
+        if len(commits) >= got["total_commits"]:
+            break
+        if not got["commits"]:
+            raise ValueError("GitHub's comparison was incomplete")
+        page += 1
+    waiting, page = {}, 1
+    while commits:
+        got = get("repos/%s/pulls?state=closed&base=next&per_page=%d&page=%d" % (repo, PAGE, page))
+        waiting.update({p["number"]: p for p in got if p["merged_at"] and p["merge_commit_sha"] in commits})
+        if len(got) < PAGE:
+            break
+        page += 1
+    return list(waiting.values())
+
+
+def release_of(ask, get, repo, now):
+    """What stands to be released in this repo, or None where it has no release workflow."""
+    if release_runs(get, repo) is None:
+        return None
+    about = get("repos/" + repo)
+    repo = about["full_name"]
+    waiting = waiting_for_release(get, repo, about["default_branch"])
+    gone_out = read(ask, "repo:%s is:issue label:release" % repo)
+    return {"repo": repo, "waiting": waiting,
+            "waited": sum((now - datetime.strptime(p["merged_at"], SECONDS) for p in waiting), timedelta()),
+            "last": max((i["created_at"] for i in gone_out), default=None)}
+
+
+def many(count, one, more):
+    return "%d %s" % (count, one if count == 1 else more)
+
+
+def standing(release):
+    return "%s: %s for a release, %s between them, %s" % (
+        release["repo"], many(len(release["waiting"]), "pull request waits", "pull requests wait"),
+        many(release["waited"].days, "day", "days"),
+        "last release " + release["last"][:10] if release["last"] else "no release yet")
 
 
 def read(ask, query):
@@ -214,8 +261,8 @@ def report(ask, get, owner, order, now):
     tickets = read(ask, "user:%s is:issue is:open label:mason-ticket" % owner)
     line, starts = queue(ask, owner, [b for b in in_hand if READY in labels(b)], tickets)
     his_list = waiting_for_his_merge(ask, owner)
-    for name in order:
-        release_runs(get, "%s/%s" % (owner, name))
+    found = {repo: release_of(ask, get, repo, now) for repo in ("%s/%s" % (owner, n) for n in dict.fromkeys(order))}
+    releases, unreleased = [r for r in found.values() if r], [repo for repo, r in found.items() if not r]
 
     built = {idea: b for b in finished_since(ask, his, ideas) for idea in named(IDEA_LINE, b)}
     planned = {idea for b in in_hand for idea in named(IDEA_LINE, b)}
@@ -255,6 +302,8 @@ def report(ask, get, owner, order, now):
                                for i in later if not HIS_YES.match(verdict(i)[1])])
     out += section("Built in the last day", ["%s %s" % (ref(b), b["title"]) for b in finished_lately(ask, his, now)])
     out += section("Pull requests that wait for his merge", ["%s: %d" % r for r in sorted(his_list.items())])
+    out += section("Releases", [standing(r) for r in releases] + (
+        ["No release workflow: " + ", ".join(unreleased)] if unreleased else []))
     todo = ["Bench: %s %s" % (ref(i), i["title"]) for i in benched]
     todo += ["Close: %s %s, built by %s" % (ref(i), i["title"], ref(built[key(i)])) for i in close]
     todo += ["Sort: %s %s" % (ref(i), i["title"]) for i in free if verdict(i)[0] is None]
