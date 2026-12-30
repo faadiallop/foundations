@@ -671,6 +671,32 @@ class NextWork(unittest.TestCase):
                 self.assertNotIn("not planned now", said)
                 self.assertIn("workflow in owner/app,", said)
 
+    def test_c7_no_release_is_called_due_while_one_is_under_way_stopped_or_with_him(self):
+        states = {
+            "under way": lambda: self.running(),
+            "stopped": lambda: self.failed(comments=1, touched="2026-12-29T14:00:00Z"),
+            "with him": lambda: self.github.add(9, "Before a release", labels=["mason-bench"],
+                                                opened="2026-12-28T10:00:00Z")}
+        for name, state in states.items():
+            with self.subTest(name=name):
+                self.github = GitHub()
+                self.pile()
+                self.github.merged(7, body="Release: now. Sign-in fails.")
+                self.assertIn("Release: owner/app, due:", self.next())
+                state()
+                self.assertNotIn("Release:", self.next())
+
+    def test_c7_release_lines_stand_first_and_a_repo_has_one_at_most(self):
+        self.github.idea(1)
+        self.github.blueprint(100, labels=["mason-ready", "mason-bench"])
+        self.pile()
+        self.github.merged(7, body="Release: now. Sign-in fails.")
+        self.github.merged(8, body="Release: now. So does sign-out.")
+        self.pile("site")
+        lines = self.next().splitlines()
+        self.assertEqual([l.split(" due: ")[0] for l in lines[:2]], ["Release: owner/app,", "Release: owner/site,"])
+        self.assertEqual(sum(l.startswith("Release:") for l in lines), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

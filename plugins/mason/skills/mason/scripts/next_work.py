@@ -132,6 +132,8 @@ def release_line(release):
     if release["mend"]:
         return "Release: %s, stopped by %s, the %s time since the last release" % (
             release["repo"], ref(release["stopped"]), nth(max(1, release["times"])))
+    if release["since"] or release["stopped"] or release["asked"]:
+        return None
     for p in sorted(release["waiting"], key=lambda p: p["merged_at"]):
         asked = NOW_LINE.search(p["body"] or "")
         if asked:
