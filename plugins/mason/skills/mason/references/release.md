@@ -49,6 +49,6 @@ Mend nothing, label the issue `mason-bench`, and comment what stopped the releas
 - the issue asks for his own hand: a database change, a setting or a secret;
 - the mend would change an answer he approved, or doctrine.
 
-Once he has answered there, follow his answer.
+**His answer** to a benched one, in whatever conversation he gives it, is written on the issue as a comment first. Never take `mason-bench` off a release issue, open or closed: that starts a build, and the release may still be stopped. No run takes it up from the bench, since the list gives no "Release:" line while the label is on. So whoever has his answer mends by it there and then, by the three steps above. A `Mending since` from before it went on the bench holds nobody off, and the issue is closed with the label left on. Where he says not yet, or the mend cannot be made, it stays open on the bench, with a comment saying why.
 
 While a release is under way, or stopped and not on the bench, the scheduled run plans, finishes and starts nothing else in that repo, since whatever merged would go out with the next start.
