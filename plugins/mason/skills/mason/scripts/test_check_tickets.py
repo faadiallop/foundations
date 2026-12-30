@@ -327,6 +327,28 @@ class Check(unittest.TestCase):
                 if not fine:
                     self.assertFault(found, "Spending cap")
 
+    def with_release(self, lines):
+        return faults(BLUEPRINT.replace("Building cap: $8", "Building cap: $8\n" + lines))
+
+    def test_t256_c16_no_release_line_or_one_that_says_now_and_why_passes(self):
+        self.assertEqual(faults(), [])
+        for good in ("Release: now. People cannot sign in.", "Release: now. People cannot sign in.\r",
+                     "\nRelease: now. He asked to have it out now."):
+            with self.subTest(good=good):
+                self.assertEqual(self.with_release(good), [])
+
+    def test_t256_c16_any_other_release_line_one_without_a_why_or_two_are_faults_that_say_what_to_write(self):
+        for bad in ("Release: later. It can wait.", "Release: now", "Release: now.", "Release: now. ", "Release: now. ...",
+                    "Release: soon", "Release:", "release: now. People cannot sign in.", "- Release: now. People cannot sign in.",
+                    "**Release:** now. People cannot sign in.", "`Release: now. People cannot sign in.`",
+                    "_Release:_ now. People cannot sign in.",
+                    "Release: now. One.\nRelease: now. Two.", "Release: now. One.\nRelease: now. One.",
+                    "Release: now. One.\nRelease: next week"):
+            with self.subTest(bad=bad):
+                found = self.with_release(bad)
+                self.assertEqual(len(found), 1, found)
+                self.assertFault(found, '"Release: now. <why>"')
+
     def test_C5_the_command_fails_a_criterion_without_its_line(self):
         bare = BLUEPRINT.replace("    - C2: tested through the browser, at the page.\n", "")
         code, out, _ = CommandLine().run_script(bare, {"T1": T1, "T2": ticket("### T2" + bare.split("### T2")[1], "T1")})
