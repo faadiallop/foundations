@@ -338,7 +338,11 @@ def report(ask, get, owner, order, now):
     plans += ["Plan: %s %s" % (ref(i), i["title"]) for i in taken if not passed_over(i)]
     if any(r["mend"] for r in releases):  # mending a stopped release takes the place of this run's planning
         plans = []
-    benched = [i for b in handed for i in [b, *(t for t in tickets if blueprint_of(t) == key(b))] if BENCH in labels(i)]
+    benched = []  # putting one back starts a workflow, so none is named where that would start it in a held repo
+    for b in handed:
+        its = [t for t in tickets if blueprint_of(t) == key(b)]
+        benched += [i for i, starts_in in [(b, [b, *its]), *((t, [t]) for t in its)]
+                    if BENCH in labels(i) and not any(repo_of(s).lower() in held for s in starts_in)]
 
     out = section("Taken, in their order", ["%s %s (%s)%s" % (
         ref(i), i["title"], verdict(i)[1], ", not planned now: " + passed_over(i) if passed_over(i) else "") for i in taken],
