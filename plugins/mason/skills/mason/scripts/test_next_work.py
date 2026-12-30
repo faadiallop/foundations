@@ -614,6 +614,46 @@ class NextWork(unittest.TestCase):
         self.assertIn("workflow in owner/app,", self.next())
         self.assertNotIn("under way", self.said())
 
+    def failed(self, number=12, labels=(), opened="2026-12-28T10:00:00Z", touched="2026-12-28T10:00:00Z", **more):
+        self.github.releasable()
+        self.github.add(number, "A release stopped", labels=["release-failed", *labels], opened=opened, touched=touched,
+                        **more)
+
+    STOPPED = "Release: owner/app, stopped by owner/app#12, the 2nd time since the last release"
+
+    def stopped_after_one_before(self, **more):
+        self.released(1, "2026-12-01T10:00:00Z")
+        self.failed(5, opened="2026-11-20T10:00:00Z", state="closed")
+        self.failed(6, opened="2026-12-10T10:00:00Z", state="closed")
+        self.failed(**more)
+
+    def test_c5_a_stopped_release_holds_its_repo_and_its_mending_takes_the_place_of_planning(self):
+        for name, more in (("untouched", {}), ("commented on yesterday", {"comments": 1, "touched": "2026-12-28T15:00:00Z"}),
+                           ("touched an hour ago, with no comment", {"touched": "2026-12-29T14:00:00Z"})):
+            with self.subTest(name=name):
+                self.github = GitHub()
+                self.work_in_app()
+                self.stopped_after_one_before(**more)
+                todo = self.held("a release there is stopped")
+                self.assertIn(self.STOPPED + "\n", todo)
+                self.assertNotIn("Plan:", todo)
+                self.assertNotIn("Finish:", todo)
+
+    def test_c5_one_that_somebody_has_in_hand_is_left_to_him_and_the_other_repos_work_is_planned(self):
+        self.work_in_app()
+        self.stopped_after_one_before(comments=1, touched="2026-12-29T14:00:00Z")
+        todo = self.held("a release there is stopped")
+        self.assertNotIn("stopped by", todo)
+        self.assertIn("Finish: owner/site#700", todo)
+
+    def test_c5_one_on_the_bench_waits_for_him_and_holds_nothing(self):
+        self.work_in_app()
+        self.stopped_after_one_before(labels=["mason-bench"])
+        todo = self.next()
+        self.assertNotIn("stopped by", todo)
+        self.assertIn("workflow in owner/app,", todo)
+        self.assertIn("Finish: owner/app#200", todo)
+
 
 if __name__ == "__main__":
     unittest.main()

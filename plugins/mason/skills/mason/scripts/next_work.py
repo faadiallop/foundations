@@ -96,9 +96,16 @@ def release_of(ask, get, repo, now):
     repo = about["full_name"]
     waiting = waiting_for_release(get, repo, about["default_branch"])
     gone_out = read(ask, "repo:%s is:issue label:release" % repo)
+    last = max((i["created_at"] for i in gone_out), default=None)
+    failed = read(ask, "repo:%s is:issue label:release-failed" % repo)
+    # One on the bench waits for him: it neither holds the repo nor is mended.
+    stopped = sorted((i for i in failed if i["state"] == "open" and BENCH not in labels(i)), key=lambda i: i["created_at"])
+    in_hand = any(i["comments"] and now - datetime.strptime(i["updated_at"], SECONDS) < HELD for i in stopped)
     return {"repo": repo, "waiting": waiting, "since": since,
+            "stopped": stopped[-1] if stopped else None, "mend": bool(stopped) and not in_hand,
+            "times": sum(i["created_at"] > (last or "") for i in failed),
             "waited": sum((now - datetime.strptime(p["merged_at"], SECONDS) for p in waiting), timedelta()),
-            "last": max((i["created_at"] for i in gone_out), default=None)}
+            "last": last}
 
 
 def many(count, one, more):
@@ -113,8 +120,16 @@ def standing(release):
         ", a release under way since " + release["since"] if release["since"] else "")
 
 
+def nth(number):
+    ending = "th" if 10 <= number % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
+    return "%d%s" % (number, ending)
+
+
 def release_line(release):
     """The line that the run is to act on, or None."""
+    if release["mend"]:
+        return "Release: %s, stopped by %s, the %s time since the last release" % (
+            release["repo"], ref(release["stopped"]), nth(max(1, release["times"])))
     for p in sorted(release["waiting"], key=lambda p: p["merged_at"]):
         asked = NOW_LINE.search(p["body"] or "")
         if asked:
@@ -284,7 +299,8 @@ def report(ask, get, owner, order, now):
     tickets = read(ask, "user:%s is:issue is:open label:mason-ticket" % owner)
     found = {repo: release_of(ask, get, repo, now) for repo in ("%s/%s" % (owner, n) for n in dict.fromkeys(order))}
     releases, unreleased = [r for r in found.values() if r], [repo for repo, r in found.items() if not r]
-    held = {r["repo"].lower(): "a release there is under way" for r in releases if r["since"]}
+    held = {r["repo"].lower(): "a release there is %s" % ("under way" if r["since"] else "stopped")
+            for r in releases if r["since"] or r["stopped"]}
     line, starts = queue(ask, owner, [b for b in in_hand if READY in labels(b)], tickets, held)
     his_list = waiting_for_his_merge(ask, owner)
 
@@ -315,6 +331,8 @@ def report(ask, get, owner, order, now):
                         key=lambda b: place(b, order))
     plans = ["Finish: %s %s (a blueprint that no build was given)" % (ref(b), b["title"]) for b in half_filed if not full(b)]
     plans += ["Plan: %s %s" % (ref(i), i["title"]) for i in taken if not passed_over(i)]
+    if any(r["mend"] for r in releases):  # mending a stopped release takes the place of this run's planning
+        plans = []
     benched = [i for b in handed for i in [b, *(t for t in tickets if blueprint_of(t) == key(b))] if BENCH in labels(i)]
 
     out = section("Taken, in their order", ["%s %s (%s)%s" % (
