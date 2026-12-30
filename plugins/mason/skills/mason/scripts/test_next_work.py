@@ -618,6 +618,21 @@ class NextWork(unittest.TestCase):
         self.assertIn("workflow in owner/app,", self.next())
         self.assertNotIn("under way", self.said())
 
+    def test_c4_no_bench_line_leads_to_a_start_in_a_held_repo(self):
+        for name, hold in (("under way", self.running),
+                           ("stopped", lambda: self.failed(comments=1, touched="2026-12-29T14:00:00Z"))):
+            with self.subTest(name=name):
+                self.github = GitHub()
+                self.github.blueprint(100, labels=["mason-ready", "mason-bench"])
+                self.github.blueprint(110, labels=["mason-ready"])
+                self.github.ticket(111, 110, ["mason-bench"])
+                self.github.blueprint(120, labels=["mason-ready", "mason-bench"], repo="site")
+                self.github.ticket(121, "owner/site#120")
+                self.github.blueprint(130, labels=["mason-ready", "mason-bench"], repo="site")
+                hold()
+                self.assertEqual([l for l in self.next().splitlines() if l.startswith("Bench:")],
+                                 ["Bench: owner/site#130 Blueprint 130"])
+
     def failed(self, number=12, labels=(), opened="2026-12-28T10:00:00Z", touched="2026-12-28T10:00:00Z", **more):
         self.github.releasable()
         self.github.add(number, "A release stopped", labels=["release-failed", *labels], opened=opened, touched=touched,
