@@ -244,8 +244,8 @@ def queue(ask, owner, handed, tickets, held):
             line[repo_of(b)] = line.get(repo_of(b), 0) + 1
             left += [(b, t) for t in its]
     still_open, busy, ready = {key(t) for t in tickets}, {repo_of(t) for t in tickets if BUILDING in labels(t)}, {}
-    elsewhere = {name for _, t in left for name in named(BLOCKED_BY, t) if name.split("#")[0] != repo_of(t).lower()}
-    for repo in sorted({name.split("#")[0] for name in elsewhere - still_open}):
+    blockers = {name for _, t in left for name in named(BLOCKED_BY, t)}
+    for repo in sorted({name.split("#")[0] for name in blockers - still_open}):
         if repo.startswith(owner.lower() + "/"):  # one of his may be open and no ticket; of a stranger's the gate judges
             still_open |= {key(i) for i in read(ask, "repo:%s is:issue is:open" % repo)}
     for b, t in left:
