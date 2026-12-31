@@ -490,6 +490,25 @@ class NextWork(unittest.TestCase):
         self.github.issues[-1]["state"] = "closed"
         self.assertIn("Start:", self.next())
 
+    def test_c1_work_that_waits_on_an_open_issue_of_its_own_repo_starts_nothing_though_that_is_no_ticket(self):
+        for blockers in ("#5", "Owner/App#5"):
+            for labels in (["mason-blueprint"], []):
+                with self.subTest(blockers=blockers, labels=labels):
+                    self.github = GitHub()
+                    self.github.add(5, labels=labels)
+                    self.github.blueprint(100, labels=["mason-ready"])
+                    self.github.ticket(101, 100, blockers=blockers)
+                    self.assertNotIn("Start:", self.next())
+                    self.github.issues[0]["state"] = "closed"
+                    self.assertIn("Start: the Mason workflow in owner/app, where owner/app#100 waits", self.next())
+
+    def test_c1_a_blocker_that_is_an_open_ticket_has_no_repo_read_whole_for_it(self):
+        self.github.blueprint(100, labels=["mason-ready"])
+        self.github.ticket(101, 100, ["mason-bench"])
+        self.github.ticket(102, 100, blockers="#101")
+        self.assertNotIn("Start:", self.next())
+        self.assertNotIn("repo:owner/app is:issue is:open", self.github.asked)
+
     def test_n28_a_strangers_repo_is_not_read_whole_for_it(self):
         self.github.blueprint(100, labels=["mason-ready"])
         self.github.ticket(101, 100, blockers="stranger/big#5")
