@@ -61,10 +61,9 @@ Answers to the bench are taken as `SKILL.md` says, last step included, for work 
 
 ## A writing review
 
-When a review of writing (`references/review.md`) runs in a background task, the session he talks to:
+When a review of writing (`references/review.md`) runs in a background task, the session he talks to answers his request at once with the ready line of "Before the notes", voice-mode notice included if it is due, without waiting for the task. Reason: on a call his notes are answered from that conversation alone, and this line is what tells it to keep to short acknowledgements.
 
-- Says, in the line that tells him the review has started, how the first pass goes: each note gets a short acknowledgement, and the notes are taken together once he says he is done. That line carries the voice-mode notice if it is due. Reason: his first note can come before the review is ready.
-- Passes the review's ready line on to him whole, in the conversation he is in, as soon as it comes. Reason: on a call his notes are answered from that conversation alone, and the line that started the review and this one are what tell it to keep to short acknowledgements.
+The task sends no ready line of its own. It reads, and runs what else the review asks, while the notes come in.
 
 ## The work's branch
 

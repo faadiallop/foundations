@@ -4,8 +4,11 @@ The owner reviews a piece of writing by giving his notes on it. Two passes, a la
 
 ## Before the notes
 
-- Find the writing and read it whole, from its open branch where it has one (the branch of an open pull request that holds it), otherwise from the repo's default branch. Read too what governs it: the repo's own instructions and rules, such as a story's guide, and the writing domain file `domain-principles` names for it (one of those under `references/writing/`).
-- Then tell him that you have it and are ready for his notes, and how the first pass goes: each note gets a short acknowledgement, and the notes are taken together once he says he is done. This reply carries the voice-mode notice if it is due, so that no acknowledgement carries it. Reason: in Duet on a call, whoever answers his notes sees only the conversation, never this file.
+When he asks for a review, be ready for his notes at once:
+
+- **Answer first, before you open the writing or run anything for the review:** tell him you are ready for his notes, and how the first pass goes: each note gets a short acknowledgement, and the notes are taken together once he says he is done. This reply carries the voice-mode notice if it is due, so that no acknowledgement carries it. Reason: he wants to give notes the moment he asks, and in Duet on a call, whoever answers them sees only the conversation, never this file.
+- **Then read, while the notes come in.** Find the writing and read it whole, from its open branch where it has one (the branch of an open pull request that holds it), otherwise from the repo's default branch. Read too what governs it: the repo's own instructions and rules, such as a story's guide, and the writing domain file `domain-principles` names for it (one of those under `references/writing/`). Finish before the second pass.
+- **Anything else the work's instructions run on a review,** such as an automated review, runs alongside too, in helpers that are never shown his notes.
 
 ## First pass: his notes
 
@@ -17,8 +20,8 @@ The owner reviews a piece of writing by giving his notes on it. Two passes, a la
 
 Take the notes from the first, one to a message, in the form of a question that "Asking for the owner's word" in `SKILL.md` sets out:
 
-1. **The verdict first:** whether the note holds, and why, in a line or two, by the text and what governs it. Where a fix would break a rule of the repo or contradict its guide, say so here.
-2. **Then two or three fixes,** the recommended one first, so that "yes" takes it. Give each as the words of the text it would put in. Where the note does not hold, the first choice is to leave the text as it stands.
+1. **The text first:** quote the current words with enough around them to read them in place, the words at fault in bold.
+2. **Then the recommendation:** whether the note holds, and why, in a line or two, by the text and what governs it, and two or three fixes, the recommended one first, so that "yes" takes it. Give each fix as the words of the text it would put in. Where a fix would break a rule of the repo or contradict its guide, say so. Where the note does not hold, the first choice is to leave the text as it stands.
 3. **Apply his pick to the text at once,** before the next note, and commit nothing yet.
 
 ## The last read
