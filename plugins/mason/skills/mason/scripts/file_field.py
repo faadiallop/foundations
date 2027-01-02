@@ -34,14 +34,14 @@ Blocked by: none
     - C1: tested through the repo's checks (scope and seats), run by `python3 -I checks/verify.py`.
   - **C2.** The file follows the seat procedure of the repo's instructions: a `Seats:` line, each point ending with who holds it, rulings settled in the file, and its sources.
     - C2: tested through the seats check.
-  - **C3.** The pull request is left open for the owner's merge.
+  - **C3.** The pull request says whether the merge rule in the domain-principles `SKILL.md` keeps its merge for the owner's yes, and why.
     - C3: tested through the reviewer's reading.
 """ % {"field": field, "seats": seat_list}
     blueprint = """# %(title)s
 Idea: none
 
 ## What and why
-%(field)s has no reference file in the domain principles. A session worked it from three seats (%(seats)s). This builds its seated file in one pull request for the owner's yes.
+%(field)s has no reference file in the domain principles. A session worked it from three seats (%(seats)s). This builds its seated file in one pull request.
 
 New cost: $0
 Building cap: $14
@@ -53,7 +53,7 @@ Building cap: $14
 
 %(slice)s""" % {"title": title_of(field), "field": field, "seats": seat_list, "slice": slice_text}
     ticket = """## What to build
-Build the seated reference file for the field %(field)s from the seats %(seats)s. Follow the seat procedure in the repo's instructions (CLAUDE.md, "%(step)s"). Add the file and its row in the domain table of the domain-principles SKILL.md in one pull request. Leave the merge to the owner.
+Build the seated reference file for the field %(field)s from the seats %(seats)s. Follow the seat procedure in the repo's instructions (CLAUDE.md, "%(step)s"). Add the file and its row in the domain table of the domain-principles SKILL.md in one pull request. Merge it, or leave it for the owner's yes, by the merge rule there.
 
 %(slice)s
 ## Blocked by

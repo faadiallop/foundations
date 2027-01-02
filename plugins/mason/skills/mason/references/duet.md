@@ -41,7 +41,7 @@ Before you take `mason-bench` off for a build that the workflow leads, take step
 ## His standing word
 
 - The owner's standing word (`SKILL.md`) covers filing the blueprint's issues, pushing, and opening the draft pull request. Do all three without asking. Where Duet's own rules still want his approval for one of them, ask once, for all three together.
-- It does not cover the merge. Who merges follows the merge rule in the `domain-principles` skill ("Who merges a change"): machinery merges once every check on the pull request has passed; meaning waits for his yes, and his standing word is not that yes.
+- It does not cover the merge. Who merges follows the merge rule in the `domain-principles` skill ("Who merges a change"): machinery merges once every check on the pull request has passed; meaning waits for his yes or, where that rule says so, for a review by an agent that did not build it. His standing word is neither.
 
 ## Filing a blueprint that Duet builds
 

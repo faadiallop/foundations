@@ -66,7 +66,7 @@ class FilingStep(unittest.TestCase):
         self.assertIn("claude.md", low)
         self.assertIn("one pull request", low)
         self.assertIn("row in the domain table", low)
-        self.assertIn("leave the merge to the owner", low)
+        self.assertIn("merge it, or leave it for the owner's yes, by the merge rule", low)
         for seat in SEATS:
             self.assertIn(seat, ticket)
         self.assertIn(FIELD, ticket)

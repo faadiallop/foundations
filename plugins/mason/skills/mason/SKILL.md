@@ -13,7 +13,7 @@ He has said yes beforehand, once, to the work he brings (Dec 29, 2026: "I just w
 
 **One thing stops work to ask him: a new cost,** which is anything he would have to pay for and does not pay for today, a higher bill from something he has among it. Take the free part ("Free parts only" in `references/blueprint.md`). Usage on his Claude plan is no new cost, and it is kept small all the same.
 
-His word does not cover the merge of meaning, which waits for his yes by the merge rule in the `domain-principles` skill (writing he has reviewed has that yes: `references/review.md`), nor a step that cannot be undone, which is not taken at all, nor a release where a repo keeps his yes for it (`references/release.md`). None of these holds up other work.
+His word does not cover a merge that the merge rule in the `domain-principles` skill keeps for his yes (writing he has reviewed has that yes: `references/review.md`), nor a step that cannot be undone, which is not taken at all, nor a release where a repo keeps his yes for it (`references/release.md`). None of these holds up other work.
 
 In an errand, the steps that `references/errands.md` names wait for his hand or his yes and are then taken: the rule on a step that cannot be undone does not forbid them.
 
@@ -82,7 +82,7 @@ The bench is everything that waits on the owner. Mason's scheduled run answers b
 
 - new costs: open ideas whose verdict reads `Mason: later. Until he says yes to ...`, and open blueprints whose `New cost:` line names one he has not accepted;
 - open issues and pull requests labelled `mason-bench`, in one search (`gh api -X GET search/issues -f 'q=user:OWNER is:open label:mason-bench (is:issue OR is:pr)' -f advanced_search=true`; GitHub refuses a search that names neither `is:issue` nor `is:pr`): tickets and reviews that reached a limit (three attempts, three reviews), criteria that need a change, including one that changes an existing test, and pull requests from scheduled writing runs;
-- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test (outside the repo that the merge rule counts as machinery in full), whatever a repo's own rules keep for him, and his papers and chapters. List a pull request that both searches find once.
+- held pull requests (`gh api "search/issues?q=user:OWNER+is:open+is:pr"`): a change to the CI configuration or to an existing test (outside the repo that the merge rule counts as machinery in full), whatever else that rule or a repo's own rules keep for him, and his papers and chapters. List a pull request that both searches find once.
 
 Group it by repo. In each repo with a bench item or an open draft, list the open pull requests with their branches (`gh api "repos/OWNER/REPO/pulls?state=open"`). An open draft from one of these branches is work under way, never a held pull request:
 

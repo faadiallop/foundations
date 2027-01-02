@@ -140,4 +140,4 @@ The task acts from the owner's own account, so what holds it is the scripts: no 
 
 ## How the references stay current
 
-Two scheduled Claude tasks research authoritative sources (standards bodies and official documentation), update the reference files, and open a pull request here. Nothing reaches `main` until the owner approves the pull request. See [`CLAUDE.md`](CLAUDE.md) for the rules those tasks follow.
+Two scheduled Claude tasks research authoritative sources (standards bodies and official documentation), update the reference files, and open a pull request here. Each merges by the merge rule in the `domain-principles` skill ("Who merges a change"): a reviewer who did not write it must have nothing left to mend, and doctrine waits for the owner. See [`CLAUDE.md`](CLAUDE.md) for the rules those tasks follow.
